@@ -1,504 +1,504 @@
-symbol,sector,sub_industry
-A,Health Care,Life Sciences Tools & Services
-AAPL,Information Technology,"Technology Hardware, Storage & Peripherals"
-ABBV,Health Care,Biotechnology
-ABNB,Consumer Discretionary,"Hotels, Resorts & Cruise Lines"
-ABT,Health Care,Health Care Equipment
-ACGL,Financials,Property & Casualty Insurance
-ACN,Information Technology,IT Consulting & Other Services
-ADBE,Information Technology,Application Software
-ADI,Information Technology,Semiconductors
-ADM,Consumer Staples,Agricultural Products & Services
-ADP,Industrials,Human Resource & Employment Services
-ADSK,Information Technology,Application Software
-AEE,Utilities,Multi-Utilities
-AEP,Utilities,Electric Utilities
-AFL,Financials,Life & Health Insurance
-AIG,Financials,Multi-line Insurance
-AIZ,Financials,Multi-line Insurance
-AJG,Financials,Insurance Brokers
-AKAM,Information Technology,Internet Services & Infrastructure
-ALB,Materials,Specialty Chemicals
-ALGN,Health Care,Health Care Supplies
-ALL,Financials,Property & Casualty Insurance
-ALLE,Industrials,Building Products
-AMAT,Information Technology,Semiconductor Materials & Equipment
-AMCR,Materials,Paper & Plastic Packaging Products & Materials
-AMD,Information Technology,Semiconductors
-AME,Industrials,Electrical Components & Equipment
-AMGN,Health Care,Biotechnology
-AMP,Financials,Asset Management & Custody Banks
-AMT,Real Estate,Telecom Tower REITs
-AMZN,Consumer Discretionary,Broadline Retail
-ANET,Information Technology,Communications Equipment
-AON,Financials,Insurance Brokers
-AOS,Industrials,Building Products
-APA,Energy,Oil & Gas Exploration & Production
-APD,Materials,Industrial Gases
-APH,Information Technology,Electronic Components
-APO,Financials,Asset Management & Custody Banks
-APP,Communication Services,Advertising
-APTV,Consumer Discretionary,Automotive Parts & Equipment
-ARE,Real Estate,Office REITs
-ARES,Financials,Asset Management & Custody Banks
-ATO,Utilities,Gas Utilities
-AVGO,Information Technology,Semiconductors
-AVY,Materials,Paper & Plastic Packaging Products & Materials
-AWK,Utilities,Water Utilities
-AXON,Industrials,Aerospace & Defense
-AXP,Financials,Consumer Finance
-AZO,Consumer Discretionary,Automotive Retail
-BA,Industrials,Aerospace & Defense
-BAC,Financials,Diversified Banks
-BALL,Materials,"Metal, Glass & Plastic Containers"
-BAX,Health Care,Health Care Equipment
-BBY,Consumer Discretionary,Computer & Electronics Retail
-BDX,Health Care,Health Care Equipment
-BE,Industrials,Electrical Components & Equipment
-BEN,Financials,Asset Management & Custody Banks
-BF.B,Consumer Staples,Distillers & Vintners
-BG,Consumer Staples,Agricultural Products & Services
-BIIB,Health Care,Biotechnology
-BKNG,Consumer Discretionary,"Hotels, Resorts & Cruise Lines"
-BKR,Energy,Oil & Gas Equipment & Services
-BLK,Financials,Asset Management & Custody Banks
-BMY,Health Care,Pharmaceuticals
-BNY,Financials,Asset Management & Custody Banks
-BR,Industrials,Data Processing & Outsourced Services
-BRK.B,Financials,Multi-Sector Holdings
-BRO,Financials,Insurance Brokers
-BSX,Health Care,Health Care Equipment
-BX,Financials,Asset Management & Custody Banks
-BXP,Real Estate,Office REITs
-C,Financials,Diversified Banks
-CAH,Health Care,Health Care Distributors
-CARR,Industrials,Building Products
-CASY,Consumer Staples,Food Retail
-CAT,Industrials,Construction Machinery & Heavy Transportation Equipment
-CB,Financials,Property & Casualty Insurance
-CBOE,Financials,Financial Exchanges & Data
-CBRE,Real Estate,Real Estate Services
-CCI,Real Estate,Telecom Tower REITs
-CCL,Consumer Discretionary,"Hotels, Resorts & Cruise Lines"
-CDNS,Information Technology,Application Software
-CDW,Information Technology,Technology Distributors
-CEG,Utilities,Electric Utilities
-CF,Materials,Fertilizers & Agricultural Chemicals
-CFG,Financials,Regional Banks
-CHD,Consumer Staples,Household Products
-CHRW,Industrials,Air Freight & Logistics
-CHTR,Communication Services,Cable & Satellite
-CI,Health Care,Health Care Services
-CIEN,Information Technology,Communications Equipment
-CINF,Financials,Property & Casualty Insurance
-CL,Consumer Staples,Household Products
-CLX,Consumer Staples,Household Products
-CMCSA,Communication Services,Cable & Satellite
-CME,Financials,Financial Exchanges & Data
-CMG,Consumer Discretionary,Restaurants
-CMI,Industrials,Construction Machinery & Heavy Transportation Equipment
-CMS,Utilities,Multi-Utilities
-CNC,Health Care,Managed Health Care
-CNP,Utilities,Multi-Utilities
-COF,Financials,Consumer Finance
-COHR,Information Technology,Electronic Components
-COIN,Financials,Financial Exchanges & Data
-COO,Health Care,Health Care Supplies
-COP,Energy,Oil & Gas Exploration & Production
-COR,Health Care,Health Care Distributors
-COST,Consumer Staples,Consumer Staples Merchandise Retail
-CPAY,Financials,Transaction & Payment Processing Services
-CPRT,Industrials,Diversified Support Services
-CPT,Real Estate,Multi-Family Residential REITs
-CRH,Materials,Construction Materials
-CRL,Health Care,Life Sciences Tools & Services
-CRM,Information Technology,Application Software
-CRWD,Information Technology,Systems Software
-CSCO,Information Technology,Communications Equipment
-CSGP,Real Estate,Real Estate Services
-CSX,Industrials,Rail Transportation
-CTAS,Industrials,Diversified Support Services
-CTSH,Information Technology,IT Consulting & Other Services
-CVNA,Consumer Discretionary,Automotive Retail
-CVS,Health Care,Health Care Services
-CVX,Energy,Integrated Oil & Gas
-D,Utilities,Multi-Utilities
-DAL,Industrials,Passenger Airlines
-DASH,Consumer Discretionary,Specialized Consumer Services
-DD,Industrials,Industrial Conglomerates
-DDOG,Information Technology,Application Software
-DE,Industrials,Agricultural & Farm Machinery
-DECK,Consumer Discretionary,Footwear
-DELL,Information Technology,"Technology Hardware, Storage & Peripherals"
-DG,Consumer Staples,Consumer Staples Merchandise Retail
-DGX,Health Care,Health Care Services
-DHI,Consumer Discretionary,Homebuilding
-DHR,Health Care,Life Sciences Tools & Services
-DIS,Communication Services,Movies & Entertainment
-DLR,Real Estate,Data Center REITs
-DLTR,Consumer Staples,Consumer Staples Merchandise Retail
-DOC,Real Estate,Health Care REITs
-DOV,Industrials,Industrial Machinery & Supplies & Components
-DOW,Materials,Commodity Chemicals
-DPZ,Consumer Discretionary,Restaurants
-DRI,Consumer Discretionary,Restaurants
-DTE,Utilities,Multi-Utilities
-DUK,Utilities,Electric Utilities
-DVA,Health Care,Health Care Services
-DVN,Energy,Oil & Gas Exploration & Production
-DXCM,Health Care,Health Care Equipment
-EBAY,Consumer Discretionary,Broadline Retail
-ECHO,Communication Services,Wireless Telecommunication Services
-ECL,Materials,Specialty Chemicals
-ED,Utilities,Multi-Utilities
-EFX,Industrials,Research & Consulting Services
-EG,Financials,Reinsurance
-EIX,Utilities,Electric Utilities
-EL,Consumer Staples,Personal Care Products
-ELV,Health Care,Managed Health Care
-EME,Industrials,Construction & Engineering
-EMR,Industrials,Electrical Components & Equipment
-EOG,Energy,Oil & Gas Exploration & Production
-EQIX,Real Estate,Data Center REITs
-EQT,Energy,Oil & Gas Exploration & Production
-ERIE,Financials,Insurance Brokers
-ES,Utilities,Electric Utilities
-ESS,Real Estate,Multi-Family Residential REITs
-ETN,Industrials,Electrical Components & Equipment
-ETR,Utilities,Electric Utilities
-EVRG,Utilities,Electric Utilities
-EW,Health Care,Health Care Equipment
-EXC,Utilities,Electric Utilities
-EXE,Energy,Oil & Gas Exploration & Production
-EXPD,Industrials,Air Freight & Logistics
-EXPE,Consumer Discretionary,"Hotels, Resorts & Cruise Lines"
-EXR,Real Estate,Self-Storage REITs
-F,Consumer Discretionary,Automobile Manufacturers
-FANG,Energy,Oil & Gas Exploration & Production
-FAST,Industrials,Trading Companies & Distributors
-FCX,Materials,Copper
-FDS,Financials,Financial Exchanges & Data
-FDX,Industrials,Air Freight & Logistics
-FDXF,Industrials,Cargo Ground Transportation
-FE,Utilities,Electric Utilities
-FERG,Industrials,Trading Companies & Distributors
-FFIV,Information Technology,Communications Equipment
-FICO,Information Technology,Application Software
-FIS,Financials,Transaction & Payment Processing Services
-FISV,Financials,Transaction & Payment Processing Services
-FITB,Financials,Regional Banks
-FIX,Industrials,Construction & Engineering
-FLEX,Information Technology,Electronic Manufacturing Services
-FOX,Communication Services,Broadcasting
-FOXA,Communication Services,Broadcasting
-FRT,Real Estate,Retail REITs
-FSLR,Information Technology,Semiconductors
-FTNT,Information Technology,Systems Software
-FTV,Industrials,Industrial Machinery & Supplies & Components
-GD,Industrials,Aerospace & Defense
-GDDY,Information Technology,Internet Services & Infrastructure
-GE,Industrials,Aerospace & Defense
-GEHC,Health Care,Health Care Equipment
-GEN,Information Technology,Systems Software
-GEV,Industrials,Heavy Electrical Equipment
-GILD,Health Care,Biotechnology
-GIS,Consumer Staples,Packaged Foods & Meats
-GL,Financials,Life & Health Insurance
-GLW,Information Technology,Electronic Components
-GM,Consumer Discretionary,Automobile Manufacturers
-GNRC,Industrials,Heavy Electrical Equipment
-GOOG,Communication Services,Interactive Media & Services
-GOOGL,Communication Services,Interactive Media & Services
-GPC,Consumer Discretionary,Distributors
-GPN,Financials,Transaction & Payment Processing Services
-GRMN,Consumer Discretionary,Consumer Electronics
-GS,Financials,Investment Banking & Brokerage
-GWW,Industrials,Industrial Machinery & Supplies & Components
-HAL,Energy,Oil & Gas Equipment & Services
-HAS,Consumer Discretionary,Leisure Products
-HBAN,Financials,Regional Banks
-HCA,Health Care,Health Care Facilities
-HD,Consumer Discretionary,Home Improvement Retail
-HIG,Financials,Property & Casualty Insurance
-HII,Industrials,Aerospace & Defense
-HLT,Consumer Discretionary,"Hotels, Resorts & Cruise Lines"
-HON,Industrials,Industrial Conglomerates
-HONA,Industrials,Aerospace & Defense
-HOOD,Financials,Investment Banking & Brokerage
-HPE,Information Technology,"Technology Hardware, Storage & Peripherals"
-HPQ,Information Technology,"Technology Hardware, Storage & Peripherals"
-HRL,Consumer Staples,Packaged Foods & Meats
-HSIC,Health Care,Health Care Distributors
-HST,Real Estate,Hotel & Resort REITs
-HSY,Consumer Staples,Packaged Foods & Meats
-HUBB,Industrials,Industrial Machinery & Supplies & Components
-HUM,Health Care,Managed Health Care
-HWM,Industrials,Aerospace & Defense
-IBKR,Financials,Investment Banking & Brokerage
-IBM,Information Technology,IT Consulting & Other Services
-ICE,Financials,Financial Exchanges & Data
-IDXX,Health Care,Health Care Equipment
-IEX,Industrials,Industrial Machinery & Supplies & Components
-IFF,Materials,Specialty Chemicals
-ILMN,Health Care,Life Sciences Tools & Services
-INCY,Health Care,Biotechnology
-INTC,Information Technology,Semiconductors
-INTU,Information Technology,Application Software
-INVH,Real Estate,Single-Family Residential REITs
-IP,Materials,Paper & Plastic Packaging Products & Materials
-IQV,Health Care,Life Sciences Tools & Services
-IR,Industrials,Industrial Machinery & Supplies & Components
-IRM,Real Estate,Other Specialized REITs
-ISRG,Health Care,Health Care Equipment
-IT,Information Technology,IT Consulting & Other Services
-ITW,Industrials,Industrial Machinery & Supplies & Components
-IVZ,Financials,Asset Management & Custody Banks
-J,Industrials,Construction & Engineering
-JBHT,Industrials,Cargo Ground Transportation
-JBL,Information Technology,Electronic Manufacturing Services
-JCI,Industrials,Building Products
-JKHY,Financials,Transaction & Payment Processing Services
-JNJ,Health Care,Pharmaceuticals
-JPM,Financials,Diversified Banks
-KDP,Consumer Staples,Soft Drinks & Non-alcoholic Beverages
-KEY,Financials,Regional Banks
-KEYS,Information Technology,Electronic Equipment & Instruments
-KHC,Consumer Staples,Packaged Foods & Meats
-KIM,Real Estate,Retail REITs
-KKR,Financials,Asset Management & Custody Banks
-KLAC,Information Technology,Semiconductor Materials & Equipment
-KMB,Consumer Staples,Household Products
-KMI,Energy,Oil & Gas Storage & Transportation
-KO,Consumer Staples,Soft Drinks & Non-alcoholic Beverages
-KR,Consumer Staples,Food Retail
-L,Financials,Multi-line Insurance
-LDOS,Industrials,Diversified Support Services
-LEN,Consumer Discretionary,Homebuilding
-LH,Health Care,Health Care Services
-LHX,Industrials,Aerospace & Defense
-LII,Industrials,Building Products
-LIN,Materials,Industrial Gases
-LITE,Information Technology,Communications Equipment
-LLY,Health Care,Pharmaceuticals
-LMT,Industrials,Aerospace & Defense
-LNT,Utilities,Electric Utilities
-LOW,Consumer Discretionary,Home Improvement Retail
-LRCX,Information Technology,Semiconductor Materials & Equipment
-LULU,Consumer Discretionary,"Apparel, Accessories & Luxury Goods"
-LUV,Industrials,Passenger Airlines
-LVS,Consumer Discretionary,Casinos & Gaming
-LYB,Materials,Specialty Chemicals
-LYV,Communication Services,Movies & Entertainment
-MA,Financials,Transaction & Payment Processing Services
-MAA,Real Estate,Multi-Family Residential REITs
-MAR,Consumer Discretionary,"Hotels, Resorts & Cruise Lines"
-MAS,Industrials,Building Products
-MCD,Consumer Discretionary,Restaurants
-MCHP,Information Technology,Semiconductors
-MCK,Health Care,Health Care Distributors
-MCO,Financials,Financial Exchanges & Data
-MDLZ,Consumer Staples,Packaged Foods & Meats
-MDT,Health Care,Health Care Equipment
-MET,Financials,Life & Health Insurance
-META,Communication Services,Interactive Media & Services
-MGM,Consumer Discretionary,Casinos & Gaming
-MKC,Consumer Staples,Packaged Foods & Meats
-MLM,Materials,Construction Materials
-MMM,Industrials,Industrial Conglomerates
-MNST,Consumer Staples,Soft Drinks & Non-alcoholic Beverages
-MO,Consumer Staples,Tobacco
-MOS,Materials,Fertilizers & Agricultural Chemicals
-MPC,Energy,Oil & Gas Refining & Marketing
-MPWR,Information Technology,Semiconductors
-MRK,Health Care,Pharmaceuticals
-MRNA,Health Care,Biotechnology
-MRSH,Financials,Insurance Brokers
-MRVL,Information Technology,Semiconductors
-MS,Financials,Investment Banking & Brokerage
-MSCI,Financials,Financial Exchanges & Data
-MSFT,Information Technology,Systems Software
-MSI,Information Technology,Communications Equipment
-MTB,Financials,Regional Banks
-MTD,Health Care,Life Sciences Tools & Services
-MU,Information Technology,Semiconductors
-NCLH,Consumer Discretionary,"Hotels, Resorts & Cruise Lines"
-NDAQ,Financials,Financial Exchanges & Data
-NDSN,Industrials,Industrial Machinery & Supplies & Components
-NEE,Utilities,Multi-Utilities
-NEM,Materials,Gold
-NFLX,Communication Services,Movies & Entertainment
-NI,Utilities,Multi-Utilities
-NKE,Consumer Discretionary,"Apparel, Accessories & Luxury Goods"
-NOC,Industrials,Aerospace & Defense
-NOW,Information Technology,Systems Software
-NRG,Utilities,Independent Power Producers & Energy Traders
-NSC,Industrials,Rail Transportation
-NTAP,Information Technology,"Technology Hardware, Storage & Peripherals"
-NTRS,Financials,Asset Management & Custody Banks
-NUE,Materials,Steel
-NVDA,Information Technology,Semiconductors
-NVR,Consumer Discretionary,Homebuilding
-NWS,Communication Services,Publishing
-NWSA,Communication Services,Publishing
-NXPI,Information Technology,Semiconductors
-O,Real Estate,Retail REITs
-ODFL,Industrials,Cargo Ground Transportation
-OKE,Energy,Oil & Gas Storage & Transportation
-OKTA,Information Technology,Application Software
-OMC,Communication Services,Advertising
-ON,Information Technology,Semiconductors
-ORCL,Information Technology,Application Software
-ORLY,Consumer Discretionary,Automotive Retail
-OTIS,Industrials,Industrial Machinery & Supplies & Components
-OXY,Energy,Oil & Gas Exploration & Production
-P,Information Technology,"Technology Hardware, Storage & Peripherals"
-PANW,Information Technology,Systems Software
-PAYX,Industrials,Human Resource & Employment Services
-PCAR,Industrials,Construction Machinery & Heavy Transportation Equipment
-PCG,Utilities,Multi-Utilities
-PEG,Utilities,Electric Utilities
-PEP,Consumer Staples,Soft Drinks & Non-alcoholic Beverages
-PFE,Health Care,Pharmaceuticals
-PFG,Financials,Life & Health Insurance
-PG,Consumer Staples,Personal Care Products
-PGR,Financials,Property & Casualty Insurance
-PH,Industrials,Industrial Machinery & Supplies & Components
-PHM,Consumer Discretionary,Homebuilding
-PKG,Materials,Paper & Plastic Packaging Products & Materials
-PLD,Real Estate,Industrial REITs
-PLTR,Information Technology,Application Software
-PM,Consumer Staples,Tobacco
-PNC,Financials,Diversified Banks
-PNR,Industrials,Industrial Machinery & Supplies & Components
-PNW,Utilities,Multi-Utilities
-PODD,Health Care,Health Care Equipment
-PPG,Materials,Specialty Chemicals
-PPL,Utilities,Electric Utilities
-PRU,Financials,Life & Health Insurance
-PSA,Real Estate,Self-Storage REITs
-PSX,Energy,Oil & Gas Refining & Marketing
-PTC,Information Technology,Application Software
-PWR,Industrials,Construction & Engineering
-PYPL,Financials,Transaction & Payment Processing Services
-Q,Information Technology,Semiconductor Materials & Equipment
-QCOM,Information Technology,Semiconductors
-RCL,Consumer Discretionary,"Hotels, Resorts & Cruise Lines"
-RDDT,Communication Services,Interactive Media & Services
-REG,Real Estate,Retail REITs
-REGN,Health Care,Biotechnology
-RF,Financials,Regional Banks
-RJF,Financials,Investment Banking & Brokerage
-RKT,Financials,Commercial & Residential Mortgage Finance
-RL,Consumer Discretionary,"Apparel, Accessories & Luxury Goods"
-RMD,Health Care,Health Care Equipment
-ROK,Industrials,Electrical Components & Equipment
-ROL,Industrials,Environmental & Facilities Services
-ROP,Information Technology,Electronic Equipment & Instruments
-ROST,Consumer Discretionary,Apparel Retail
-RSG,Industrials,Environmental & Facilities Services
-RTX,Industrials,Aerospace & Defense
-RVTY,Health Care,Health Care Equipment
-SBAC,Real Estate,Telecom Tower REITs
-SBUX,Consumer Discretionary,Restaurants
-SCHW,Financials,Investment Banking & Brokerage
-SHW,Materials,Specialty Chemicals
-SJM,Consumer Staples,Packaged Foods & Meats
-SKYD,Communication Services,Movies & Entertainment
-SLB,Energy,Oil & Gas Equipment & Services
-SMCI,Information Technology,"Technology Hardware, Storage & Peripherals"
-SN,Consumer Discretionary,Household Appliances
-SNA,Industrials,Industrial Machinery & Supplies & Components
-SNDK,Information Technology,"Technology Hardware, Storage & Peripherals"
-SNPS,Information Technology,Application Software
-SO,Utilities,Electric Utilities
-SOLV,Health Care,Health Care Technology
-SPG,Real Estate,Retail REITs
-SPGI,Financials,Financial Exchanges & Data
-SRE,Utilities,Multi-Utilities
-STE,Health Care,Health Care Equipment
-STLD,Materials,Steel
-STT,Financials,Asset Management & Custody Banks
-STX,Information Technology,"Technology Hardware, Storage & Peripherals"
-STZ,Consumer Staples,Distillers & Vintners
-SW,Materials,Paper & Plastic Packaging Products & Materials
-SWK,Industrials,Industrial Machinery & Supplies & Components
-SWKS,Information Technology,Semiconductors
-SYF,Financials,Consumer Finance
-SYK,Health Care,Health Care Equipment
-SYY,Consumer Staples,Food Distributors
-T,Communication Services,Integrated Telecommunication Services
-TDG,Industrials,Aerospace & Defense
-TDY,Information Technology,Electronic Equipment & Instruments
-TEL,Information Technology,Electronic Manufacturing Services
-TER,Information Technology,Semiconductor Materials & Equipment
-TFC,Financials,Diversified Banks
-TGT,Consumer Staples,Consumer Staples Merchandise Retail
-TJX,Consumer Discretionary,Apparel Retail
-TKO,Communication Services,Movies & Entertainment
-TMO,Health Care,Life Sciences Tools & Services
-TMUS,Communication Services,Wireless Telecommunication Services
-TPL,Energy,Oil & Gas Exploration & Production
-TPR,Consumer Discretionary,"Apparel, Accessories & Luxury Goods"
-TRGP,Energy,Oil & Gas Storage & Transportation
-TRMB,Information Technology,Application Software
-TROW,Financials,Asset Management & Custody Banks
-TRV,Financials,Property & Casualty Insurance
-TSCO,Consumer Discretionary,Other Specialty Retail
-TSLA,Consumer Discretionary,Automobile Manufacturers
-TSN,Consumer Staples,Packaged Foods & Meats
-TT,Industrials,Building Products
-TTWO,Communication Services,Interactive Home Entertainment
-TWLO,Information Technology,Systems Software
-TXN,Information Technology,Semiconductors
-TXT,Industrials,Aerospace & Defense
-TYL,Information Technology,Application Software
-UAL,Industrials,Passenger Airlines
-UBER,Industrials,Passenger Ground Transportation
-UDR,Real Estate,Multi-Family Residential REITs
-UHS,Health Care,Health Care Facilities
-ULTA,Consumer Discretionary,Other Specialty Retail
-UNH,Health Care,Managed Health Care
-UNP,Industrials,Rail Transportation
-UPS,Industrials,Air Freight & Logistics
-URI,Industrials,Trading Companies & Distributors
-USB,Financials,Diversified Banks
-V,Financials,Transaction & Payment Processing Services
-VEEV,Health Care,Health Care Technology
-VICI,Real Estate,Hotel & Resort REITs
-VLO,Energy,Oil & Gas Refining & Marketing
-VLTO,Industrials,Environmental & Facilities Services
-VMC,Materials,Construction Materials
-VMRK,Real Estate,Multi-Family Residential REITs
-VRSK,Industrials,Research & Consulting Services
-VRSN,Information Technology,Internet Services & Infrastructure
-VRT,Industrials,Electrical Components & Equipment
-VRTX,Health Care,Biotechnology
-VST,Utilities,Electric Utilities
-VTR,Real Estate,Health Care REITs
-VTRS,Health Care,Pharmaceuticals
-VYLR,Consumer Staples,Agricultural Products & Services
-VZ,Communication Services,Integrated Telecommunication Services
-WAB,Industrials,Construction Machinery & Heavy Transportation Equipment
-WAT,Health Care,Life Sciences Tools & Services
-WDAY,Information Technology,Application Software
-WDC,Information Technology,"Technology Hardware, Storage & Peripherals"
-WEC,Utilities,Electric Utilities
-WELL,Real Estate,Health Care REITs
-WFC,Financials,Diversified Banks
-WM,Industrials,Environmental & Facilities Services
-WMB,Energy,Oil & Gas Storage & Transportation
-WMT,Consumer Staples,Consumer Staples Merchandise Retail
-WRB,Financials,Property & Casualty Insurance
-WSM,Consumer Discretionary,Homefurnishing Retail
-WST,Health Care,Health Care Supplies
-WTW,Financials,Insurance Brokers
-WY,Real Estate,Timber REITs
-WYNN,Consumer Discretionary,Casinos & Gaming
-XEL,Utilities,Multi-Utilities
-XOM,Energy,Integrated Oil & Gas
-XYL,Industrials,Industrial Machinery & Supplies & Components
-XYZ,Financials,Transaction & Payment Processing Services
-YUM,Consumer Discretionary,Restaurants
-ZBH,Health Care,Health Care Equipment
-ZBRA,Information Technology,Electronic Equipment & Instruments
-ZTS,Health Care,Pharmaceuticals
+symbol,sector,sub_industry,company
+A,Health Care,Life Sciences Tools & Services,Agilent Technologies
+AAPL,Information Technology,"Technology Hardware, Storage & Peripherals",Apple Inc.
+ABBV,Health Care,Biotechnology,AbbVie
+ABNB,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",Airbnb
+ABT,Health Care,Health Care Equipment,Abbott Laboratories
+ACGL,Financials,Property & Casualty Insurance,Arch Capital Group
+ACN,Information Technology,IT Consulting & Other Services,Accenture
+ADBE,Information Technology,Application Software,Adobe Inc.
+ADI,Information Technology,Semiconductors,Analog Devices
+ADM,Consumer Staples,Agricultural Products & Services,Archer Daniels Midland
+ADP,Industrials,Human Resource & Employment Services,Automatic Data Processing
+ADSK,Information Technology,Application Software,Autodesk
+AEE,Utilities,Multi-Utilities,Ameren
+AEP,Utilities,Electric Utilities,American Electric Power
+AFL,Financials,Life & Health Insurance,Aflac
+AIG,Financials,Multi-line Insurance,American International Group
+AIZ,Financials,Multi-line Insurance,Assurant
+AJG,Financials,Insurance Brokers,Arthur J. Gallagher & Co.
+AKAM,Information Technology,Internet Services & Infrastructure,Akamai Technologies
+ALB,Materials,Specialty Chemicals,Albemarle Corporation
+ALGN,Health Care,Health Care Supplies,Align Technology
+ALL,Financials,Property & Casualty Insurance,Allstate
+ALLE,Industrials,Building Products,Allegion
+AMAT,Information Technology,Semiconductor Materials & Equipment,Applied Materials
+AMCR,Materials,Paper & Plastic Packaging Products & Materials,Amcor
+AMD,Information Technology,Semiconductors,Advanced Micro Devices
+AME,Industrials,Electrical Components & Equipment,Ametek
+AMGN,Health Care,Biotechnology,Amgen
+AMP,Financials,Asset Management & Custody Banks,Ameriprise Financial
+AMT,Real Estate,Telecom Tower REITs,American Tower
+AMZN,Consumer Discretionary,Broadline Retail,Amazon
+ANET,Information Technology,Communications Equipment,Arista Networks
+AON,Financials,Insurance Brokers,Aon plc
+AOS,Industrials,Building Products,A. O. Smith
+APA,Energy,Oil & Gas Exploration & Production,APA Corporation
+APD,Materials,Industrial Gases,Air Products
+APH,Information Technology,Electronic Components,Amphenol
+APO,Financials,Asset Management & Custody Banks,Apollo Global Management
+APP,Communication Services,Advertising,AppLovin
+APTV,Consumer Discretionary,Automotive Parts & Equipment,Aptiv
+ARE,Real Estate,Office REITs,Alexandria Real Estate Equities
+ARES,Financials,Asset Management & Custody Banks,Ares Management
+ATO,Utilities,Gas Utilities,Atmos Energy
+AVGO,Information Technology,Semiconductors,Broadcom
+AVY,Materials,Paper & Plastic Packaging Products & Materials,Avery Dennison
+AWK,Utilities,Water Utilities,American Water Works
+AXON,Industrials,Aerospace & Defense,Axon Enterprise
+AXP,Financials,Consumer Finance,American Express
+AZO,Consumer Discretionary,Automotive Retail,AutoZone
+BA,Industrials,Aerospace & Defense,Boeing
+BAC,Financials,Diversified Banks,Bank of America
+BALL,Materials,"Metal, Glass & Plastic Containers",Ball Corporation
+BAX,Health Care,Health Care Equipment,Baxter International
+BBY,Consumer Discretionary,Computer & Electronics Retail,Best Buy
+BDX,Health Care,Health Care Equipment,Becton Dickinson
+BE,Industrials,Electrical Components & Equipment,Bloom Energy
+BEN,Financials,Asset Management & Custody Banks,Franklin Resources
+BF.B,Consumer Staples,Distillers & Vintners,Brown–Forman
+BG,Consumer Staples,Agricultural Products & Services,Bunge Global
+BIIB,Health Care,Biotechnology,Biogen
+BKNG,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",Booking Holdings
+BKR,Energy,Oil & Gas Equipment & Services,Baker Hughes
+BLK,Financials,Asset Management & Custody Banks,BlackRock
+BMY,Health Care,Pharmaceuticals,Bristol Myers Squibb
+BNY,Financials,Asset Management & Custody Banks,BNY Mellon
+BR,Industrials,Data Processing & Outsourced Services,Broadridge Financial Solutions
+BRK.B,Financials,Multi-Sector Holdings,Berkshire Hathaway
+BRO,Financials,Insurance Brokers,Brown & Brown
+BSX,Health Care,Health Care Equipment,Boston Scientific
+BX,Financials,Asset Management & Custody Banks,Blackstone Inc.
+BXP,Real Estate,Office REITs,"BXP, Inc."
+C,Financials,Diversified Banks,Citigroup
+CAH,Health Care,Health Care Distributors,Cardinal Health
+CARR,Industrials,Building Products,Carrier Global
+CASY,Consumer Staples,Food Retail,Casey's
+CAT,Industrials,Construction Machinery & Heavy Transportation Equipment,Caterpillar Inc.
+CB,Financials,Property & Casualty Insurance,Chubb Limited
+CBOE,Financials,Financial Exchanges & Data,Cboe Global Markets
+CBRE,Real Estate,Real Estate Services,CBRE Group
+CCI,Real Estate,Telecom Tower REITs,Crown Castle
+CCL,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",Carnival Corporation
+CDNS,Information Technology,Application Software,Cadence Design Systems
+CDW,Information Technology,Technology Distributors,CDW Corporation
+CEG,Utilities,Electric Utilities,Constellation Energy
+CF,Materials,Fertilizers & Agricultural Chemicals,CF Industries
+CFG,Financials,Regional Banks,Citizens Financial Group
+CHD,Consumer Staples,Household Products,Church & Dwight
+CHRW,Industrials,Air Freight & Logistics,C.H. Robinson
+CHTR,Communication Services,Cable & Satellite,Charter Communications
+CI,Health Care,Health Care Services,Cigna
+CIEN,Information Technology,Communications Equipment,Ciena
+CINF,Financials,Property & Casualty Insurance,Cincinnati Financial
+CL,Consumer Staples,Household Products,Colgate-Palmolive
+CLX,Consumer Staples,Household Products,Clorox
+CMCSA,Communication Services,Cable & Satellite,Comcast
+CME,Financials,Financial Exchanges & Data,CME Group
+CMG,Consumer Discretionary,Restaurants,Chipotle Mexican Grill
+CMI,Industrials,Construction Machinery & Heavy Transportation Equipment,Cummins
+CMS,Utilities,Multi-Utilities,CMS Energy
+CNC,Health Care,Managed Health Care,Centene Corporation
+CNP,Utilities,Multi-Utilities,CenterPoint Energy
+COF,Financials,Consumer Finance,Capital One
+COHR,Information Technology,Electronic Components,Coherent Corp.
+COIN,Financials,Financial Exchanges & Data,Coinbase
+COO,Health Care,Health Care Supplies,Cooper Companies (The)
+COP,Energy,Oil & Gas Exploration & Production,ConocoPhillips
+COR,Health Care,Health Care Distributors,Cencora
+COST,Consumer Staples,Consumer Staples Merchandise Retail,Costco
+CPAY,Financials,Transaction & Payment Processing Services,Corpay
+CPRT,Industrials,Diversified Support Services,Copart
+CPT,Real Estate,Multi-Family Residential REITs,Camden Property Trust
+CRH,Materials,Construction Materials,CRH plc
+CRL,Health Care,Life Sciences Tools & Services,Charles River Laboratories
+CRM,Information Technology,Application Software,Salesforce
+CRWD,Information Technology,Systems Software,CrowdStrike
+CSCO,Information Technology,Communications Equipment,Cisco
+CSGP,Real Estate,Real Estate Services,CoStar Group
+CSX,Industrials,Rail Transportation,CSX Corporation
+CTAS,Industrials,Diversified Support Services,Cintas
+CTSH,Information Technology,IT Consulting & Other Services,Cognizant
+CVNA,Consumer Discretionary,Automotive Retail,Carvana
+CVS,Health Care,Health Care Services,CVS Health
+CVX,Energy,Integrated Oil & Gas,Chevron Corporation
+D,Utilities,Multi-Utilities,Dominion Energy
+DAL,Industrials,Passenger Airlines,Delta Air Lines
+DASH,Consumer Discretionary,Specialized Consumer Services,DoorDash
+DD,Industrials,Industrial Conglomerates,DuPont
+DDOG,Information Technology,Application Software,Datadog
+DE,Industrials,Agricultural & Farm Machinery,Deere & Company
+DECK,Consumer Discretionary,Footwear,Deckers Brands
+DELL,Information Technology,"Technology Hardware, Storage & Peripherals",Dell Technologies
+DG,Consumer Staples,Consumer Staples Merchandise Retail,Dollar General
+DGX,Health Care,Health Care Services,Quest Diagnostics
+DHI,Consumer Discretionary,Homebuilding,D. R. Horton
+DHR,Health Care,Life Sciences Tools & Services,Danaher Corporation
+DIS,Communication Services,Movies & Entertainment,Walt Disney Company (The)
+DLR,Real Estate,Data Center REITs,Digital Realty
+DLTR,Consumer Staples,Consumer Staples Merchandise Retail,Dollar Tree
+DOC,Real Estate,Health Care REITs,Healthpeak Properties
+DOV,Industrials,Industrial Machinery & Supplies & Components,Dover Corporation
+DOW,Materials,Commodity Chemicals,Dow Inc.
+DPZ,Consumer Discretionary,Restaurants,Domino's
+DRI,Consumer Discretionary,Restaurants,Darden Restaurants
+DTE,Utilities,Multi-Utilities,DTE Energy
+DUK,Utilities,Electric Utilities,Duke Energy
+DVA,Health Care,Health Care Services,DaVita
+DVN,Energy,Oil & Gas Exploration & Production,Devon Energy
+DXCM,Health Care,Health Care Equipment,Dexcom
+EBAY,Consumer Discretionary,Broadline Retail,eBay Inc.
+ECHO,Communication Services,Wireless Telecommunication Services,EchoStar
+ECL,Materials,Specialty Chemicals,Ecolab
+ED,Utilities,Multi-Utilities,Consolidated Edison
+EFX,Industrials,Research & Consulting Services,Equifax
+EG,Financials,Reinsurance,Everest Group
+EIX,Utilities,Electric Utilities,Edison International
+EL,Consumer Staples,Personal Care Products,Estée Lauder Companies (The)
+ELV,Health Care,Managed Health Care,Elevance Health
+EME,Industrials,Construction & Engineering,Emcor
+EMR,Industrials,Electrical Components & Equipment,Emerson Electric
+EOG,Energy,Oil & Gas Exploration & Production,EOG Resources
+EQIX,Real Estate,Data Center REITs,Equinix
+EQT,Energy,Oil & Gas Exploration & Production,EQT Corporation
+ERIE,Financials,Insurance Brokers,Erie Indemnity
+ES,Utilities,Electric Utilities,Eversource Energy
+ESS,Real Estate,Multi-Family Residential REITs,Essex Property Trust
+ETN,Industrials,Electrical Components & Equipment,Eaton Corporation
+ETR,Utilities,Electric Utilities,Entergy
+EVRG,Utilities,Electric Utilities,Evergy
+EW,Health Care,Health Care Equipment,Edwards Lifesciences
+EXC,Utilities,Electric Utilities,Exelon
+EXE,Energy,Oil & Gas Exploration & Production,Expand Energy
+EXPD,Industrials,Air Freight & Logistics,Expeditors International
+EXPE,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",Expedia Group
+EXR,Real Estate,Self-Storage REITs,Extra Space Storage
+F,Consumer Discretionary,Automobile Manufacturers,Ford Motor Company
+FANG,Energy,Oil & Gas Exploration & Production,Diamondback Energy
+FAST,Industrials,Trading Companies & Distributors,Fastenal
+FCX,Materials,Copper,Freeport-McMoRan
+FDS,Financials,Financial Exchanges & Data,FactSet
+FDX,Industrials,Air Freight & Logistics,FedEx
+FDXF,Industrials,Cargo Ground Transportation,FedEx Freight
+FE,Utilities,Electric Utilities,FirstEnergy
+FERG,Industrials,Trading Companies & Distributors,Ferguson Enterprises
+FFIV,Information Technology,Communications Equipment,"F5, Inc."
+FICO,Information Technology,Application Software,Fair Isaac
+FIS,Financials,Transaction & Payment Processing Services,Fidelity National Information Services
+FISV,Financials,Transaction & Payment Processing Services,Fiserv
+FITB,Financials,Regional Banks,Fifth Third Bancorp
+FIX,Industrials,Construction & Engineering,Comfort Systems USA
+FLEX,Information Technology,Electronic Manufacturing Services,Flex Ltd.
+FOX,Communication Services,Broadcasting,Fox Corporation (Class B)
+FOXA,Communication Services,Broadcasting,Fox Corporation (Class A)
+FRT,Real Estate,Retail REITs,Federal Realty Investment Trust
+FSLR,Information Technology,Semiconductors,First Solar
+FTNT,Information Technology,Systems Software,Fortinet
+FTV,Industrials,Industrial Machinery & Supplies & Components,Fortive
+GD,Industrials,Aerospace & Defense,General Dynamics
+GDDY,Information Technology,Internet Services & Infrastructure,GoDaddy
+GE,Industrials,Aerospace & Defense,GE Aerospace
+GEHC,Health Care,Health Care Equipment,GE HealthCare
+GEN,Information Technology,Systems Software,Gen Digital
+GEV,Industrials,Heavy Electrical Equipment,GE Vernova
+GILD,Health Care,Biotechnology,Gilead Sciences
+GIS,Consumer Staples,Packaged Foods & Meats,General Mills
+GL,Financials,Life & Health Insurance,Globe Life
+GLW,Information Technology,Electronic Components,Corning Inc.
+GM,Consumer Discretionary,Automobile Manufacturers,General Motors
+GNRC,Industrials,Heavy Electrical Equipment,Generac
+GOOG,Communication Services,Interactive Media & Services,Alphabet Inc. (Class C)
+GOOGL,Communication Services,Interactive Media & Services,Alphabet Inc. (Class A)
+GPC,Consumer Discretionary,Distributors,Genuine Parts Company
+GPN,Financials,Transaction & Payment Processing Services,Global Payments
+GRMN,Consumer Discretionary,Consumer Electronics,Garmin
+GS,Financials,Investment Banking & Brokerage,Goldman Sachs
+GWW,Industrials,Industrial Machinery & Supplies & Components,W. W. Grainger
+HAL,Energy,Oil & Gas Equipment & Services,Halliburton
+HAS,Consumer Discretionary,Leisure Products,Hasbro
+HBAN,Financials,Regional Banks,Huntington Bancshares
+HCA,Health Care,Health Care Facilities,HCA Healthcare
+HD,Consumer Discretionary,Home Improvement Retail,Home Depot (The)
+HIG,Financials,Property & Casualty Insurance,Hartford (The)
+HII,Industrials,Aerospace & Defense,Huntington Ingalls Industries
+HLT,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",Hilton Worldwide
+HON,Industrials,Industrial Conglomerates,Honeywell Technologies
+HONA,Industrials,Aerospace & Defense,Honeywell Aerospace
+HOOD,Financials,Investment Banking & Brokerage,Robinhood Markets
+HPE,Information Technology,"Technology Hardware, Storage & Peripherals",Hewlett Packard Enterprise
+HPQ,Information Technology,"Technology Hardware, Storage & Peripherals",HP Inc.
+HRL,Consumer Staples,Packaged Foods & Meats,Hormel Foods
+HSIC,Health Care,Health Care Distributors,Henry Schein
+HST,Real Estate,Hotel & Resort REITs,Host Hotels & Resorts
+HSY,Consumer Staples,Packaged Foods & Meats,Hershey Company (The)
+HUBB,Industrials,Industrial Machinery & Supplies & Components,Hubbell Incorporated
+HUM,Health Care,Managed Health Care,Humana
+HWM,Industrials,Aerospace & Defense,Howmet Aerospace
+IBKR,Financials,Investment Banking & Brokerage,Interactive Brokers
+IBM,Information Technology,IT Consulting & Other Services,IBM
+ICE,Financials,Financial Exchanges & Data,Intercontinental Exchange
+IDXX,Health Care,Health Care Equipment,Idexx Laboratories
+IEX,Industrials,Industrial Machinery & Supplies & Components,IDEX Corporation
+IFF,Materials,Specialty Chemicals,International Flavors & Fragrances
+ILMN,Health Care,Life Sciences Tools & Services,"Illumina, Inc."
+INCY,Health Care,Biotechnology,Incyte
+INTC,Information Technology,Semiconductors,Intel
+INTU,Information Technology,Application Software,Intuit
+INVH,Real Estate,Single-Family Residential REITs,Invitation Homes
+IP,Materials,Paper & Plastic Packaging Products & Materials,International Paper
+IQV,Health Care,Life Sciences Tools & Services,IQVIA
+IR,Industrials,Industrial Machinery & Supplies & Components,Ingersoll Rand
+IRM,Real Estate,Other Specialized REITs,Iron Mountain
+ISRG,Health Care,Health Care Equipment,Intuitive Surgical
+IT,Information Technology,IT Consulting & Other Services,Gartner
+ITW,Industrials,Industrial Machinery & Supplies & Components,Illinois Tool Works
+IVZ,Financials,Asset Management & Custody Banks,Invesco
+J,Industrials,Construction & Engineering,Jacobs Solutions
+JBHT,Industrials,Cargo Ground Transportation,J.B. Hunt
+JBL,Information Technology,Electronic Manufacturing Services,Jabil
+JCI,Industrials,Building Products,Johnson Controls
+JKHY,Financials,Transaction & Payment Processing Services,Jack Henry & Associates
+JNJ,Health Care,Pharmaceuticals,Johnson & Johnson
+JPM,Financials,Diversified Banks,JPMorgan Chase
+KDP,Consumer Staples,Soft Drinks & Non-alcoholic Beverages,Keurig Dr Pepper
+KEY,Financials,Regional Banks,KeyCorp
+KEYS,Information Technology,Electronic Equipment & Instruments,Keysight Technologies
+KHC,Consumer Staples,Packaged Foods & Meats,Kraft Heinz
+KIM,Real Estate,Retail REITs,Kimco Realty
+KKR,Financials,Asset Management & Custody Banks,KKR & Co.
+KLAC,Information Technology,Semiconductor Materials & Equipment,KLA Corporation
+KMB,Consumer Staples,Household Products,Kimberly-Clark
+KMI,Energy,Oil & Gas Storage & Transportation,Kinder Morgan
+KO,Consumer Staples,Soft Drinks & Non-alcoholic Beverages,Coca-Cola Company (The)
+KR,Consumer Staples,Food Retail,Kroger
+L,Financials,Multi-line Insurance,Loews Corporation
+LDOS,Industrials,Diversified Support Services,Leidos
+LEN,Consumer Discretionary,Homebuilding,Lennar
+LH,Health Care,Health Care Services,Labcorp
+LHX,Industrials,Aerospace & Defense,L3Harris
+LII,Industrials,Building Products,Lennox International
+LIN,Materials,Industrial Gases,Linde plc
+LITE,Information Technology,Communications Equipment,Lumentum
+LLY,Health Care,Pharmaceuticals,Lilly (Eli)
+LMT,Industrials,Aerospace & Defense,Lockheed Martin
+LNT,Utilities,Electric Utilities,Alliant Energy
+LOW,Consumer Discretionary,Home Improvement Retail,Lowe's
+LRCX,Information Technology,Semiconductor Materials & Equipment,Lam Research
+LULU,Consumer Discretionary,"Apparel, Accessories & Luxury Goods",Lululemon Athletica
+LUV,Industrials,Passenger Airlines,Southwest Airlines
+LVS,Consumer Discretionary,Casinos & Gaming,Las Vegas Sands
+LYB,Materials,Specialty Chemicals,LyondellBasell
+LYV,Communication Services,Movies & Entertainment,Live Nation Entertainment
+MA,Financials,Transaction & Payment Processing Services,Mastercard
+MAA,Real Estate,Multi-Family Residential REITs,Mid-America Apartment Communities
+MAR,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",Marriott International
+MAS,Industrials,Building Products,Masco
+MCD,Consumer Discretionary,Restaurants,McDonald's
+MCHP,Information Technology,Semiconductors,Microchip Technology
+MCK,Health Care,Health Care Distributors,McKesson
+MCO,Financials,Financial Exchanges & Data,Moody's Corporation
+MDLZ,Consumer Staples,Packaged Foods & Meats,Mondelez International
+MDT,Health Care,Health Care Equipment,Medtronic
+MET,Financials,Life & Health Insurance,MetLife
+META,Communication Services,Interactive Media & Services,Meta Platforms
+MGM,Consumer Discretionary,Casinos & Gaming,MGM Resorts
+MKC,Consumer Staples,Packaged Foods & Meats,McCormick & Company
+MLM,Materials,Construction Materials,Martin Marietta Materials
+MMM,Industrials,Industrial Conglomerates,3M
+MNST,Consumer Staples,Soft Drinks & Non-alcoholic Beverages,Monster Beverage
+MO,Consumer Staples,Tobacco,Altria
+MOS,Materials,Fertilizers & Agricultural Chemicals,Mosaic Company (The)
+MPC,Energy,Oil & Gas Refining & Marketing,Marathon Petroleum
+MPWR,Information Technology,Semiconductors,Monolithic Power Systems
+MRK,Health Care,Pharmaceuticals,Merck & Co.
+MRNA,Health Care,Biotechnology,Moderna
+MRSH,Financials,Insurance Brokers,Marsh McLennan
+MRVL,Information Technology,Semiconductors,Marvell Technology
+MS,Financials,Investment Banking & Brokerage,Morgan Stanley
+MSCI,Financials,Financial Exchanges & Data,MSCI
+MSFT,Information Technology,Systems Software,Microsoft
+MSI,Information Technology,Communications Equipment,Motorola Solutions
+MTB,Financials,Regional Banks,M&T Bank
+MTD,Health Care,Life Sciences Tools & Services,Mettler Toledo
+MU,Information Technology,Semiconductors,Micron Technology
+NCLH,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",Norwegian Cruise Line Holdings
+NDAQ,Financials,Financial Exchanges & Data,"Nasdaq, Inc."
+NDSN,Industrials,Industrial Machinery & Supplies & Components,Nordson Corporation
+NEE,Utilities,Multi-Utilities,NextEra Energy
+NEM,Materials,Gold,Newmont
+NFLX,Communication Services,Movies & Entertainment,Netflix
+NI,Utilities,Multi-Utilities,NiSource
+NKE,Consumer Discretionary,"Apparel, Accessories & Luxury Goods","Nike, Inc."
+NOC,Industrials,Aerospace & Defense,Northrop Grumman
+NOW,Information Technology,Systems Software,ServiceNow
+NRG,Utilities,Independent Power Producers & Energy Traders,NRG Energy
+NSC,Industrials,Rail Transportation,Norfolk Southern
+NTAP,Information Technology,"Technology Hardware, Storage & Peripherals",NetApp
+NTRS,Financials,Asset Management & Custody Banks,Northern Trust
+NUE,Materials,Steel,Nucor
+NVDA,Information Technology,Semiconductors,Nvidia
+NVR,Consumer Discretionary,Homebuilding,"NVR, Inc."
+NWS,Communication Services,Publishing,News Corp (Class B)
+NWSA,Communication Services,Publishing,News Corp (Class A)
+NXPI,Information Technology,Semiconductors,NXP Semiconductors
+O,Real Estate,Retail REITs,Realty Income
+ODFL,Industrials,Cargo Ground Transportation,Old Dominion
+OKE,Energy,Oil & Gas Storage & Transportation,Oneok
+OKTA,Information Technology,Application Software,"Okta, Inc."
+OMC,Communication Services,Advertising,Omnicom Group
+ON,Information Technology,Semiconductors,ON Semiconductor
+ORCL,Information Technology,Application Software,Oracle Corporation
+ORLY,Consumer Discretionary,Automotive Retail,O'Reilly Automotive
+OTIS,Industrials,Industrial Machinery & Supplies & Components,Otis Worldwide
+OXY,Energy,Oil & Gas Exploration & Production,Occidental Petroleum
+P,Information Technology,"Technology Hardware, Storage & Peripherals",Everpure
+PANW,Information Technology,Systems Software,Palo Alto Networks
+PAYX,Industrials,Human Resource & Employment Services,Paychex
+PCAR,Industrials,Construction Machinery & Heavy Transportation Equipment,Paccar
+PCG,Utilities,Multi-Utilities,PG&E Corporation
+PEG,Utilities,Electric Utilities,Public Service Enterprise Group
+PEP,Consumer Staples,Soft Drinks & Non-alcoholic Beverages,PepsiCo
+PFE,Health Care,Pharmaceuticals,Pfizer
+PFG,Financials,Life & Health Insurance,Principal Financial Group
+PG,Consumer Staples,Personal Care Products,Procter & Gamble
+PGR,Financials,Property & Casualty Insurance,Progressive Corporation
+PH,Industrials,Industrial Machinery & Supplies & Components,Parker Hannifin
+PHM,Consumer Discretionary,Homebuilding,PulteGroup
+PKG,Materials,Paper & Plastic Packaging Products & Materials,Packaging Corporation of America
+PLD,Real Estate,Industrial REITs,Prologis
+PLTR,Information Technology,Application Software,Palantir Technologies
+PM,Consumer Staples,Tobacco,Philip Morris International
+PNC,Financials,Diversified Banks,PNC Financial Services
+PNR,Industrials,Industrial Machinery & Supplies & Components,Pentair
+PNW,Utilities,Multi-Utilities,Pinnacle West Capital
+PODD,Health Care,Health Care Equipment,Insulet Corporation
+PPG,Materials,Specialty Chemicals,PPG Industries
+PPL,Utilities,Electric Utilities,PPL Corporation
+PRU,Financials,Life & Health Insurance,Prudential Financial
+PSA,Real Estate,Self-Storage REITs,Public Storage
+PSX,Energy,Oil & Gas Refining & Marketing,Phillips 66
+PTC,Information Technology,Application Software,PTC Inc.
+PWR,Industrials,Construction & Engineering,Quanta Services
+PYPL,Financials,Transaction & Payment Processing Services,PayPal
+Q,Information Technology,Semiconductor Materials & Equipment,Qnity Electronics
+QCOM,Information Technology,Semiconductors,Qualcomm
+RCL,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",Royal Caribbean Group
+RDDT,Communication Services,Interactive Media & Services,Reddit
+REG,Real Estate,Retail REITs,Regency Centers
+REGN,Health Care,Biotechnology,Regeneron Pharmaceuticals
+RF,Financials,Regional Banks,Regions Financial Corporation
+RJF,Financials,Investment Banking & Brokerage,Raymond James Financial
+RKT,Financials,Commercial & Residential Mortgage Finance,Rocket Companies
+RL,Consumer Discretionary,"Apparel, Accessories & Luxury Goods",Ralph Lauren Corporation
+RMD,Health Care,Health Care Equipment,ResMed
+ROK,Industrials,Electrical Components & Equipment,Rockwell Automation
+ROL,Industrials,Environmental & Facilities Services,"Rollins, Inc."
+ROP,Information Technology,Electronic Equipment & Instruments,Roper Technologies
+ROST,Consumer Discretionary,Apparel Retail,Ross Stores
+RSG,Industrials,Environmental & Facilities Services,Republic Services
+RTX,Industrials,Aerospace & Defense,RTX Corporation
+RVTY,Health Care,Health Care Equipment,Revvity
+SBAC,Real Estate,Telecom Tower REITs,SBA Communications
+SBUX,Consumer Discretionary,Restaurants,Starbucks
+SCHW,Financials,Investment Banking & Brokerage,Charles Schwab Corporation
+SHW,Materials,Specialty Chemicals,Sherwin-Williams
+SJM,Consumer Staples,Packaged Foods & Meats,J.M. Smucker Company (The)
+SKYD,Communication Services,Movies & Entertainment,Skydance
+SLB,Energy,Oil & Gas Equipment & Services,Schlumberger
+SMCI,Information Technology,"Technology Hardware, Storage & Peripherals",Supermicro
+SN,Consumer Discretionary,Household Appliances,SharkNinja
+SNA,Industrials,Industrial Machinery & Supplies & Components,Snap-on
+SNDK,Information Technology,"Technology Hardware, Storage & Peripherals",Sandisk
+SNPS,Information Technology,Application Software,Synopsys
+SO,Utilities,Electric Utilities,Southern Company
+SOLV,Health Care,Health Care Technology,Solventum
+SPG,Real Estate,Retail REITs,Simon Property Group
+SPGI,Financials,Financial Exchanges & Data,S&P Global
+SRE,Utilities,Multi-Utilities,Sempra
+STE,Health Care,Health Care Equipment,Steris
+STLD,Materials,Steel,Steel Dynamics
+STT,Financials,Asset Management & Custody Banks,State Street Corporation
+STX,Information Technology,"Technology Hardware, Storage & Peripherals",Seagate Technology
+STZ,Consumer Staples,Distillers & Vintners,Constellation Brands
+SW,Materials,Paper & Plastic Packaging Products & Materials,Smurfit Westrock
+SWK,Industrials,Industrial Machinery & Supplies & Components,Stanley Black & Decker
+SWKS,Information Technology,Semiconductors,Skyworks Solutions
+SYF,Financials,Consumer Finance,Synchrony Financial
+SYK,Health Care,Health Care Equipment,Stryker Corporation
+SYY,Consumer Staples,Food Distributors,Sysco
+T,Communication Services,Integrated Telecommunication Services,AT&T
+TDG,Industrials,Aerospace & Defense,TransDigm Group
+TDY,Information Technology,Electronic Equipment & Instruments,Teledyne Technologies
+TEL,Information Technology,Electronic Manufacturing Services,TE Connectivity
+TER,Information Technology,Semiconductor Materials & Equipment,Teradyne
+TFC,Financials,Diversified Banks,Truist Financial
+TGT,Consumer Staples,Consumer Staples Merchandise Retail,Target Corporation
+TJX,Consumer Discretionary,Apparel Retail,TJX Companies
+TKO,Communication Services,Movies & Entertainment,TKO Group Holdings
+TMO,Health Care,Life Sciences Tools & Services,Thermo Fisher Scientific
+TMUS,Communication Services,Wireless Telecommunication Services,T-Mobile US
+TPL,Energy,Oil & Gas Exploration & Production,Texas Pacific Land Corporation
+TPR,Consumer Discretionary,"Apparel, Accessories & Luxury Goods","Tapestry, Inc."
+TRGP,Energy,Oil & Gas Storage & Transportation,Targa Resources
+TRMB,Information Technology,Application Software,Trimble Inc.
+TROW,Financials,Asset Management & Custody Banks,T. Rowe Price
+TRV,Financials,Property & Casualty Insurance,Travelers Companies (The)
+TSCO,Consumer Discretionary,Other Specialty Retail,Tractor Supply
+TSLA,Consumer Discretionary,Automobile Manufacturers,"Tesla, Inc."
+TSN,Consumer Staples,Packaged Foods & Meats,Tyson Foods
+TT,Industrials,Building Products,Trane Technologies
+TTWO,Communication Services,Interactive Home Entertainment,Take-Two Interactive
+TWLO,Information Technology,Systems Software,Twilio
+TXN,Information Technology,Semiconductors,Texas Instruments
+TXT,Industrials,Aerospace & Defense,Textron
+TYL,Information Technology,Application Software,Tyler Technologies
+UAL,Industrials,Passenger Airlines,United Airlines Holdings
+UBER,Industrials,Passenger Ground Transportation,Uber
+UDR,Real Estate,Multi-Family Residential REITs,"UDR, Inc."
+UHS,Health Care,Health Care Facilities,Universal Health Services
+ULTA,Consumer Discretionary,Other Specialty Retail,Ulta Beauty
+UNH,Health Care,Managed Health Care,UnitedHealth Group
+UNP,Industrials,Rail Transportation,Union Pacific Corporation
+UPS,Industrials,Air Freight & Logistics,United Parcel Service
+URI,Industrials,Trading Companies & Distributors,United Rentals
+USB,Financials,Diversified Banks,U.S. Bancorp
+V,Financials,Transaction & Payment Processing Services,Visa Inc.
+VEEV,Health Care,Health Care Technology,Veeva Systems
+VICI,Real Estate,Hotel & Resort REITs,Vici Properties
+VLO,Energy,Oil & Gas Refining & Marketing,Valero Energy
+VLTO,Industrials,Environmental & Facilities Services,Veralto
+VMC,Materials,Construction Materials,Vulcan Materials Company
+VMRK,Real Estate,Multi-Family Residential REITs,Vivmark Residential
+VRSK,Industrials,Research & Consulting Services,Verisk Analytics
+VRSN,Information Technology,Internet Services & Infrastructure,Verisign
+VRT,Industrials,Electrical Components & Equipment,Vertiv
+VRTX,Health Care,Biotechnology,Vertex Pharmaceuticals
+VST,Utilities,Electric Utilities,Vistra Corp.
+VTR,Real Estate,Health Care REITs,Ventas
+VTRS,Health Care,Pharmaceuticals,Viatris
+VYLR,Consumer Staples,Agricultural Products & Services,Vylor
+VZ,Communication Services,Integrated Telecommunication Services,Verizon
+WAB,Industrials,Construction Machinery & Heavy Transportation Equipment,Wabtec
+WAT,Health Care,Life Sciences Tools & Services,Waters Corporation
+WDAY,Information Technology,Application Software,"Workday, Inc."
+WDC,Information Technology,"Technology Hardware, Storage & Peripherals",Western Digital
+WEC,Utilities,Electric Utilities,WEC Energy Group
+WELL,Real Estate,Health Care REITs,Welltower
+WFC,Financials,Diversified Banks,Wells Fargo
+WM,Industrials,Environmental & Facilities Services,Waste Management
+WMB,Energy,Oil & Gas Storage & Transportation,Williams Companies
+WMT,Consumer Staples,Consumer Staples Merchandise Retail,Walmart
+WRB,Financials,Property & Casualty Insurance,W. R. Berkley Corporation
+WSM,Consumer Discretionary,Homefurnishing Retail,"Williams-Sonoma, Inc."
+WST,Health Care,Health Care Supplies,West Pharmaceutical Services
+WTW,Financials,Insurance Brokers,Willis Towers Watson
+WY,Real Estate,Timber REITs,Weyerhaeuser
+WYNN,Consumer Discretionary,Casinos & Gaming,Wynn Resorts
+XEL,Utilities,Multi-Utilities,Xcel Energy
+XOM,Energy,Integrated Oil & Gas,ExxonMobil
+XYL,Industrials,Industrial Machinery & Supplies & Components,Xylem Inc.
+XYZ,Financials,Transaction & Payment Processing Services,"Block, Inc."
+YUM,Consumer Discretionary,Restaurants,Yum! Brands
+ZBH,Health Care,Health Care Equipment,Zimmer Biomet
+ZBRA,Information Technology,Electronic Equipment & Instruments,Zebra Technologies
+ZTS,Health Care,Pharmaceuticals,Zoetis
