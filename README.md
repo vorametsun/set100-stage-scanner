@@ -20,7 +20,7 @@ A static Stage Analysis scanner for Thai SET100 stocks. Plain HTML/JS, no build 
 ### ใช้งาน / ดูแล
 - **ดึงข้อมูลทันที:** แท็บ Actions → Update data → Run workflow
 - **รายชื่อ SET100 เปลี่ยน** (ทุก 1 ม.ค. และ 1 ก.ค.): แก้ `config/set100.txt` หนึ่งชื่อต่อบรรทัด
-- **เปลี่ยนกฎการจัด Stage:** แก้ฟังก์ชัน `classify()` ใน `index.html`
+- **เปลี่ยนกฎการจัด Stage:** แก้ `orbit_weeks()` ใน `scripts/fetch_data.py` แล้วรอรอบสร้างข้อมูลใหม่
 - **รันในเครื่อง:** `pip install -r requirements.txt && python scripts/fetch_data.py th && python -m http.server` แล้วเปิด http://localhost:8000
 - **ดูหุ้นตามกลุ่ม (หุ้น US):** กดกลุ่มในหน้าภาพรวม หรือเลือกกลุ่มในหน้าสแกน กลุ่มเทคโนโลยีจะแยกกลุ่มย่อย (ชิป, ซอฟต์แวร์ ฯลฯ) และธีมที่จัดเองใน `config/themes.json`
 - **หุ้น US (S&P 500):** มีแล้ว เลือกที่มุมขวาบน ข้อมูลอัปเดต 05:30 น. เวลาไทยหลังตลาด US ปิด รายชื่ออยู่ใน `config/sp500.txt`
@@ -41,7 +41,7 @@ GitHub Actions (cron, weekdays 11:30 and 22:30 UTC)
         ├─ fetches daily OHLCV (3y) from Yahoo Finance via yfinance
         └─ writes data/th.json  +  data/charts/th/<NAME>.json
    └─ commits data/ back to the repo
-GitHub Pages serves index.html → fetch("data/th.json") → classify + render in the browser
+GitHub Pages serves index.html → fetch("data/th.json") → display generated Stage in the browser
 ```
 
 | Path | What it is |
@@ -67,7 +67,7 @@ GitHub Pages serves index.html → fetch("data/th.json") → classify + render i
   "rows":    [{"sym": "PTT", "n": "PTT", "c": 38.3, "...": "same fields as indices"}]
 }
 ```
-`closedWeeks` stores the latest two completed W-FRI cutoffs, each with `week`, `c`, `s10`, `s30`, `s40` and `pY`, calculated with data available at that cutoff. The last observed trading date must reach the Friday label. After a Friday holiday the comparison advances on the next observation. Watchlist compares consecutive weeks using `classify()`; the main Stage can include the current partial week. Older rows without this field show a pending message until refreshed.
+`orbitWeeks` stores up to two closed Friday-labelled weeks with `week`, `stage`, `s30`, `slope` (SMA30W % change versus four weeks ago), `age` (weeks in stage), `rvol` and `breakout`. Rows from earlier builds show a pending Stage until refreshed. Friday bars are eligible from 17:00 local exchange time with a Friday observation; after a Friday holiday the comparison can advance once a later observation arrives.
 
 Fields: `c` last close · `s10/s30/s40` simple moving averages of weekly closes (weeks end Friday; the current partial week counts) · `s30_4w` the 30-week average as of 4 weeks ago · `h52/l52` 252-day high/low · `p3/p6/pY` % change over 63/126/252 trading days · `vr` last day's volume ÷ average of the previous 10 days.
 
@@ -75,17 +75,15 @@ US rows may carry `company` (the Security column in the constituent list, popula
 
 `data/charts/<market>/<NAME>.json` → `{"t":[unix seconds], "c":[weekly close], "v":[weekly volume]}`, last 170 weeks.
 
-### Stage rules (in `index.html`, `classify()`)
-- slope = `(s30 / s40 − 1) × 100`; rising if > 1, falling if < −1, else flat. (A proxy kept identical to the original Claude version; `s30_4w` is available if you want the true 4-week slope.)
-- Price above `s30` and slope rising → **Stage 2**
-- Price below `s30` and slope falling → **Stage 4**
-- Price below `s30`, slope rising → Stage 2 if `s10 > s30` (pullback) else **Stage 3**
-- Price above `s30`, slope falling → **Stage 1**
-- Flat slope → Stage 3 if 12-month return > 15% else Stage 1
-- **RS** = percentile rank (1–99) of `0.4·p3 + 0.3·p6 + 0.3·pY` within the universe
-- **Breakout** = Stage 2, within 3% of the 52-week high, `vr ≥ 1.5`
-- **Hold status**: Stage 2 above line → hold; Stage 2 below line → caution; Stage 3 → reduce; Stage 4 → avoid; Stage 1 → wait
-- **Market stage** = the same rules applied to the benchmark index
+### Stage rules
+
+- Stage follows the default settings of ORBIT V2.0. The data job replays the Stage history using up to three years of available weekly Yahoo Finance OHLCV. All Stage views and transitions use only completed weeks.
+- Rising/falling means SMA30W is up/down by at least 0.75% versus four weeks ago. Above/below means the close is more than 1% above/below SMA30W.
+- Advance requires an above/rising bar and an upside crossing of the prior 13-week high within three weekly bars. Decline requires a below/falling bar plus either two consecutive below bars or a recent downside crossing of the prior 13-week low.
+- After initialization, the previous Stage determines which transitions are allowed. Stage age counts consecutive weeks in the same Stage. The Watchlist compares adjacent completed weeks.
+- Weekly Breakout requires an upside crossing and at least 1.5× the previous 10 weeks' average volume. Daily volume sorting and the scanner's within-market RS percentile (weighted 3/6/12-month returns) are separate metrics. ORBIT's TradingView Long Signal and Mansfield RS are outside this Stage port.
+- The NEXUS assessment can be attached to a company-specific source item with a matching `stageWeek` and `stageReview` of `candidate` or `confirmed`. Sector reports and market events do not establish a stock's assessment.
+- Stage can differ from TradingView when the weekly OHLCV, history start or indicator settings differ.
 
 ### Adding a market
 1. Add an entry to `config/markets.json` (e.g. `"us"` with `"yahoo_suffix": ""`, `"benchmark": "^GSPC"`, a universe file).
