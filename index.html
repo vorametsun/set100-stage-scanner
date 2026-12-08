@@ -266,6 +266,7 @@ details p{margin:4px 0 6px}
    <section id="nexus" class="hide" aria-labelledby="nexus-title">
     <h3 id="nexus-title">บริบทจาก NEXUS</h3>
     <p class="small mute" id="nexus-price"></p>
+    <p id="nexus-week"></p>
     <div id="nexus-events"></div>
     <a id="nexus-chart" target="_blank" rel="noopener noreferrer">เปิดกราฟรายสัปดาห์ใน TradingView ↗</a>
    </section>
@@ -352,13 +353,24 @@ async function loadData(force){
 }
 
 /* ---------- cards ---------- */
-function card(r){
+function weeklyChange(row){
+  if(row.stale) return "ข้อมูลรอบก่อน · รอราคาล่าสุด";
+  const weeks=row.closedWeeks;
+  if(!Array.isArray(weeks)||weeks.length!==2) return "รอข้อมูลสองสัปดาห์ที่ปิดแล้ว";
+  const [prev,last]=weeks;
+  const from=classify(prev).st, to=classify(last).st;
+  if(!from||!to) return "ประวัติไม่พอสำหรับเทียบ Stage";
+  if(Date.parse(last.week)-Date.parse(prev.week)!==7*86400000) return "ข้อมูลสองสัปดาห์ไม่ต่อเนื่อง";
+  const change=from===to ? "ยังอยู่ Stage "+to : "Stage "+from+" → "+to+(to===2?" · เข้า Stage 2":"");
+  return prev.week+" → "+last.week+" · "+change;
+}
+function card(r,showWeekly=false){
   const w=watch.has(r.sym);
   const tag=r.bo?'<span class="tag c2">Breakout</span>':r.nh&&r.st===2?'<span class="tag c2">ใกล้ High</span>':"";
   return `<div class="stk" role="button" tabindex="0" data-s="${esc(r.sym)}" aria-label="${esc(r.n)} Stage ${r.st}">
 <span class="bar k${r.st}"></span>
 <div><div class="nm">${esc(r.n)} <span class="pill k${r.st}">S${r.st||"–"}</span> ${tag}</div>
-<div class="sub"><span class="c${r.st}">${r.hd}</span>${r.sec?" · "+esc(secLabel(r)):""} · 30W <span class="${r.d30>0?"pos":"neg"}">${pc(r.d30)}</span></div></div>
+<div class="sub"><span class="c${r.st}">${r.hd}</span>${r.sec?" · "+esc(secLabel(r)):""} · 30W <span class="${r.d30>0?"pos":"neg"}">${pc(r.d30)}</span></div>${showWeekly===true?`<div class="sub">สัปดาห์ปิด · ${esc(weeklyChange(r))}</div>`:""}</div>
 <div class="px"><b>${px(r.c)}</b><span class="mute">${r.dh!=null&&r.dh>-0.5?"New High":"High "+pc(r.dh,0)}</span></div>
 <div style="display:flex;align-items:center"><div class="rs" title="RS">${r.rs??"–"}<small>RS</small></div><button class="star${w?" on":""}" data-w="${esc(r.sym)}" aria-label="${w?"เลิกจับตา":"จับตา"} ${esc(r.n)}" aria-pressed="${w}">${w?"★":"☆"}</button></div></div>`;
 }
@@ -421,7 +433,7 @@ function scan(){
 function wl(){
   const L=rows.filter(r=>watch.has(r.sym)).sort(sorter);
   $("#wcnt").textContent=L.length?L.length+" ตัว":"";
-  $("#wlist").innerHTML=L.map(card).join("")||'<div class="empty card">ยังไม่มีหุ้นในรายการจับตา<br>ไปที่ “สแกนหุ้น” แล้วกด ☆ ที่หุ้นที่สนใจ</div>';
+  $("#wlist").innerHTML=L.map(r=>card(r,true)).join("")||'<div class="empty card">ยังไม่มีหุ้นในรายการจับตา<br>ไปที่ “สแกนหุ้น” แล้วกด ☆ ที่หุ้นที่สนใจ</div>';
 }
 /* ---------- alerts ---------- */
 function checkAlerts(){
@@ -462,6 +474,7 @@ function renderNexus(row, watched) {
   if (!watched) return;
   $("#nexus-price").textContent = "ราคาปิดจาก Yahoo Finance · " + (row.date || "ไม่ระบุวันที่") +
     (row.stale ? " · ข้อมูลจากรอบก่อน" : "");
+  $("#nexus-week").textContent = "เทียบสัปดาห์ปิด · " + weeklyChange(row);
   const scopeNames = {stock: "ข่าวรายบริษัท", sector: "บริบทกลุ่ม", market: "ปฏิทินตลาด"};
   const items = nexusItems.filter(item => nexusMatches(item, market, row))
     .sort((a,b) => b.date.localeCompare(a.date));
