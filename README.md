@@ -82,7 +82,7 @@ Fields: `c` last close · `s10/s30/s40` simple moving averages of weekly closes 
 
 ### Caveats
 - Yahoo Finance is an unofficial, free source. If `yfinance` breaks, upgrade it in `requirements.txt` or swap the `download()` function for another source; nothing else depends on it.
-- The script refuses to overwrite data if fewer than 80% of symbols download.
+- Symbols missing from a batch are retried one by one. A stock that still fails keeps its previous row, marked `"stale": true`, and is listed in `missing`. The script refuses to overwrite data if fewer than 80% of symbols download fresh.
 - Watchlist and "alerts" live in the visitor's browser (localStorage); alerts appear when the page is opened.
 - Sector indices are not included because Yahoo has no reliable symbols for SET sector indices.
 - Yahoo often returns nothing for `^SET.BK`. `benchmark` in `config/markets.json` is a list: the first symbol that downloads is used for the market stage, and the fallback is TDEX.BK, an ETF that tracks the SET50.

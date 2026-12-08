@@ -124,6 +124,20 @@ def main():
     idx = cfg.get("indices", [])
 
     frames = download(list(ysym.values()) + [s for s, _ in idx])
+    # Yahoo sometimes drops a symbol from a batch: retry those one by one
+    retry = [y for y in list(ysym.values()) if y not in frames]
+    if retry:
+        time.sleep(3)
+        frames.update(download(retry))
+
+    # previous file: keep yesterday's row for a stock that still fails today
+    prev_path = ROOT / "data" / f"{market}.json"
+    prev = {}
+    if prev_path.exists():
+        try:
+            prev = {row["sym"]: row for row in json.loads(prev_path.read_text(encoding="utf-8"))["rows"]}
+        except (ValueError, KeyError):
+            prev = {}
 
     chart_dir = ROOT / "data/charts" / market
     chart_dir.mkdir(parents=True, exist_ok=True)
@@ -133,6 +147,8 @@ def main():
         d = frames.get(ysym[n])
         if d is None or len(d) < 30:
             missing.append(n)
+            if n in prev:
+                rows.append({**prev[n], "stale": True})
             continue
         s, ch = summarize(d)
         rows.append({"sym": n, "n": n, **s})
@@ -147,7 +163,7 @@ def main():
         s, _ = summarize(d)
         indices.append({"sym": sym, "n": label, **s})
 
-    if len(rows) < len(names) * 0.8:
+    if len(rows) - sum(1 for x in rows if x.get("stale")) < len(names) * 0.8:
         sys.exit(f"Only {len(rows)}/{len(names)} symbols downloaded; not overwriting data. Missing: {missing}")
 
     bench_cfg = cfg["benchmark"]
