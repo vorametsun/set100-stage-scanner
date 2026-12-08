@@ -321,8 +321,9 @@ const MTX={1:"ตลาดสร้างฐาน เลือกเฉพา�
 const SEC_TH={"Information Technology":"เทคโนโลยี","Financials":"การเงิน","Energy":"พลังงาน","Health Care":"สุขภาพ","Industrials":"อุตสาหกรรม","Consumer Discretionary":"สินค้าฟุ่มเฟือย","Consumer Staples":"สินค้าจำเป็น","Utilities":"สาธารณูปโภค","Materials":"วัตถุดิบ","Real Estate":"อสังหาฯ","Communication Services":"สื่อสาร"};
 const SUB_TH={"Semiconductors":"ชิป (เซมิคอนดักเตอร์)","Semiconductor Materials & Equipment":"เครื่องจักรผลิตชิป","Application Software":"ซอฟต์แวร์แอปพลิเคชัน","Systems Software":"ซอฟต์แวร์ระบบ/คลาวด์","Technology Hardware, Storage & Peripherals":"ฮาร์ดแวร์และสตอเรจ","Communications Equipment":"อุปกรณ์เครือข่าย","Electronic Components":"ชิ้นส่วนอิเล็กทรอนิกส์","Electronic Equipment & Instruments":"เครื่องมืออิเล็กทรอนิกส์","Electronic Manufacturing Services":"รับจ้างผลิตอิเล็กทรอนิกส์","Technology Distributors":"ตัวแทนจำหน่ายไอที","IT Consulting & Other Services":"บริการไอที","Internet Services & Infrastructure":"โครงสร้างพื้นฐานอินเทอร์เน็ต"};
 const secLabel=r=>r.sec==="Information Technology"?(SUB_TH[r.sub]||r.sub||"เทคโนโลยี"):(SEC_TH[r.sec]||r.sec);
-const PRESETS=[["all","ทั้งหมด"],["pick","น่าสนใจ"],["bo","Breakout"],["nh","ใกล้ New High"],["hold","ถือต่อได้"],["warn","ระวัง/ออก"]];
-const presetFn={all:()=>true,pick:r=>r.pick,bo:r=>r.bo,nh:r=>r.nh,hold:r=>r.hd==="ถือต่อ",warn:r=>r.hd==="ระวัง"||r.st===3||r.st===4};
+const PRESETS=[["all","ทั้งหมด"],["pick","น่าสนใจ"],["bo","Breakout"],["nh","ใกล้ New High"],["hold","ถือต่อได้"],["warn","ระวัง/ออก"],["vol2","วอลุ่มเกิน 2 เท่า"]];
+const presetFn={all:()=>true,pick:r=>r.pick,bo:r=>r.bo,nh:r=>r.nh,hold:r=>r.hd==="ถือต่อ",warn:r=>r.hd==="ระวัง"||r.st===3||r.st===4,
+  vol2:r=>Number.isFinite(r.vr)&&r.vr>2};
 
 
 /* ---------- data ---------- */
