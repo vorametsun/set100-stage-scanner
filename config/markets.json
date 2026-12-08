@@ -43,48 +43,61 @@
       ],
       [
         "XLK",
-        "เทคโนโลยี"
+        "เทคโนโลยี",
+        "Information Technology"
       ],
       [
         "XLF",
-        "การเงิน"
+        "การเงิน",
+        "Financials"
       ],
       [
         "XLE",
-        "พลังงาน"
+        "พลังงาน",
+        "Energy"
       ],
       [
         "XLV",
-        "สุขภาพ"
+        "สุขภาพ",
+        "Health Care"
       ],
       [
         "XLI",
-        "อุตสาหกรรม"
+        "อุตสาหกรรม",
+        "Industrials"
       ],
       [
         "XLY",
-        "สินค้าฟุ่มเฟือย"
+        "สินค้าฟุ่มเฟือย",
+        "Consumer Discretionary"
       ],
       [
         "XLP",
-        "สินค้าจำเป็น"
+        "สินค้าจำเป็น",
+        "Consumer Staples"
       ],
       [
         "XLU",
-        "สาธารณูปโภค"
+        "สาธารณูปโภค",
+        "Utilities"
       ],
       [
         "XLB",
-        "วัตถุดิบ"
+        "วัตถุดิบ",
+        "Materials"
       ],
       [
         "XLRE",
-        "อสังหาฯ"
+        "อสังหาฯ",
+        "Real Estate"
       ],
       [
         "XLC",
-        "สื่อสาร"
+        "สื่อสาร",
+        "Communication Services"
       ]
-    ]
+    ],
+    "sectors_file": "config/sp500_sectors.csv",
+    "_note": "indices: [symbol, label, optional GICS sector it stands for]. sectors_file is refreshed by scripts/fetch_sp500_sectors.py."
   }
 }

@@ -64,7 +64,7 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 .sbtn{display:grid;gap:0;padding:8px;text-align:left;border-radius:12px;min-height:60px}
 .sbtn b{font:700 22px/1.1 "Space Grotesk",sans-serif}.sbtn span{font-size:12px;color:var(--mute);font-weight:500}
 .secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
-.sec{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px;background:var(--soft);border-radius:10px;font-size:14px}
+.sec{width:100%;text-align:left;font-weight:500;min-height:44px;border:0;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px;background:var(--soft);border-radius:10px;font-size:14px}
 .pill{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 7px;border-radius:7px;font:700 13px/1 "Space Grotesk",sans-serif;color:#fff;white-space:nowrap}
 .alert{border-left:4px solid var(--hot)}
 .alert ul{margin:6px 0 0;padding-left:18px}
@@ -201,6 +201,8 @@ details p{margin:4px 0 6px}
       </select>
     </div>
     <div class="chips" id="presets" role="group" aria-label="ตัวกรองสำเร็จรูป"></div>
+    <div class="row hide" id="secrow"><select id="sec" aria-label="กลุ่มอุตสาหกรรม" style="flex:1;min-height:38px;font-size:14px;border-radius:999px"></select></div>
+    <div class="chips hide" id="subs" role="group" aria-label="กลุ่มย่อยและธีม"></div>
     <div class="chips" id="stages" role="group" aria-label="กรองตาม Stage"></div>
     <div class="cnt" id="cnt"></div>
   </div>
@@ -275,6 +277,7 @@ const pc=(v,d=1)=>v==null||!isFinite(v)?"–":(v>0?"+":"")+f(v,d)+"%";
 const px=v=>v==null||!isFinite(v)?"–":f(v,v>=1000?0:2);
 let market=ls.get("ss_mk","th"); if(!MARKETS[market])market="th";
 let rows=[], idxRows=[], meta={}, srcInfo={live:false,at:null};
+let fSec="all", fSub="all";
 let preset="all", fStage="all", sortK="rs", limit=60, selSym=null, view="market";
 let watch=new Set();
 const MK={th:{bench:"TDEX.BK",cur:"บาท",lot:100},us:{bench:"^GSPC",cur:"USD",lot:1}}; // overwritten from the data file
@@ -315,6 +318,9 @@ const STX={1:"เส้น 30 สัปดาห์แบน ราคาสะ�
   3:"เส้นเริ่มแบนหลังขึ้นมานาน ราคาหลุดเส้นบ่อย ควรลดน้ำหนักและยกจุดตัดขาดทุน",
   4:"ราคาอยู่ใต้เส้นที่ชี้ลง หลีกเลี่ยงการซื้อและไม่ถือ",0:"ประวัติราคาไม่ถึง 40 สัปดาห์"};
 const MTX={1:"ตลาดสร้างฐาน เลือกเฉพาะหุ้นที่เพิ่งทะลุฐาน ใช้ไม้เล็ก",2:"ตลาดขาขึ้น ช่วงที่ซื้อหุ้น Stage 2 ได้เปรียบที่สุด",3:"ตลาดเริ่มทำยอด ระวังการซื้อใหม่ ลดไม้ และยกจุดตัดขาดทุน",4:"ตลาดขาลง ถือเงินสดเป็นหลัก หุ้นดีส่วนใหญ่ก็ลงตามตลาด",0:""};
+const SEC_TH={"Information Technology":"เทคโนโลยี","Financials":"การเงิน","Energy":"พลังงาน","Health Care":"สุขภาพ","Industrials":"อุตสาหกรรม","Consumer Discretionary":"สินค้าฟุ่มเฟือย","Consumer Staples":"สินค้าจำเป็น","Utilities":"สาธารณูปโภค","Materials":"วัตถุดิบ","Real Estate":"อสังหาฯ","Communication Services":"สื่อสาร"};
+const SUB_TH={"Semiconductors":"ชิป (เซมิคอนดักเตอร์)","Semiconductor Materials & Equipment":"เครื่องจักรผลิตชิป","Application Software":"ซอฟต์แวร์แอปพลิเคชัน","Systems Software":"ซอฟต์แวร์ระบบ/คลาวด์","Technology Hardware, Storage & Peripherals":"ฮาร์ดแวร์และสตอเรจ","Communications Equipment":"อุปกรณ์เครือข่าย","Electronic Components":"ชิ้นส่วนอิเล็กทรอนิกส์","Electronic Equipment & Instruments":"เครื่องมืออิเล็กทรอนิกส์","Electronic Manufacturing Services":"รับจ้างผลิตอิเล็กทรอนิกส์","Technology Distributors":"ตัวแทนจำหน่ายไอที","IT Consulting & Other Services":"บริการไอที","Internet Services & Infrastructure":"โครงสร้างพื้นฐานอินเทอร์เน็ต"};
+const secLabel=r=>r.sec==="Information Technology"?(SUB_TH[r.sub]||r.sub||"เทคโนโลยี"):(SEC_TH[r.sec]||r.sec);
 const PRESETS=[["all","ทั้งหมด"],["pick","น่าสนใจ"],["bo","Breakout"],["nh","ใกล้ New High"],["hold","ถือต่อได้"],["warn","ระวัง/ออก"]];
 const presetFn={all:()=>true,pick:r=>r.pick,bo:r=>r.bo,nh:r=>r.nh,hold:r=>r.hd==="ถือต่อ",warn:r=>r.hd==="ระวัง"||r.st===3||r.st===4};
 
@@ -343,7 +349,7 @@ function card(r){
   return `<div class="stk" role="button" tabindex="0" data-s="${esc(r.sym)}" aria-label="${esc(r.n)} Stage ${r.st}">
 <span class="bar k${r.st}"></span>
 <div><div class="nm">${esc(r.n)} <span class="pill k${r.st}">S${r.st||"–"}</span> ${tag}</div>
-<div class="sub"><span class="c${r.st}">${r.hd}</span> · ห่างเส้น 30W <span class="${r.d30>0?"pos":"neg"}">${pc(r.d30)}</span></div></div>
+<div class="sub"><span class="c${r.st}">${r.hd}</span>${r.sec?" · "+esc(secLabel(r)):""} · 30W <span class="${r.d30>0?"pos":"neg"}">${pc(r.d30)}</span></div></div>
 <div class="px"><b>${px(r.c)}</b><span class="mute">${r.dh!=null&&r.dh>-0.5?"New High":"High "+pc(r.dh,0)}</span></div>
 <div style="display:flex;align-items:center"><div class="rs" title="RS">${r.rs??"–"}<small>RS</small></div><button class="star${w?" on":""}" data-w="${esc(r.sym)}" aria-label="${w?"เลิกจับตา":"จับตา"} ${esc(r.n)}" aria-pressed="${w}">${w?"★":"☆"}</button></div></div>`;
 }
@@ -371,7 +377,8 @@ function render(){
   $("#sgrid").innerHTML=cnt.map((n,i)=>`<button class="sbtn" data-go="scan" data-stage="${i+1}"><b class="c${i+1}">${n}</b><span>S${i+1} ${STN[i+1]} · ${Math.round(n/tot*100)}%</span></button>`).join("");
   const picks=rows.filter(r=>r.pick).sort((a,b)=>b.rs-a.rs);
   $("#picks").innerHTML=picks.slice(0,6).map(card).join("")||'<div class="empty">ตอนนี้ยังไม่มีหุ้นที่ผ่านเกณฑ์ ตลาดอ่อนแรงแบบนี้การรอก็เป็นทางเลือกที่ดี</div>';
-  $("#secs").innerHTML=idxRows.filter(r=>r.sym!==M.bench).map(r=>`<div class="sec"><span>${esc(r.n)}</span><span class="pill k${r.st}">S${r.st||"–"}</span></div>`).join("")||'<span class="mute small">ไม่มีข้อมูล</span>';
+  $("#secs").innerHTML=idxRows.filter(r=>r.sym!==M.bench).map(r=>{const n=r.gics?rows.filter(x=>x.sec===r.gics).length:0;
+    return r.gics&&n?`<button class="sec" data-go="scan" data-sec="${esc(r.gics)}"><span>${esc(r.n)} <span class="mute small">${n} ตัว ›</span></span><span class="pill k${r.st}">S${r.st||"–"}</span></button>`:`<div class="sec"><span>${esc(r.n)}</span><span class="pill k${r.st}">S${r.st||"–"}</span></div>`}).join("")||'<span class="mute small">ไม่มีข้อมูล</span>';
   // status
   $("#dot").className="dot"+(srcInfo.live?" on":"");
   $("#src").textContent=srcInfo.live?"อัปเดต "+new Date(srcInfo.at).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"ยังไม่มีข้อมูล";
@@ -380,7 +387,21 @@ function render(){
 }
 function scan(){
   const q=$("#q").value.trim().toUpperCase();
-  const base=rows.filter(r=>presetFn[preset](r)&&(!q||r.n.toUpperCase().includes(q)));
+  const themes=meta.themes||{}, hasSec=rows.some(r=>r.sec);
+  $("#secrow").classList.toggle("hide",!hasSec);
+  if(hasSec){const secs=[...new Set(rows.map(r=>r.sec).filter(Boolean))].sort((a,b)=>(SEC_TH[a]||a).localeCompare(SEC_TH[b]||b,"th"));
+    $("#sec").innerHTML=`<option value="all">ทุกกลุ่มอุตสาหกรรม (${rows.length})</option>`+secs.map(x=>`<option value="${esc(x)}"${x===fSec?" selected":""}>${esc(SEC_TH[x]||x)} (${rows.filter(r=>r.sec===x).length})</option>`).join("")}
+  const inSec=rows.filter(r=>fSec==="all"||r.sec===fSec);
+  const showSubs=hasSec&&fSec!=="all";
+  $("#subs").classList.toggle("hide",!showSubs);
+  if(showSubs){const subs=[...new Set(inSec.map(r=>r.sub).filter(Boolean))].map(x=>[x,inSec.filter(r=>r.sub===x).length]).sort((a,b)=>b[1]-a[1]);
+    const th=fSec==="Information Technology"?Object.entries(themes).map(([k,v])=>["t:"+k,rows.filter(r=>v.includes(r.n)).length,k]):[];
+    $("#subs").innerHTML=`<button class="chip" data-sub="all" aria-pressed="${fSub==="all"}">ทุกกลุ่มย่อย</button>`+
+      subs.map(([x,n])=>`<button class="chip" data-sub="${esc(x)}" aria-pressed="${fSub===x}">${esc(SUB_TH[x]||x)}<span class="n">${n}</span></button>`).join("")+
+      th.map(([k,n,l])=>`<button class="chip" data-sub="${esc(k)}" aria-pressed="${fSub===k}" title="ธีมที่จัดเอง">ธีม: ${esc(l)}<span class="n">${n}</span></button>`).join("")}
+  const subOk=r=>fSub==="all"?true:fSub.startsWith("t:")?(themes[fSub.slice(2)]||[]).includes(r.n):r.sub===fSub;
+  const secOk=r=>fSub.startsWith("t:")||fSec==="all"||r.sec===fSec;
+  const base=rows.filter(r=>secOk(r)&&subOk(r)&&presetFn[preset](r)&&(!q||r.n.toUpperCase().includes(q)));
   $("#presets").innerHTML=PRESETS.map(([k,l])=>`<button class="chip" data-p="${k}" aria-pressed="${preset===k}">${l}<span class="n">${rows.filter(presetFn[k]).length}</span></button>`).join("");
   $("#stages").innerHTML=[["all","ทุก Stage"],[1,"S1 ฐาน"],[2,"S2 ขาขึ้น"],[3,"S3 ทำยอด"],[4,"S4 ขาลง"]].map(([k,l])=>`<button class="chip" data-st="${k}" aria-pressed="${String(fStage)===String(k)}">${l}<span class="n">${k==="all"?base.length:base.filter(r=>r.st===k).length}</span></button>`).join("");
   const L=base.filter(r=>fStage==="all"||r.st===+fStage).sort(sorter);
@@ -493,8 +514,9 @@ addEventListener("hashchange",route);
 if(ls.get("ss_ok",false))$("#gate").classList.add("hide");
 $("#gok").onclick=()=>{ls.set("ss_ok",true);$("#gate").classList.add("hide")};
 $("#rf").onclick=()=>loadData(true);
-$("#mk").onchange=e=>{market=e.target.value;ls.set("ss_mk",market);loadMarket()};
+$("#mk").onchange=e=>{fSec="all";fSub="all";market=e.target.value;ls.set("ss_mk",market);loadMarket()};
 $("#q").oninput=()=>{limit=60;scan()};
+$("#sec").onchange=e=>{fSec=e.target.value;fSub="all";limit=60;scan()};
 $("#sort").onchange=e=>{sortK=e.target.value;scan();wl()};
 $("#more").onclick=()=>{limit+=60;scan()};
 const toggleWatch=s=>{watch.has(s)?watch.delete(s):watch.add(s);ls.set("ss_watch_"+market,[...watch]);
@@ -504,7 +526,8 @@ document.addEventListener("click",e=>{
   const w=e.target.closest("[data-w]");if(w){toggleWatch(w.dataset.w);return}
   const p=e.target.closest("[data-p]");if(p){preset=p.dataset.p;limit=60;scan();return}
   const st=e.target.closest("[data-st]");if(st){fStage=st.dataset.st;limit=60;scan();return}
-  const g=e.target.closest("[data-go]");if(g){if(g.dataset.preset){preset=g.dataset.preset;fStage="all"}if(g.dataset.stage){fStage=g.dataset.stage;preset="all"}scan();go(g.dataset.go);return}
+  const sb=e.target.closest("[data-sub]");if(sb){fSub=sb.dataset.sub;limit=60;scan();return}
+  const g=e.target.closest("[data-go]");if(g){if(g.dataset.preset){preset=g.dataset.preset;fStage="all"}if(g.dataset.stage){fStage=g.dataset.stage;preset="all"}if(g.dataset.sec){fSec=g.dataset.sec;fSub="all";preset="all";fStage="all"}scan();go(g.dataset.go);return}
   const c=e.target.closest(".stk");if(c)openSheet(c.dataset.s);
 });
 document.addEventListener("keydown",e=>{

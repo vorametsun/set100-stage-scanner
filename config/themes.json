@@ -1,0 +1,8 @@
+{
+  "_note": "Hand-picked themes shown inside the Technology group. Edit freely: name -> list of tickers (any sector). Not an official classification.",
+  "us": {
+    "AI ชิปและดาต้าเซ็นเตอร์": ["NVDA", "AMD", "AVGO", "MRVL", "MU", "ANET", "SMCI", "DELL", "HPE", "COHR", "LITE", "CIEN", "STX", "WDC", "SNDK", "VRT"],
+    "ความปลอดภัยไซเบอร์": ["PANW", "CRWD", "FTNT", "OKTA", "GEN", "AKAM", "FFIV"],
+    "เทคยักษ์ใหญ่": ["AAPL", "MSFT", "NVDA", "AVGO", "ORCL", "GOOGL", "META", "AMZN"]
+  }
+}

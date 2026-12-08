@@ -11,6 +11,7 @@ Everything the page shows is derived from these files. The Stage rules
 themselves live in index.html (function classify) so they can be changed
 without re-running this script.
 """
+import csv
 import json
 import math
 import sys
@@ -125,7 +126,7 @@ def main():
     ysym = {n: conv(n) + suffix for n in names}
     idx = cfg.get("indices", [])
 
-    frames = download(list(ysym.values()) + [s for s, _ in idx])
+    frames = download(list(ysym.values()) + [e[0] for e in idx])
     # Yahoo sometimes drops a symbol from a batch: retry those one by one
     retry = [y for y in list(ysym.values()) if y not in frames]
     if retry:
@@ -144,6 +145,16 @@ def main():
     chart_dir = ROOT / "data/charts" / market
     chart_dir.mkdir(parents=True, exist_ok=True)
 
+    # optional sector map (symbol -> sector, sub-industry) and hand-picked themes
+    sectors = {}
+    if cfg.get("sectors_file") and (ROOT / cfg["sectors_file"]).exists():
+        with open(ROOT / cfg["sectors_file"], encoding="utf-8") as fh:
+            sectors = {x["symbol"]: (x["sector"], x["sub_industry"]) for x in csv.DictReader(fh)}
+    themes = {}
+    tp = ROOT / "config/themes.json"
+    if tp.exists():
+        themes = json.loads(tp.read_text(encoding="utf-8")).get(market, {})
+
     rows, missing = [], []
     for n in names:
         d = frames.get(ysym[n])
@@ -153,17 +164,24 @@ def main():
                 rows.append({**prev[n], "stale": True})
             continue
         s, ch = summarize(d)
-        rows.append({"sym": n, "n": n, **s})
+        row = {"sym": n, "n": n, **s}
+        if n in sectors:
+            row["sec"], row["sub"] = sectors[n]
+        rows.append(row)
         (chart_dir / f"{n}.json").write_text(json.dumps(ch, separators=(",", ":")), encoding="utf-8")
 
     indices = []
-    for sym, label in idx:
+    for entry in idx:
+        sym, label = entry[0], entry[1]
         d = frames.get(sym)
         if d is None or len(d) < 30:
             missing.append(sym)
             continue
         s, _ = summarize(d)
-        indices.append({"sym": sym, "n": label, **s})
+        item = {"sym": sym, "n": label, **s}
+        if len(entry) > 2:
+            item["gics"] = entry[2]  # the sector this index/ETF stands for
+        indices.append(item)
 
     if len(rows) - sum(1 for x in rows if x.get("stale")) < len(names) * 0.8:
         sys.exit(f"Only {len(rows)}/{len(names)} symbols downloaded; not overwriting data. Missing: {missing}")
@@ -182,6 +200,7 @@ def main():
         "lot": cfg.get("lot", 1),
         "missing": missing,
         "indices": indices,
+        "themes": themes,
         "rows": rows,
     }
     (ROOT / "data" / f"{market}.json").write_text(

@@ -27,6 +27,9 @@ jobs:
       - name: Fetch SET100
         run: python scripts/fetch_data.py th
         continue-on-error: true
+      - name: Refresh S&P 500 members and sectors
+        run: python scripts/fetch_sp500_sectors.py
+        continue-on-error: true
       - name: Fetch S&P 500
         run: python scripts/fetch_data.py us
         continue-on-error: true
@@ -34,7 +37,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
+          git add data config
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Update market data $(date -u +%Y-%m-%d)"
           git push
