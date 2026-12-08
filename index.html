@@ -143,7 +143,7 @@ details p{margin:4px 0 6px}
   <h1 id="title">Stage Scanner</h1>
   <span class="grow"></span>
   <span class="live" title="แหล่งข้อมูล"><span class="dot" id="dot"></span><span class="t" id="src">ข้อมูล</span></span>
-  <select id="mk" aria-label="เลือกตลาด"><option value="th">SET100</option></select>
+  <select id="mk" aria-label="เลือกตลาด"><option value="th">SET100</option><option value="us">S&amp;P 500</option></select>
   <button class="ic ghost" id="rf" aria-label="โหลดข้อมูลใหม่" title="โหลดข้อมูลใหม่"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
  </div>
 </header>
@@ -266,7 +266,7 @@ details p{margin:4px 0 6px}
 <script>
 {
 // Standalone build: data comes from data/<market>.json written by scripts/fetch_data.py
-const MARKETS={th:{title:"SET100",file:"data/th.json",charts:"data/charts/th/"}};
+const MARKETS={th:{title:"SET100",file:"data/th.json",charts:"data/charts/th/"},us:{title:"S&P 500",file:"data/us.json",charts:"data/charts/us/"}};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -277,7 +277,7 @@ let market=ls.get("ss_mk","th"); if(!MARKETS[market])market="th";
 let rows=[], idxRows=[], meta={}, srcInfo={live:false,at:null};
 let preset="all", fStage="all", sortK="rs", limit=60, selSym=null, view="market";
 let watch=new Set();
-const MK={th:{bench:"^SET.BK",cur:"บาท",lot:100}}; // overwritten from the data file
+const MK={th:{bench:"TDEX.BK",cur:"บาท",lot:100},us:{bench:"^GSPC",cur:"USD",lot:1}}; // overwritten from the data file
 
 /* ---------- stage logic ---------- */
 function classify(r){
@@ -330,8 +330,8 @@ async function loadData(force){
     MK[market]={bench:d.benchmark,cur:d.currency||"",lot:d.lot||1};
     srcInfo={live:true,at:Date.parse(d.updated)};
     render();
-    // index symbols (^SET.BK, TDEX.BK) are expected to miss sometimes; only report stocks
-    const miss=(d.missing||[]).filter(m=>!/[\^.]/.test(m));
+    // only report stocks that fell back to the previous day's row
+    const miss=rows.filter(r=>r.stale).map(r=>r.n);
     if(miss.length)$("#err").textContent="วันนี้ดึงข้อมูลไม่ได้ ใช้ข้อมูลวันก่อน: "+miss.join(", ");
   }catch(e){$("#err").textContent="โหลดข้อมูลไม่สำเร็จ ("+e.message+") ถ้าเปิดไฟล์จากเครื่องโดยตรง ให้รันเว็บเซิร์ฟเวอร์ เช่น python -m http.server";}
 }

@@ -20,5 +20,71 @@
       ]
     ],
     "_note": "benchmark: the first symbol that downloads is used for the market stage. Yahoo often lacks ^SET indices, so TDEX (SET50 ETF) is the fallback."
+  },
+  "us": {
+    "title": "S&P 500",
+    "currency": "USD",
+    "lot": 1,
+    "yahoo_suffix": "",
+    "dot_to_dash": true,
+    "universe_file": "config/sp500.txt",
+    "benchmark": [
+      "^GSPC",
+      "SPY"
+    ],
+    "indices": [
+      [
+        "^GSPC",
+        "S&P 500"
+      ],
+      [
+        "^NDX",
+        "Nasdaq 100"
+      ],
+      [
+        "XLK",
+        "เทคโนโลยี"
+      ],
+      [
+        "XLF",
+        "การเงิน"
+      ],
+      [
+        "XLE",
+        "พลังงาน"
+      ],
+      [
+        "XLV",
+        "สุขภาพ"
+      ],
+      [
+        "XLI",
+        "อุตสาหกรรม"
+      ],
+      [
+        "XLY",
+        "สินค้าฟุ่มเฟือย"
+      ],
+      [
+        "XLP",
+        "สินค้าจำเป็น"
+      ],
+      [
+        "XLU",
+        "สาธารณูปโภค"
+      ],
+      [
+        "XLB",
+        "วัตถุดิบ"
+      ],
+      [
+        "XLRE",
+        "อสังหาฯ"
+      ],
+      [
+        "XLC",
+        "สื่อสาร"
+      ]
+    ]
   }
 }

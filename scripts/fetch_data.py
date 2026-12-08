@@ -120,7 +120,9 @@ def main():
     cfg = json.loads((ROOT / "config/markets.json").read_text(encoding="utf-8"))[market]
     names = load_universe(cfg["universe_file"])
     suffix = cfg.get("yahoo_suffix", "")
-    ysym = {n: n + suffix for n in names}
+    # Yahoo writes class shares with a dash (BRK.B -> BRK-B)
+    conv = (lambda n: n.replace(".", "-")) if cfg.get("dot_to_dash") else (lambda n: n)
+    ysym = {n: conv(n) + suffix for n in names}
     idx = cfg.get("indices", [])
 
     frames = download(list(ysym.values()) + [s for s, _ in idx])

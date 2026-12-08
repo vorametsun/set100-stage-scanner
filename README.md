@@ -22,7 +22,8 @@ A static Stage Analysis scanner for Thai SET100 stocks. Plain HTML/JS, no build 
 - **รายชื่อ SET100 เปลี่ยน** (ทุก 1 ม.ค. และ 1 ก.ค.): แก้ `config/set100.txt` หนึ่งชื่อต่อบรรทัด
 - **เปลี่ยนกฎการจัด Stage:** แก้ฟังก์ชัน `classify()` ใน `index.html`
 - **รันในเครื่อง:** `pip install -r requirements.txt && python scripts/fetch_data.py th && python -m http.server` แล้วเปิด http://localhost:8000
-- **เพิ่มตลาดอื่น (เช่น หุ้น US):** ดูหัวข้อ "Adding a market" ด้านล่าง
+- **หุ้น US (S&P 500):** มีแล้ว เลือกที่มุมขวาบน ข้อมูลอัปเดต 05:30 น. เวลาไทยหลังตลาด US ปิด รายชื่ออยู่ใน `config/sp500.txt`
+- **เพิ่มตลาดอื่น:** ดูหัวข้อ "Adding a market" ด้านล่าง
 
 ---
 
@@ -30,8 +31,8 @@ A static Stage Analysis scanner for Thai SET100 stocks. Plain HTML/JS, no build 
 
 ### Architecture
 ```
-GitHub Actions (cron, weekdays 11:30 UTC)
-   └─ scripts/fetch_data.py th
+GitHub Actions (cron, weekdays 11:30 and 22:30 UTC)
+   └─ scripts/fetch_data.py th   (and: us)
         ├─ reads  config/markets.json, config/set100.txt
         ├─ fetches daily OHLCV (3y) from Yahoo Finance via yfinance
         └─ writes data/th.json  +  data/charts/th/<NAME>.json
@@ -45,6 +46,7 @@ GitHub Pages serves index.html → fetch("data/th.json") → classify + render i
 | `scripts/fetch_data.py` | Data pipeline. Only place that talks to the data source. |
 | `config/markets.json` | Per-market settings: Yahoo suffix, universe file, benchmark, indices, currency, lot size. |
 | `config/set100.txt` | SET100 tickers, one per line. |
+| `config/sp500.txt` | S&P 500 tickers (`BRK.B` style; converted to Yahoo's `BRK-B`). |
 | `data/` | Generated. Do not edit by hand. |
 | `.github/workflows/update-data.yml` | Daily job. |
 | `AGENTS.md` | Short brief for AI coding assistants. |
