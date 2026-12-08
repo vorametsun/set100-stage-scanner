@@ -330,7 +330,9 @@ async function loadData(force){
     MK[market]={bench:d.benchmark,cur:d.currency||"",lot:d.lot||1};
     srcInfo={live:true,at:Date.parse(d.updated)};
     render();
-    if(d.missing&&d.missing.length)$("#err").textContent="ไม่มีข้อมูล: "+d.missing.join(", ");
+    // index symbols (^SET.BK, TDEX.BK) are expected to miss sometimes; only report stocks
+    const miss=(d.missing||[]).filter(m=>!/[\^.]/.test(m));
+    if(miss.length)$("#err").textContent="วันนี้ดึงข้อมูลไม่ได้ ใช้ข้อมูลวันก่อน: "+miss.join(", ");
   }catch(e){$("#err").textContent="โหลดข้อมูลไม่สำเร็จ ("+e.message+") ถ้าเปิดไฟล์จากเครื่องโดยตรง ให้รันเว็บเซิร์ฟเวอร์ เช่น python -m http.server";}
 }
 
@@ -357,11 +359,11 @@ function render(){
   enrich(rows,bench);
   // hero
   if(bench){
-    $("#mname").textContent="สภาพตลาด · ดัชนี "+bench.n;
+    $("#mname").textContent="สภาพตลาด · วัดจาก "+bench.n;
     $("#ring").className="ring k"+bench.st;$("#ring").innerHTML=`<span>S${bench.st||"–"}<small>${STN[bench.st]}</small></span>`;
     $("#mtitle").textContent="Stage "+bench.st+" "+STN[bench.st];
     $("#mtext").textContent=MTX[bench.st];
-    $("#facts").innerHTML=[["ดัชนี",f(bench.c)],["เส้น 30W",f(bench.s30)],["ห่างเส้น",pc((bench.c/bench.s30-1)*100)]].map(([k,v])=>`<div class="fact"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
+    $("#facts").innerHTML=[["ราคา",f(bench.c)],["เส้น 30W",f(bench.s30)],["ห่างเส้น",pc((bench.c/bench.s30-1)*100)]].map(([k,v])=>`<div class="fact"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
   }else{$("#ring").className="ring k0";$("#ring").textContent="–";$("#mtitle").textContent=rows.length?"ไม่มีข้อมูลดัชนี":"ยังไม่มีข้อมูล";$("#mtext").textContent=rows.length?"":"รอข้อมูลจาก data/th.json";$("#facts").innerHTML=""}
   const cnt=[1,2,3,4].map(s=>rows.filter(r=>r.st===s).length), tot=cnt.reduce((a,b)=>a+b,0)||1;
   $("#tot").textContent=rows.length+" ตัว";

@@ -15,14 +15,6 @@
         "SET"
       ],
       [
-        "^SET50.BK",
-        "SET50"
-      ],
-      [
-        "^SET100.BK",
-        "SET100"
-      ],
-      [
         "TDEX.BK",
         "SET50 (TDEX ETF)"
       ]
