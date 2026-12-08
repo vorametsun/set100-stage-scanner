@@ -97,6 +97,9 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 .pos{color:var(--s2)}.neg{color:var(--s4)}
 .empty{text-align:center;padding:36px 16px;color:var(--mute)}
 .more{width:100%;margin-top:10px}
+#nexus {border-top:1px solid var(--line);padding-top:12px}
+#nexus h3,#nexus p {margin:0 0 8px}
+#nexus a {color:inherit;text-decoration:underline;text-underline-offset:3px}
 /* sheet */
 .scrim{position:fixed;inset:0;background:rgba(6,34,46,.5);z-index:8;opacity:0;pointer-events:none}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--bg);border-radius:20px 20px 0 0;max-height:92vh;overflow:auto;transform:translateY(105%);padding:0 0 calc(16px + env(safe-area-inset-bottom))}
@@ -260,6 +263,12 @@ details p{margin:4px 0 6px}
     <div class="fig" id="fig"><svg id="ch" role="img" aria-label="กราฟราคารายสัปดาห์"></svg><div class="msg" id="chm"></div></div>
    </div>
    <div class="kgrid" id="dkv"></div>
+   <section id="nexus" class="hide" aria-labelledby="nexus-title">
+    <h3 id="nexus-title">บริบทจาก NEXUS</h3>
+    <p class="small mute" id="nexus-price"></p>
+    <div id="nexus-events"></div>
+    <a id="nexus-chart" target="_blank" rel="noopener noreferrer">เปิดกราฟรายสัปดาห์ใน TradingView ↗</a>
+   </section>
    <button class="pri" id="tosize">คำนวณขนาดไม้สำหรับหุ้นนี้</button>
   </div>
  </aside>
@@ -428,8 +437,45 @@ function checkAlerts(){
 }
 /* ---------- sheet ---------- */
 let lastFocus=null;
+// Curated public events and permission-controlled report links. Update through a PR.
+const nexusItems = [
+  {
+    market: "us", scope: "sector",
+    sectors: ["Health Care", "Consumer Staples", "Energy", "Utilities", "Information Technology"],
+    date: "2026-12-08", label: "รายงานกลุ่ม", title: "บทวิเคราะห์กลุ่มอุตสาหกรรมสหรัฐฯ (รายงานบางส่วน)",
+    source: "อ่านใน Notion", url: "https://app.notion.com/p/430125a9b02581b89cd4d0e474195176"
+  },
+  {
+    market: "us", scope: "market", date: "2026-12-08", label: "FACT",
+    title: "กำหนดประชุม FOMC วันที่ 8–9 ธ.ค. 2569 พร้อมประมาณการเศรษฐกิจ",
+    source: "ปฏิทิน Federal Reserve", url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+  }
+];
+function nexusMatches(item, marketKey, row) {
+  if (item.market !== marketKey) return false;
+  if (item.scope === "stock") return item.symbol === row.sym;
+  if (item.scope === "sector") return item.sectors.includes(row.sec);
+  return item.scope === "market";
+}
+function renderNexus(row, watched) {
+  $("#nexus").classList.toggle("hide", !watched);
+  if (!watched) return;
+  $("#nexus-price").textContent = "ราคาปิดจาก Yahoo Finance · " + (row.date || "ไม่ระบุวันที่") +
+    (row.stale ? " · ข้อมูลจากรอบก่อน" : "");
+  const scopeNames = {stock: "ข่าวรายบริษัท", sector: "บริบทกลุ่ม", market: "ปฏิทินตลาด"};
+  const items = nexusItems.filter(item => nexusMatches(item, market, row))
+    .sort((a,b) => b.date.localeCompare(a.date));
+  const entries = items.map(item =>
+    `<p><span class="small mute">${scopeNames[item.scope]} · ${esc(item.label)} · ${esc(item.date)}</span><br>${esc(item.title)} · <a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.source)} ↗</a></p>`
+  );
+  if (!items.some(item => item.scope === "stock")) entries.unshift('<p class="small mute">ยังไม่มีข่าวรายบริษัทที่ตรวจต้นทางแล้วในชุดนี้</p>');
+  $("#nexus-events").innerHTML = entries.join("");
+  const symbol = market === "th" ? "SET:" + row.sym : row.sym;
+  $("#nexus-chart").href = "https://www.tradingview.com/chart/?symbol=" + encodeURIComponent(symbol) + "&interval=W";
+}
 function fillSheet(r){
   const w=watch.has(r.sym);
+  renderNexus(r,w);
   $("#dn").textContent=r.n;
   $("#dstar").textContent=w?"★":"☆";$("#dstar").classList.toggle("on",w);$("#dstar").setAttribute("aria-pressed",w);
   $("#verdict").className="verdict k"+r.st;
