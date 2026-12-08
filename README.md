@@ -1,0 +1,87 @@
+# SET100 Stage Scanner
+
+แอปสแกนหุ้น SET100 ตามแนวคิด Stage Analysis (Stan Weinstein) จัดหุ้นแต่ละตัวเป็น Stage 1–4 ด้วยเส้นค่าเฉลี่ย 30 สัปดาห์
+เป็นเว็บไฟล์เดียว (HTML + JavaScript ล้วน) ไม่ต้องมีเซิร์ฟเวอร์ และไม่ผูกกับ AI หรือบริการเจ้าใดเจ้าหนึ่ง ข้อมูลอัปเดตเองทุกวันด้วย GitHub Actions
+
+A static Stage Analysis scanner for Thai SET100 stocks. Plain HTML/JS, no build step, no backend, no AI dependency. Prices are refreshed daily by a GitHub Actions job that writes JSON files the page reads.
+
+> ใช้เพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน · Educational use only, not investment advice.
+
+---
+
+## ภาษาไทย
+
+### ทำงานอย่างไร
+1. **GitHub Actions** (`.github/workflows/update-data.yml`) รันทุกวันจันทร์–ศุกร์ 18:30 น. เวลาไทย
+2. รัน `scripts/fetch_data.py` ซึ่งดึงราคาย้อนหลัง 3 ปีจาก Yahoo Finance (ไลบรารี `yfinance`) ของหุ้นใน `config/set100.txt`
+3. สคริปต์คำนวณเส้นเฉลี่ย 10/30/40 สัปดาห์ ผลตอบแทน 3/6/12 เดือน จุดสูงสุด/ต่ำสุด 52 สัปดาห์ และวอลุ่มเทียบค่าเฉลี่ย แล้วเขียนลง `data/th.json` และกราฟรายตัวที่ `data/charts/th/<ชื่อหุ้น>.json`
+4. Actions commit ไฟล์ข้อมูลกลับเข้า repo แล้ว **GitHub Pages** เสิร์ฟ `index.html` ซึ่งอ่านไฟล์ JSON เหล่านี้และจัด Stage ในเบราว์เซอร์
+
+### ใช้งาน / ดูแล
+- **ดึงข้อมูลทันที:** แท็บ Actions → Update data → Run workflow
+- **รายชื่อ SET100 เปลี่ยน** (ทุก 1 ม.ค. และ 1 ก.ค.): แก้ `config/set100.txt` หนึ่งชื่อต่อบรรทัด
+- **เปลี่ยนกฎการจัด Stage:** แก้ฟังก์ชัน `classify()` ใน `index.html`
+- **รันในเครื่อง:** `pip install -r requirements.txt && python scripts/fetch_data.py th && python -m http.server` แล้วเปิด http://localhost:8000
+- **เพิ่มตลาดอื่น (เช่น หุ้น US):** ดูหัวข้อ "Adding a market" ด้านล่าง
+
+---
+
+## English
+
+### Architecture
+```
+GitHub Actions (cron, weekdays 11:30 UTC)
+   └─ scripts/fetch_data.py th
+        ├─ reads  config/markets.json, config/set100.txt
+        ├─ fetches daily OHLCV (3y) from Yahoo Finance via yfinance
+        └─ writes data/th.json  +  data/charts/th/<NAME>.json
+   └─ commits data/ back to the repo
+GitHub Pages serves index.html → fetch("data/th.json") → classify + render in the browser
+```
+
+| Path | What it is |
+|---|---|
+| `index.html` | The whole app: CSS, HTML, JS. No framework, no build. |
+| `scripts/fetch_data.py` | Data pipeline. Only place that talks to the data source. |
+| `config/markets.json` | Per-market settings: Yahoo suffix, universe file, benchmark, indices, currency, lot size. |
+| `config/set100.txt` | SET100 tickers, one per line. |
+| `data/` | Generated. Do not edit by hand. |
+| `.github/workflows/update-data.yml` | Daily job. |
+| `AGENTS.md` | Short brief for AI coding assistants. |
+
+### Data format
+`data/<market>.json`
+```json
+{
+  "market": "th", "updated": "2026-12-08T11:35:00+00:00", "benchmark": "^SET.BK",
+  "currency": "บาท", "lot": 100, "missing": [],
+  "indices": [{"sym": "^SET.BK", "n": "SET", "c": 1458.07, "s10": 0, "s30": 0, "s40": 0, "s30_4w": 0, "h52": 0, "l52": 0, "p3": 0, "p6": 0, "pY": 0, "vr": null, "date": "2026-12-08"}],
+  "rows":    [{"sym": "PTT", "n": "PTT", "c": 38.3, "...": "same fields as indices"}]
+}
+```
+Fields: `c` last close · `s10/s30/s40` simple moving averages of weekly closes (weeks end Friday; the current partial week counts) · `s30_4w` the 30-week average as of 4 weeks ago · `h52/l52` 252-day high/low · `p3/p6/pY` % change over 63/126/252 trading days · `vr` last day's volume ÷ average of the previous 10 days.
+
+`data/charts/<market>/<NAME>.json` → `{"t":[unix seconds], "c":[weekly close], "v":[weekly volume]}`, last 170 weeks.
+
+### Stage rules (in `index.html`, `classify()`)
+- slope = `(s30 / s40 − 1) × 100`; rising if > 1, falling if < −1, else flat. (A proxy kept identical to the original Claude version; `s30_4w` is available if you want the true 4-week slope.)
+- Price above `s30` and slope rising → **Stage 2**
+- Price below `s30` and slope falling → **Stage 4**
+- Price below `s30`, slope rising → Stage 2 if `s10 > s30` (pullback) else **Stage 3**
+- Price above `s30`, slope falling → **Stage 1**
+- Flat slope → Stage 3 if 12-month return > 15% else Stage 1
+- **RS** = percentile rank (1–99) of `0.4·p3 + 0.3·p6 + 0.3·pY` within the universe
+- **Breakout** = Stage 2, within 3% of the 52-week high, `vr ≥ 1.5`
+- **Hold status**: Stage 2 above line → hold; Stage 2 below line → caution; Stage 3 → reduce; Stage 4 → avoid; Stage 1 → wait
+- **Market stage** = the same rules applied to the benchmark index
+
+### Adding a market
+1. Add an entry to `config/markets.json` (e.g. `"us"` with `"yahoo_suffix": ""`, `"benchmark": "^GSPC"`, a universe file).
+2. Add a step `python scripts/fetch_data.py us` to the workflow.
+3. Add the market to `MARKETS` near the top of the script in `index.html`; the market selector appears automatically when there is more than one.
+
+### Caveats
+- Yahoo Finance is an unofficial, free source. If `yfinance` breaks, upgrade it in `requirements.txt` or swap the `download()` function for another source; nothing else depends on it.
+- The script refuses to overwrite data if fewer than 80% of symbols download.
+- Watchlist and "alerts" live in the visitor's browser (localStorage); alerts appear when the page is opened.
+- Sector indices are not included because Yahoo has no reliable symbols for SET sector indices.

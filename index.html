@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stage Scanner SET100</title>
+<meta name="description" content="Stage Analysis scanner for SET100 stocks: classifies each stock into Stage 1-4 using the 30-week moving average, with market overview, filters, watchlist, weekly charts and a position-size calculator. Static site, data refreshed daily by GitHub Actions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm pocket trading desk; plain Thai, one action per screen, numbers first.
+   IDEA: a stage ledger you flip like an app: overview, scan, watchlist, sizing.
+   PICTURE: the market gauge with its stage distribution, then stock cards each led by a coloured stage tab.
+   COLOUR and TYPE: ice ground, ink type, stage colours slate/teal/amber/pink, hot pink for the 30-week line; IBM Plex Sans Thai + Space Grotesk numerals.
+   LAYOUT: sticky header, one view at a time, bottom tab bar on phones, top tabs and side drawer on desktop. */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--card:light-dark(#f7fcfe,#0b2f3d);--soft:light-dark(#eaf6fa,#0f3a4b);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#4b6a76,#8fb0bc);--line:light-dark(#c4e0e9,#18485a);--hot:#ff2e7e;
+--s1:light-dark(#5b7684,#9db6c2);--s2:light-dark(#0b8a6b,#3fd6a8);--s3:light-dark(#b87400,#f3b54a);--s4:light-dark(#d81b5f,#ff5c95);--sh:0 1px 2px rgba(6,34,46,.06),0 6px 18px rgba(6,34,46,.07)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+.num{font-family:"Space Grotesk","IBM Plex Sans Thai",sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+h1{font:700 20px/1.1 "Space Grotesk","IBM Plex Sans Thai",sans-serif;margin:0}
+h2{font-size:20px;margin:0 0 10px;line-height:1.3}
+.mute{color:var(--mute)}.small{font-size:13px}
+button,select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px}
+button{cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ghost{background:transparent;border-color:transparent}
+.ic{width:44px;padding:0;display:inline-grid;place-items:center}
+/* header */
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;gap:10px;min-height:60px}
+.hd .grow{flex:1}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--s3)}.dot.on{background:var(--s2)}
+#mk{min-height:40px;padding:0 8px;font-size:14px;max-width:150px}
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav a{display:grid;justify-items:center;gap:2px;padding:8px 2px 10px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:600;min-height:56px}
+nav a svg{width:22px;height:22px}
+nav a[aria-current=page]{color:var(--ink)}nav a[aria-current=page] svg{color:var(--hot)}
+.badge{font-size:11px;background:var(--hot);color:#fff;border-radius:9px;padding:0 6px;margin-left:2px}
+@media(min-width:900px){body{padding-bottom:24px}nav{position:sticky;top:60px;bottom:auto;display:flex;justify-content:center;gap:4px;border:0;border-bottom:1px solid var(--line);background:var(--bg);z-index:4}
+nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10px 16px;min-height:48px;border-bottom:3px solid transparent}nav a[aria-current=page]{border-color:var(--hot)}}
+/* views */
+.view{display:none;padding:16px 0 24px}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--sh)}
+.stack{display:grid;gap:14px}
+.two{display:grid;gap:14px}@media(min-width:900px){.two{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+/* hero */
+.hero{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.ring{width:96px;height:96px;border-radius:24px;display:grid;place-items:center;color:#fff;font:700 40px/1 "Space Grotesk",sans-serif}
+.ring small{display:block;font-size:12px;font-weight:500;text-align:center;opacity:.9;font-family:"IBM Plex Sans Thai",sans-serif}
+.hero h2{font-size:24px;margin:0 0 4px}
+.k1{background:var(--s1)}.k2{background:var(--s2)}.k3{background:var(--s3)}.k4{background:var(--s4)}.k0{background:var(--line);color:var(--ink)}
+.c1{color:var(--s1)}.c2{color:var(--s2)}.c3{color:var(--s3)}.c4{color:var(--s4)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.fact{background:var(--soft);border-radius:12px;padding:8px 10px}.fact b{display:block;font:700 17px/1.2 "Space Grotesk",sans-serif}.fact span{font-size:12px;color:var(--mute)}
+.dist{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:12px 0 10px}.dist i{display:block}
+.sgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sbtn{display:grid;gap:0;padding:8px;text-align:left;border-radius:12px;min-height:60px}
+.sbtn b{font:700 22px/1.1 "Space Grotesk",sans-serif}.sbtn span{font-size:12px;color:var(--mute);font-weight:500}
+.secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.sec{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px;background:var(--soft);border-radius:10px;font-size:14px}
+.pill{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 7px;border-radius:7px;font:700 13px/1 "Space Grotesk",sans-serif;color:#fff;white-space:nowrap}
+.alert{border-left:4px solid var(--hot)}
+.alert ul{margin:6px 0 0;padding-left:18px}
+.secthead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.link{background:none;border:0;padding:0 4px;min-height:36px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+/* scan controls */
+.tools{position:sticky;top:60px;z-index:3;background:var(--bg);padding:10px 0 8px;display:grid;gap:8px}
+@media(min-width:900px){.tools{top:109px}}
+.row{display:flex;gap:8px;align-items:center}
+.search{flex:1;position:relative}.search input{width:100%;padding-left:40px}.search svg{position:absolute;left:12px;top:12px;width:20px;height:20px;color:var(--mute)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border-radius:999px;min-height:38px;padding:0 14px;font-size:14px;background:var(--card)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip .n{opacity:.7;font-weight:500;margin-left:4px}
+#sort{min-height:38px;font-size:14px;padding:0 8px;border-radius:999px}
+.cnt{font-size:13px;color:var(--mute)}
+/* stock cards */
+.list{display:grid;gap:8px}
+@media(min-width:900px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stk{display:grid;grid-template-columns:6px 1fr auto auto;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px 10px 0;cursor:pointer;text-align:left;width:100%;min-height:68px;box-shadow:var(--sh);overflow:hidden}
+.stk:hover{border-color:var(--mute)}
+.stk .bar{align-self:stretch;margin:-10px 0;border-radius:0}
+.stk .nm{font-weight:700;font-size:17px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.stk .sub{font-size:13px;color:var(--mute)}
+.stk .px{text-align:right;font-family:"Space Grotesk",sans-serif}.stk .px b{display:block;font-size:16px}.stk .px span{font-size:13px}
+.rs{width:44px;height:44px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font:700 16px/1 "Space Grotesk",sans-serif}
+.rs small{font-size:10px;font-weight:500;color:var(--mute);display:block;margin-top:-6px}
+.star{min-height:44px;width:40px;padding:0;border:0;background:none;font-size:22px;color:var(--mute)}.star.on{color:var(--hot)}
+.tag{font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;border:1px solid currentColor}
+.pos{color:var(--s2)}.neg{color:var(--s4)}
+.empty{text-align:center;padding:36px 16px;color:var(--mute)}
+.more{width:100%;margin-top:10px}
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(6,34,46,.5);z-index:8;opacity:0;pointer-events:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--bg);border-radius:20px 20px 0 0;max-height:92vh;overflow:auto;transform:translateY(105%);padding:0 0 calc(16px + env(safe-area-inset-bottom))}
+.open .scrim{opacity:1;pointer-events:auto}.open .sheet{transform:none}
+@media(min-width:900px){.sheet{left:auto;top:0;width:520px;max-height:none;border-radius:0;transform:translateX(105%)}}
+@media(prefers-reduced-motion:no-preference){.sheet{transition:transform .28s ease}.scrim{transition:opacity .2s}}
+.shd{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);z-index:1}
+.shd h2{margin:0;flex:1;font-size:22px}
+.sbody{padding:14px 16px;display:grid;gap:14px}
+.fig{position:relative;height:280px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mute);font-size:14px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-bottom:6px}.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
+.kgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kgrid div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.kgrid span{font-size:12px;color:var(--mute);display:block}.kgrid b{font:700 16px/1.3 "Space Grotesk",sans-serif}
+.verdict{border-radius:14px;padding:12px 14px;color:#fff}
+.verdict b{font-size:18px;display:block}
+/* sizing */
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input[type=number]{width:100%}
+.res .big{font:700 clamp(40px,8vw,56px)/1 "Space Grotesk",sans-serif;color:var(--s2)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px;margin-top:12px}.kv b{text-align:right;font-family:"Space Grotesk",sans-serif}
+details{border-top:1px solid var(--line);padding:10px 0}details:first-of-type{border-top:0}summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
+details p{margin:4px 0 6px}
+.gate{position:fixed;inset:0;background:rgba(6,34,46,.85);display:grid;place-items:center;z-index:20;padding:16px}
+.gate .card{max-width:480px}
+.hide{display:none!important}
+.err{font-size:13px;color:var(--s4);padding:6px 0 0}
+.err:empty{display:none}
+@media(max-width:420px){.hero{grid-template-columns:1fr}.ring{width:100%;height:auto;padding:12px;grid-auto-flow:column;gap:10px;justify-content:start;font-size:32px}.ring small{text-align:left}.sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.stk{gap:8px}.live .t{display:none}}
+</style>
+</head>
+<body>
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gt">
+  <div class="card">
+    <h2 id="gt">ใช้เพื่อการศึกษาเท่านั้น</h2>
+    <p>แอปนี้จัดหุ้นเข้า Stage ด้วยกฎทางเทคนิคแบบอัตโนมัติ ไม่ใช่คำแนะนำการลงทุน ข้อมูลอาจล่าช้าหรือผิดพลาด ตรวจกับกราฟจริงและตัดสินใจเองทุกครั้ง</p>
+    <button class="pri" id="gok" style="width:100%">เข้าใจแล้ว เริ่มใช้งาน</button>
+  </div>
+</div>
+
+<header>
+ <div class="wrap hd">
+  <h1 id="title">Stage Scanner</h1>
+  <span class="grow"></span>
+  <span class="live" title="แหล่งข้อมูล"><span class="dot" id="dot"></span><span class="t" id="src">ข้อมูล</span></span>
+  <select id="mk" aria-label="เลือกตลาด"><option value="th">SET100</option></select>
+  <button class="ic ghost" id="rf" aria-label="โหลดข้อมูลใหม่" title="โหลดข้อมูลใหม่"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
+ </div>
+</header>
+
+<nav aria-label="เมนูหลัก">
+  <a href="#market" data-v="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 20h18M6 16l4-5 3 3 5-7"/></svg>ภาพรวม</a>
+  <a href="#scan" data-v="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>สแกนหุ้น</a>
+  <a href="#watchlist" data-v="watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg><span>จับตา<span class="badge hide" id="wb"></span></span></a>
+  <a href="#sizing" data-v="sizing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2M16 11v4"/></svg>ขนาดไม้</a>
+  <a href="#learn" data-v="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 17h.01"/></svg>วิธีอ่าน</a>
+</nav>
+
+<main class="wrap">
+ <div class="err" id="err" role="status"></div>
+
+ <section class="view" id="v-market">
+  <div class="stack">
+   <div class="card alert hide" id="alerts" aria-live="polite"><b>หุ้นที่จับตามีความเปลี่ยนแปลง</b><ul id="alist"></ul></div>
+   <div class="two">
+    <div class="card">
+      <div class="hero">
+        <div class="ring k0" id="ring">–</div>
+        <div>
+          <div class="small mute" id="mname">สภาพตลาด</div>
+          <h2 id="mtitle">กำลังโหลด</h2>
+          <div id="mtext"></div>
+        </div>
+      </div>
+      <div class="facts" id="facts"></div>
+    </div>
+    <div class="card">
+      <div class="secthead"><b>หุ้นในตลาดอยู่ Stage ไหน</b><span class="small mute" id="tot"></span></div>
+      <div class="dist" id="dist" aria-hidden="true"></div>
+      <div class="sgrid" id="sgrid"></div>
+    </div>
+   </div>
+   <div class="card">
+     <div class="secthead"><b>หุ้นน่าสนใจตอนนี้</b><button class="link" data-go="scan" data-preset="pick">ดูทั้งหมด</button></div>
+     <div class="small mute" style="margin:-4px 0 10px">Stage 2 · RS 70 ขึ้นไป · ห่าง 52W High ไม่เกิน 10%</div>
+     <div class="list" id="picks"></div>
+   </div>
+   <div class="card">
+     <div class="secthead"><b>กลุ่มอุตสาหกรรม</b><span class="small mute">เท่าที่มีข้อมูลดัชนี</span></div>
+     <div class="secs" id="secs"></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="view" id="v-scan">
+  <div class="tools">
+    <div class="row">
+      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><input id="q" type="search" placeholder="ค้นหาชื่อหุ้น" aria-label="ค้นหาชื่อหุ้น" autocomplete="off"></label>
+      <select id="sort" aria-label="เรียงตาม">
+        <option value="rs">RS สูงสุด</option><option value="dh">ใกล้ 52W High</option><option value="d30">ห่างเส้น 30W มากสุด</option><option value="vr">วอลุ่มพุ่ง</option><option value="n">ชื่อ ก-ฮ / A-Z</option>
+      </select>
+    </div>
+    <div class="chips" id="presets" role="group" aria-label="ตัวกรองสำเร็จรูป"></div>
+    <div class="chips" id="stages" role="group" aria-label="กรองตาม Stage"></div>
+    <div class="cnt" id="cnt"></div>
+  </div>
+  <div class="list" id="scanlist"></div>
+  <button class="more hide" id="more">แสดงเพิ่ม</button>
+ </section>
+
+ <section class="view" id="v-watchlist">
+  <div class="secthead"><h2 style="margin:0">รายการจับตา</h2><span class="small mute" id="wcnt"></span></div>
+  <p class="small mute" style="margin-top:0">กด ☆ ที่หุ้นตัวไหนก็ได้เพื่อเพิ่ม แอปจะแจ้งเมื่อ Stage เปลี่ยนหรือมี Breakout ตอนที่คุณเปิดแอปครั้งถัดไป</p>
+  <div class="list" id="wlist"></div>
+ </section>
+
+ <section class="view" id="v-sizing">
+  <div class="two">
+   <div class="card">
+    <h2>คำนวณขนาดไม้</h2>
+    <div class="form">
+      <label>เงินทุน<input id="pc" type="number" inputmode="decimal" value="500000"></label>
+      <label>เสี่ยงต่อไม้ (%)<input id="pr" type="number" inputmode="decimal" value="1" step="0.25"></label>
+      <label>ราคาซื้อ<input id="pe" type="number" inputmode="decimal" step="0.01"></label>
+      <label>จุดตัดขาดทุน<input id="ps" type="number" inputmode="decimal" step="0.01"></label>
+      <label>ไม้สูงสุด (% พอร์ต)<input id="pm" type="number" inputmode="decimal" value="20"></label>
+      <label>หน่วยซื้อขาย<input id="pl" type="number" inputmode="numeric" value="100"></label>
+    </div>
+    <p class="small mute" id="pfor">เปิดหุ้นตัวไหนก็ได้แล้วกด “คำนวณขนาดไม้” ราคาและจุดตัดขาดทุนจะเติมให้เอง</p>
+   </div>
+   <div class="card res" id="pres" aria-live="polite"></div>
+  </div>
+ </section>
+
+ <section class="view" id="v-learn">
+  <div class="card">
+   <h2>วิธีอ่าน</h2>
+   <details open><summary>Stage 1–4 คืออะไร</summary><p><b class="c1">Stage 1 ฐาน</b> เส้น 30 สัปดาห์แบนหลังขาลง ราคาแกว่งรอบเส้น<br><b class="c2">Stage 2 ขาขึ้น</b> ราคาอยู่เหนือเส้นที่ชันขึ้น ช่วงที่ถือหุ้นได้<br><b class="c3">Stage 3 ทำยอด</b> เส้นเริ่มแบนหลังขึ้นมานาน ราคาหลุดเส้นบ่อย<br><b class="c4">Stage 4 ขาลง</b> ราคาอยู่ใต้เส้นที่ชี้ลง ไม่ควรถือ</p></details>
+   <details><summary>ใช้แอปนี้อย่างไรใน 3 ขั้น</summary><p>1. ดูภาพรวมตลาดก่อน ถ้าตลาดเป็น Stage 3–4 ให้ลดไม้หรือรอ<br>2. ไปที่สแกนหุ้น กด “น่าสนใจ” หรือ “Breakout” แล้วเปิดดูกราฟรายตัว<br>3. กดคำนวณขนาดไม้ ตั้งจุดตัดขาดทุนใต้เส้น 30 สัปดาห์ แล้วกด ☆ เพื่อติดตาม</p></details>
+   <details><summary>RS คืออะไร</summary><p>อันดับความแข็งแกร่งของราคา 1–99 เทียบกับหุ้นทุกตัวในรายการ คำนวณจากผลตอบแทน 3, 6 และ 12 เดือน (น้ำหนัก 40/30/30) ยิ่งสูงยิ่งแข็งกว่าเพื่อน</p></details>
+   <details><summary>Breakout + วอลุ่ม</summary><p>หุ้น Stage 2 ที่ราคาอยู่ไม่เกิน 3% จากจุดสูงสุด 52 สัปดาห์ และวอลุ่มวันล่าสุดสูงกว่าค่าเฉลี่ย 10 วันอย่างน้อย 1.5 เท่า </p></details>
+   <details><summary>สถานะถือ</summary><p><b>ถือต่อ</b> Stage 2 ยืนเหนือเส้น · <b>ระวัง</b> Stage 2 แต่หลุดเส้น 30 สัปดาห์ · <b>ลดน้ำหนัก</b> Stage 3 · <b>ไม่ถือ</b> Stage 4 · <b>รอ</b> Stage 1 รอทะลุฐาน</p></details>
+   <details><summary>กฎที่ใช้จัด Stage</summary><p>ใช้ราคาปิด เส้นเฉลี่ย 10, 30, 40 สัปดาห์ ความชันเส้น 30 สัปดาห์ในรายการประมาณจากการเทียบกับเส้น 40 สัปดาห์ (ต่างกันเกิน ±1% ถือว่าขึ้นหรือลง) เมื่อสัญญาณขัดกันจะดูผลตอบแทน 12 เดือนแยกฐานกับยอด ในหน้ารายตัวจะคำนวณความชันจริงจากราคาย้อนหลัง</p></details>
+   <details><summary>ข้อมูลมาจากไหน</summary><p>ราคามาจาก Yahoo Finance ดึงอัตโนมัติด้วย GitHub Actions ทุกวันจันทร์ถึงศุกร์ 18:30 น. (เวลาไทย) หลังตลาดปิด ข้อมูลจึงเป็นราคาปิดของวันล่าสุด ไม่ใช่ราคาระหว่างวัน</p></details>
+   <p class="small mute">ใช้เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน</p>
+  </div>
+ </section>
+</main>
+
+<div id="sh">
+ <div class="scrim" id="scrim"></div>
+ <aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="dn" id="sheet">
+  <div class="shd"><h2 id="dn">–</h2><button class="star" id="dstar" aria-label="จับตา">☆</button><button class="ic ghost" id="close" aria-label="ปิด"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sbody">
+   <div class="verdict k0" id="verdict"></div>
+   <div>
+    <div class="legend"><span><i style="background:var(--ink)"></i>ราคาปิดรายสัปดาห์</span><span><i style="background:var(--hot)"></i>เส้น 30 สัปดาห์</span><span>แท่งล่าง = วอลุ่ม</span></div>
+    <div class="fig" id="fig"><svg id="ch" role="img" aria-label="กราฟราคารายสัปดาห์"></svg><div class="msg" id="chm"></div></div>
+   </div>
+   <div class="kgrid" id="dkv"></div>
+   <button class="pri" id="tosize">คำนวณขนาดไม้สำหรับหุ้นนี้</button>
+  </div>
+ </aside>
+</div>
+
+<script>
+{
+// Standalone build: data comes from data/<market>.json written by scripts/fetch_data.py
+const MARKETS={th:{title:"SET100",file:"data/th.json",charts:"data/charts/th/"}};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const f=(v,d=2)=>v==null||!isFinite(v)?"–":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pc=(v,d=1)=>v==null||!isFinite(v)?"–":(v>0?"+":"")+f(v,d)+"%";
+const px=v=>v==null||!isFinite(v)?"–":f(v,v>=1000?0:2);
+let market=ls.get("ss_mk","th"); if(!MARKETS[market])market="th";
+let rows=[], idxRows=[], meta={}, srcInfo={live:false,at:null};
+let preset="all", fStage="all", sortK="rs", limit=60, selSym=null, view="market";
+let watch=new Set();
+const MK={th:{bench:"^SET.BK",cur:"บาท",lot:100}}; // overwritten from the data file
+
+/* ---------- stage logic ---------- */
+function classify(r){
+  const {c,s10,s30,s40,pY}=r;
+  if(!(c>0&&s30>0&&s40>0&&s10>0))return {st:0,sl:null};
+  const sl=(s30/s40-1)*100, up=sl>1, dn=sl<-1, above=c>s30;
+  let st;
+  if(above&&up)st=2;
+  else if(!above&&dn)st=4;
+  else if(!above&&up)st=s10>s30?2:3;
+  else if(above&&dn)st=1;
+  else st=(pY??0)>15?3:1;
+  return {st,sl};
+}
+function enrich(list,bench){
+  list.forEach(r=>{
+    Object.assign(r,classify(r));
+    r.d30=r.s30?(r.c/r.s30-1)*100:null;
+    r.dh=r.h52?(r.c/r.h52-1)*100:null;
+    r.raw=0.4*(r.p3??0)+0.3*(r.p6??0)+0.3*(r.pY??0);
+    r.vsB=bench&&r.p6!=null?r.p6-(bench.p6??0):null;
+  });
+  [...list].sort((a,b)=>a.raw-b.raw).forEach((r,i,s)=>r.rs=Math.max(1,Math.round(99*(i+1)/s.length)));
+  list.forEach(r=>{
+    r.bo=r.st===2&&r.dh!=null&&r.dh>=-3&&r.vr!=null&&r.vr>=1.5;
+    r.nh=r.dh!=null&&r.dh>=-5;
+    r.pick=r.st===2&&r.rs>=70&&r.dh!=null&&r.dh>=-10;
+    r.hd=r.st===2?(r.c>=r.s30?"ถือต่อ":"ระวัง"):r.st===3?"ลดน้ำหนัก":r.st===4?"ไม่ถือ":r.st===1?"รอ":"–";
+  });
+  return list;
+}
+const STN={0:"ไม่พอ",1:"ฐาน",2:"ขาขึ้น",3:"ทำยอด",4:"ขาลง"};
+const STX={1:"เส้น 30 สัปดาห์แบน ราคาสะสมฐาน ยังไม่ใช่จังหวะซื้อ รอทะลุฐานพร้อมวอลุ่ม",
+  2:"ราคาอยู่เหนือเส้นที่ชันขึ้น ถือได้ ใช้เส้น 30 สัปดาห์เป็นจุดถอย",
+  3:"เส้นเริ่มแบนหลังขึ้นมานาน ราคาหลุดเส้นบ่อย ควรลดน้ำหนักและยกจุดตัดขาดทุน",
+  4:"ราคาอยู่ใต้เส้นที่ชี้ลง หลีกเลี่ยงการซื้อและไม่ถือ",0:"ประวัติราคาไม่ถึง 40 สัปดาห์"};
+const MTX={1:"ตลาดสร้างฐาน เลือกเฉพาะหุ้นที่เพิ่งทะลุฐาน ใช้ไม้เล็ก",2:"ตลาดขาขึ้น ช่วงที่ซื้อหุ้น Stage 2 ได้เปรียบที่สุด",3:"ตลาดเริ่มทำยอด ระวังการซื้อใหม่ ลดไม้ และยกจุดตัดขาดทุน",4:"ตลาดขาลง ถือเงินสดเป็นหลัก หุ้นดีส่วนใหญ่ก็ลงตามตลาด",0:""};
+const PRESETS=[["all","ทั้งหมด"],["pick","น่าสนใจ"],["bo","Breakout"],["nh","ใกล้ New High"],["hold","ถือต่อได้"],["warn","ระวัง/ออก"]];
+const presetFn={all:()=>true,pick:r=>r.pick,bo:r=>r.bo,nh:r=>r.nh,hold:r=>r.hd==="ถือต่อ",warn:r=>r.hd==="ระวัง"||r.st===3||r.st===4};
+
+
+/* ---------- data ---------- */
+async function loadData(force){
+  $("#err").textContent="";
+  try{
+    const res=await fetch(MARKETS[market].file+(force?"?t="+Date.now():""),{cache:force?"no-store":"default"});
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    const d=await res.json();
+    meta=d;rows=d.rows||[];idxRows=d.indices||[];
+    MK[market]={bench:d.benchmark,cur:d.currency||"",lot:d.lot||1};
+    srcInfo={live:true,at:Date.parse(d.updated)};
+    render();
+    if(d.missing&&d.missing.length)$("#err").textContent="ไม่มีข้อมูล: "+d.missing.join(", ");
+  }catch(e){$("#err").textContent="โหลดข้อมูลไม่สำเร็จ ("+e.message+") ถ้าเปิดไฟล์จากเครื่องโดยตรง ให้รันเว็บเซิร์ฟเวอร์ เช่น python -m http.server";}
+}
+
+/* ---------- cards ---------- */
+function card(r){
+  const w=watch.has(r.sym);
+  const tag=r.bo?'<span class="tag c2">Breakout</span>':r.nh&&r.st===2?'<span class="tag c2">ใกล้ High</span>':"";
+  return `<div class="stk" role="button" tabindex="0" data-s="${esc(r.sym)}" aria-label="${esc(r.n)} Stage ${r.st}">
+<span class="bar k${r.st}"></span>
+<div><div class="nm">${esc(r.n)} <span class="pill k${r.st}">S${r.st||"–"}</span> ${tag}</div>
+<div class="sub"><span class="c${r.st}">${r.hd}</span> · ห่างเส้น 30W <span class="${r.d30>0?"pos":"neg"}">${pc(r.d30)}</span></div></div>
+<div class="px"><b>${px(r.c)}</b><span class="mute">${r.dh!=null&&r.dh>-0.5?"New High":"High "+pc(r.dh,0)}</span></div>
+<div style="display:flex;align-items:center"><div class="rs" title="RS">${r.rs??"–"}<small>RS</small></div><button class="star${w?" on":""}" data-w="${esc(r.sym)}" aria-label="${w?"เลิกจับตา":"จับตา"} ${esc(r.n)}" aria-pressed="${w}">${w?"★":"☆"}</button></div></div>`;
+}
+const sorter=(a,b)=>sortK==="n"?a.n.localeCompare(b.n):((b[sortK]??-1e9)-(a[sortK]??-1e9));
+
+/* ---------- render ---------- */
+function render(){
+  const M=MK[market];
+  $("#title").textContent="Stage Scanner";
+  if(!$("#pl").dataset.touched)$("#pl").value=M.lot;
+  idxRows.forEach(r=>Object.assign(r,classify(r)));
+  const bench=idxRows.find(r=>r.sym===M.bench);
+  enrich(rows,bench);
+  // hero
+  if(bench){
+    $("#mname").textContent="สภาพตลาด · ดัชนี "+bench.n;
+    $("#ring").className="ring k"+bench.st;$("#ring").innerHTML=`<span>S${bench.st||"–"}<small>${STN[bench.st]}</small></span>`;
+    $("#mtitle").textContent="Stage "+bench.st+" "+STN[bench.st];
+    $("#mtext").textContent=MTX[bench.st];
+    $("#facts").innerHTML=[["ดัชนี",f(bench.c)],["เส้น 30W",f(bench.s30)],["ห่างเส้น",pc((bench.c/bench.s30-1)*100)]].map(([k,v])=>`<div class="fact"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
+  }else{$("#ring").className="ring k0";$("#ring").textContent="–";$("#mtitle").textContent=rows.length?"ไม่มีข้อมูลดัชนี":"ยังไม่มีข้อมูล";$("#mtext").textContent=rows.length?"":"รอข้อมูลจาก data/th.json";$("#facts").innerHTML=""}
+  const cnt=[1,2,3,4].map(s=>rows.filter(r=>r.st===s).length), tot=cnt.reduce((a,b)=>a+b,0)||1;
+  $("#tot").textContent=rows.length+" ตัว";
+  $("#dist").innerHTML=cnt.map((n,i)=>`<i class="k${i+1}" style="width:${n/tot*100}%"></i>`).join("");
+  $("#sgrid").innerHTML=cnt.map((n,i)=>`<button class="sbtn" data-go="scan" data-stage="${i+1}"><b class="c${i+1}">${n}</b><span>S${i+1} ${STN[i+1]} · ${Math.round(n/tot*100)}%</span></button>`).join("");
+  const picks=rows.filter(r=>r.pick).sort((a,b)=>b.rs-a.rs);
+  $("#picks").innerHTML=picks.slice(0,6).map(card).join("")||'<div class="empty">ตอนนี้ยังไม่มีหุ้นที่ผ่านเกณฑ์ ตลาดอ่อนแรงแบบนี้การรอก็เป็นทางเลือกที่ดี</div>';
+  $("#secs").innerHTML=idxRows.filter(r=>r.sym!==M.bench).map(r=>`<div class="sec"><span>${esc(r.n)}</span><span class="pill k${r.st}">S${r.st||"–"}</span></div>`).join("")||'<span class="mute small">ไม่มีข้อมูล</span>';
+  // status
+  $("#dot").className="dot"+(srcInfo.live?" on":"");
+  $("#src").textContent=srcInfo.live?"อัปเดต "+new Date(srcInfo.at).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"ยังไม่มีข้อมูล";
+  checkAlerts();scan();wl();
+  if(selSym){const r=rows.find(x=>x.sym===selSym);if(r)fillSheet(r)}
+}
+function scan(){
+  const q=$("#q").value.trim().toUpperCase();
+  const base=rows.filter(r=>presetFn[preset](r)&&(!q||r.n.toUpperCase().includes(q)));
+  $("#presets").innerHTML=PRESETS.map(([k,l])=>`<button class="chip" data-p="${k}" aria-pressed="${preset===k}">${l}<span class="n">${rows.filter(presetFn[k]).length}</span></button>`).join("");
+  $("#stages").innerHTML=[["all","ทุก Stage"],[1,"S1 ฐาน"],[2,"S2 ขาขึ้น"],[3,"S3 ทำยอด"],[4,"S4 ขาลง"]].map(([k,l])=>`<button class="chip" data-st="${k}" aria-pressed="${String(fStage)===String(k)}">${l}<span class="n">${k==="all"?base.length:base.filter(r=>r.st===k).length}</span></button>`).join("");
+  const L=base.filter(r=>fStage==="all"||r.st===+fStage).sort(sorter);
+  $("#cnt").textContent=`${L.length} ตัว`+"";
+  $("#scanlist").innerHTML=L.slice(0,limit).map(card).join("")||'<div class="empty">ไม่มีหุ้นตรงเงื่อนไข ลองเปลี่ยนตัวกรอง</div>';
+  $("#more").classList.toggle("hide",L.length<=limit);
+}
+function wl(){
+  const L=rows.filter(r=>watch.has(r.sym)).sort(sorter);
+  $("#wcnt").textContent=L.length?L.length+" ตัว":"";
+  $("#wlist").innerHTML=L.map(card).join("")||'<div class="empty card">ยังไม่มีหุ้นในรายการจับตา<br>ไปที่ “สแกนหุ้น” แล้วกด ☆ ที่หุ้นที่สนใจ</div>';
+}
+/* ---------- alerts ---------- */
+function checkAlerts(){
+  const key="ss_seen_"+market, seen=ls.get(key,{}), out=[];
+  rows.forEach(r=>{if(!watch.has(r.sym))return;const o=seen[r.sym];
+    if(o&&o.st!==r.st)out.push(`${r.n}: Stage ${o.st} → ${r.st}${r.st===2?" เข้าสู่ขาขึ้น":r.st===4?" เข้าสู่ขาลง":""}`);
+    if(r.bo&&!(o&&o.bo))out.push(`${r.n}: Breakout ใกล้ 52W High พร้อมวอลุ่ม ${f(r.vr,1)} เท่า`);
+    seen[r.sym]={st:r.st,bo:r.bo}});
+  ls.set(key,seen);
+  $("#alerts").classList.toggle("hide",!out.length);
+  $("#alist").innerHTML=out.map(t=>`<li>${esc(t)}</li>`).join("");
+  $("#wb").textContent=out.length;$("#wb").classList.toggle("hide",!out.length);
+}
+/* ---------- sheet ---------- */
+let lastFocus=null;
+function fillSheet(r){
+  const w=watch.has(r.sym);
+  $("#dn").textContent=r.n;
+  $("#dstar").textContent=w?"★":"☆";$("#dstar").classList.toggle("on",w);$("#dstar").setAttribute("aria-pressed",w);
+  $("#verdict").className="verdict k"+r.st;
+  $("#verdict").innerHTML=`<b>Stage ${r.st} ${STN[r.st]} · ${r.hd}</b><span id="vtx">${esc(STX[r.st])}</span>`;
+  const stop=r.s30?r.s30*0.97:null;
+  $("#dkv").innerHTML=[["ราคา",px(r.c)],["เส้น 30 สัปดาห์",px(r.s30)],["ห่างเส้น",pc(r.d30)],["RS อันดับ",r.rs],["เทียบดัชนี 6 เดือน",pc(r.vsB)],["วอลุ่ม/เฉลี่ย 10 วัน",r.vr==null?"–":f(r.vr,1)+" เท่า"],["52W High / Low",px(r.h52)+" / "+px(r.l52)],["ผลตอบแทน 3/6/12 ด.",pc(r.p3,0)+" "+pc(r.p6,0)+" "+pc(r.pY,0)],["จุดตัดขาดทุนตั้งต้น",px(stop)],["ความชันเส้น (ประมาณ)",pc(r.sl)]].map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join("");
+}
+function openSheet(sym){
+  const r=rows.find(x=>x.sym===sym);if(!r)return;
+  selSym=sym;lastFocus=document.activeElement;fillSheet(r);
+  $("#sh").classList.add("open");$("#sheet").scrollTop=0;
+  setTimeout(()=>$("#close").focus(),50);loadChart(r);
+}
+function closeSheet(){$("#sh").classList.remove("open");selSym=null;if(lastFocus)lastFocus.focus()}
+/* ---------- sizing ---------- */
+function calc(){
+  const cap=+$("#pc").value,risk=+$("#pr").value/100,e=+$("#pe").value,s=+$("#ps").value,mx=+$("#pm").value/100,lot=Math.max(1,+$("#pl").value||1),cur=MK[market].cur;
+  if(!(cap>0&&risk>0&&e>0&&s>0&&e>s)){$("#pres").innerHTML='<div class="small mute">ผลลัพธ์</div><p class="mute">ใส่ราคาซื้อให้สูงกว่าจุดตัดขาดทุน แล้วจำนวนหุ้นที่ซื้อได้จะแสดงที่นี่</p>';return}
+  let sh=Math.floor(cap*risk/(e-s)/lot)*lot;const cap2=Math.floor(cap*mx/e/lot)*lot,capped=sh>cap2;sh=Math.min(sh,cap2);
+  const val=sh*e,loss=sh*(e-s);
+  $("#pres").innerHTML=`<div class="small mute">ซื้อได้</div><div class="big">${f(sh,0)}<span style="font-size:20px"> หุ้น</span></div>
+<div class="kv"><span>มูลค่าไม้</span><b>${f(val,0)} ${cur}</b><span>สัดส่วนพอร์ต</span><b>${f(val/cap*100,1)}%</b><span>ขาดทุนถ้าโดนจุดตัด</span><b class="neg">${f(loss,0)} ${cur}</b><span>ระยะตัดขาดทุน</span><b>${f((e-s)/e*100,1)}%</b></div>${capped?'<p class="small c3">ถูกจำกัดตามไม้สูงสุดต่อพอร์ต</p>':""}`;
+}
+/* ---------- chart ---------- */
+let bars=null;
+function findBars(p){
+  const seen=new Set();
+  const walk=o=>{if(!o||typeof o!=="object"||seen.has(o))return null;seen.add(o);
+    if(Array.isArray(o.c)&&Array.isArray(o.t))return o.t.map((t,i)=>({t,c:o.c[i],v:o.v?.[i]}));
+    if(Array.isArray(o)&&o.length&&o[0]&&o[0].c!=null&&o[0].t!=null)return o.map(b=>({t:b.t,c:b.c,v:b.v}));
+    for(const k in o){const r=walk(o[k]);if(r)return r}return null};
+  return walk(p);
+}
+function draw(){
+  const s=$("#ch");if(!bars){s.innerHTML="";return}
+  const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const ma=bars.map((b,i)=>i<29?null:bars.slice(i-29,i+1).reduce((a,x)=>a+x.c,0)/30);
+  const vis=bars.slice(-130),mv=ma.slice(-130),n=vis.length;
+  const pl=4,pr=W<420?42:54,pt=8,vh=H*0.16,pb=20,ch=H-pt-pb-vh-6;
+  const vals=vis.map(b=>b.c).concat(mv.filter(x=>x!=null));
+  const lo=Math.min(...vals),hi=Math.max(...vals),rg=hi-lo||1;
+  const X=i=>pl+(W-pl-pr)*i/(n-1||1),Y=v=>pt+ch*(1-(v-lo)/rg);
+  const vmax=Math.max(...vis.map(b=>b.v||0))||1;
+  let g="";
+  for(let k=0;k<=3;k++){const v=lo+rg*k/3,y=Y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${W-pr+5}" y="${y+4}" font-size="11" fill="var(--mute)">${esc(px(v))}</text>`}
+  const bw=Math.max(1,(W-pl-pr)/n*0.7);
+  g+=vis.map((b,i)=>{const h=(b.v||0)/vmax*vh;const up=i&&b.c>=vis[i-1].c;return `<rect x="${X(i)-bw/2}" y="${H-pb-h}" width="${bw}" height="${h}" fill="${up?"var(--s2)":"var(--s4)"}" opacity=".4"/>`}).join("");
+  g+=`<path d="${vis.map((b,i)=>(i?"L":"M")+X(i)+","+Y(b.c)).join("")}" fill="none" stroke="var(--ink)" stroke-width="1.7"/>`;
+  g+=`<path d="${mv.map((v,i)=>v==null?"":(mv[i-1]==null?"M":"L")+X(i)+","+Y(v)).join("")}" fill="none" stroke="var(--hot)" stroke-width="2.4"/>`;
+  [0,Math.floor(n/2),n-1].forEach(i=>{const d=new Date(vis[i].t*1000);g+=`<text x="${X(i)}" y="${H-5}" font-size="11" fill="var(--mute)" text-anchor="${i?i===n-1?"end":"middle":"start"}">${d.toLocaleDateString("th-TH",{month:"short",year:"2-digit"})}</text>`});
+  s.innerHTML=g;
+}
+async function loadChart(r){
+  bars=null;draw();const m=$("#chm");m.classList.remove("hide");m.textContent="กำลังโหลดกราฟ "+r.n+" …";
+  try{
+    const res=await fetch(MARKETS[market].charts+encodeURIComponent(r.n)+".json");
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    const b=findBars(await res.json());
+    if(selSym!==r.sym)return;
+    if(!b||b.length<35){m.textContent="ข้อมูลรายสัปดาห์ไม่พอสำหรับเส้น 30 สัปดาห์";return}
+    bars=b.filter(x=>x.c!=null);m.classList.add("hide");draw();
+    const ma=i=>bars.slice(i-29,i+1).reduce((a,x)=>a+x.c,0)/30,L=bars.length-1,sl4=(ma(L)/ma(L-4)-1)*100;
+    const v=$("#vtx");if(v)v.textContent=STX[r.st]+` เส้น 30 สัปดาห์ ${sl4>0.3?"ชันขึ้น":sl4<-0.3?"ชี้ลง":"แบน"} (${pc(sl4,2)} ใน 4 สัปดาห์)`;
+  }catch(e){m.textContent="โหลดกราฟไม่สำเร็จ ("+e.message+")"}
+}
+function loadMarket(){
+  watch=new Set(ls.get("ss_watch_"+market,[]));
+  $("#mk").value=market;
+  loadData(false);
+}
+/* ---------- routing ---------- */
+const VIEWS=["market","scan","watchlist","sizing","learn"];
+function route(){
+  const h=location.hash.slice(1);view=VIEWS.includes(h)?h:"market";
+  VIEWS.forEach(v=>$("#v-"+v).classList.toggle("on",v===view));
+  $$("nav a").forEach(a=>{if(a.dataset.v===view)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  scrollTo(0,0);
+}
+const go=v=>{if(location.hash==="#"+v)route();else location.hash=v};
+addEventListener("hashchange",route);
+/* ---------- events ---------- */
+if(ls.get("ss_ok",false))$("#gate").classList.add("hide");
+$("#gok").onclick=()=>{ls.set("ss_ok",true);$("#gate").classList.add("hide")};
+$("#rf").onclick=()=>loadData(true);
+$("#mk").onchange=e=>{market=e.target.value;ls.set("ss_mk",market);loadMarket()};
+$("#q").oninput=()=>{limit=60;scan()};
+$("#sort").onchange=e=>{sortK=e.target.value;scan();wl()};
+$("#more").onclick=()=>{limit+=60;scan()};
+const toggleWatch=s=>{watch.has(s)?watch.delete(s):watch.add(s);ls.set("ss_watch_"+market,[...watch]);
+  const seen=ls.get("ss_seen_"+market,{}),r=rows.find(x=>x.sym===s);if(r&&!seen[s]){seen[s]={st:r.st,bo:r.bo};ls.set("ss_seen_"+market,seen)}
+  render()};
+document.addEventListener("click",e=>{
+  const w=e.target.closest("[data-w]");if(w){toggleWatch(w.dataset.w);return}
+  const p=e.target.closest("[data-p]");if(p){preset=p.dataset.p;limit=60;scan();return}
+  const st=e.target.closest("[data-st]");if(st){fStage=st.dataset.st;limit=60;scan();return}
+  const g=e.target.closest("[data-go]");if(g){if(g.dataset.preset){preset=g.dataset.preset;fStage="all"}if(g.dataset.stage){fStage=g.dataset.stage;preset="all"}scan();go(g.dataset.go);return}
+  const c=e.target.closest(".stk");if(c)openSheet(c.dataset.s);
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&$("#sh").classList.contains("open"))closeSheet();
+  if((e.key==="Enter"||e.key===" ")&&e.target.matches(".stk")){e.preventDefault();openSheet(e.target.dataset.s)}
+});
+$("#scrim").onclick=closeSheet;$("#close").onclick=closeSheet;
+$("#dstar").onclick=()=>{if(selSym)toggleWatch(selSym)};
+$("#tosize").onclick=()=>{const r=rows.find(x=>x.sym===selSym);if(!r)return;$("#pe").value=r.c??"";$("#ps").value=r.s30?+(r.s30*0.97).toFixed(2):"";$("#pfor").textContent="กำลังคำนวณให้ "+r.n+" · จุดตัดขาดทุนตั้งไว้ใต้เส้น 30 สัปดาห์ 3% แก้ได้";calc();closeSheet();go("sizing")};
+["#pc","#pr","#pe","#ps","#pm","#pl"].forEach(id=>$(id).addEventListener("input",()=>{if(id==="#pl")$("#pl").dataset.touched=1;calc()}));
+if(Object.keys(MARKETS).length<2)$("#mk").classList.add("hide");
+route();loadMarket();calc();
+}
+</script>
+</body>
+</html>

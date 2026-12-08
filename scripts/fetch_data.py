@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Fetch daily prices from Yahoo Finance and write the JSON files the page reads.
+
+Usage:  python scripts/fetch_data.py [market]      (default market: th)
+
+Output (see README "Data format"):
+  data/<market>.json                summary row per stock + index rows
+  data/charts/<market>/<NAME>.json  weekly close/volume history for the chart
+
+Everything the page shows is derived from these files. The Stage rules
+themselves live in index.html (function classify) so they can be changed
+without re-running this script.
+"""
+import json
+import math
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+import yfinance as yf
+
+ROOT = Path(__file__).resolve().parent.parent
+CHART_WEEKS = 170  # about 3 years of weekly bars for the chart
+
+
+def r(x, d=4):
+    """Round for JSON; NaN/inf become null."""
+    if x is None:
+        return None
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return None
+    if math.isnan(x) or math.isinf(x):
+        return None
+    return round(x, d)
+
+
+def load_universe(path):
+    out = []
+    for line in (ROOT / path).read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            out.append(line)
+    return out
+
+
+def download(symbols):
+    """Daily OHLCV for ~3 years. Returns {symbol: DataFrame}."""
+    frames = {}
+    for i in range(0, len(symbols), 50):
+        chunk = symbols[i:i + 50]
+        for attempt in range(3):
+            try:
+                df = yf.download(chunk, period="3y", interval="1d", auto_adjust=False,
+                                 group_by="ticker", threads=True, progress=False)
+                break
+            except Exception as e:  # network hiccup: retry
+                print("download failed, retrying:", e, file=sys.stderr)
+                time.sleep(5 * (attempt + 1))
+        else:
+            continue
+        for s in chunk:
+            try:
+                d = df[s] if isinstance(df.columns, pd.MultiIndex) else df
+                d = d.dropna(subset=["Close"])
+                if len(d):
+                    frames[s] = d
+            except KeyError:
+                pass
+    return frames
+
+
+def summarize(d):
+    """Compute the fields the page needs from a daily DataFrame."""
+    close = d["Close"]
+    weekly = d.resample("W-FRI").agg({"Close": "last", "Volume": "sum"}).dropna(subset=["Close"])
+    wc = weekly["Close"]
+
+    def sma(n, back=0):
+        s = wc.iloc[: len(wc) - back] if back else wc
+        return s.iloc[-n:].mean() if len(s) >= n else None
+
+    def perf(days):
+        return (close.iloc[-1] / close.iloc[-1 - days] - 1) * 100 if len(close) > days else None
+
+    last252 = d.iloc[-252:]
+    vol = d["Volume"]
+    vr = None
+    if len(vol) > 11 and vol.iloc[-11:-1].mean() > 0:
+        vr = vol.iloc[-1] / vol.iloc[-11:-1].mean()
+
+    summary = {
+        "c": r(close.iloc[-1]),
+        "s10": r(sma(10)),
+        "s30": r(sma(30)),
+        "s40": r(sma(40)),
+        "s30_4w": r(sma(30, 4)),  # 30-week average 4 weeks ago: true slope
+        "h52": r(last252["High"].max()),
+        "l52": r(last252["Low"].min()),
+        "p3": r(perf(63), 2),
+        "p6": r(perf(126), 2),
+        "pY": r(perf(252), 2),
+        "vr": r(vr, 2),
+        "date": d.index[-1].strftime("%Y-%m-%d"),
+    }
+    w = weekly.iloc[-CHART_WEEKS:]
+    chart = {
+        "t": [int(ts.timestamp()) for ts in w.index],
+        "c": [r(x) for x in w["Close"]],
+        "v": [int(x) if not math.isnan(x) else 0 for x in w["Volume"]],
+    }
+    return summary, chart
+
+
+def main():
+    market = sys.argv[1] if len(sys.argv) > 1 else "th"
+    cfg = json.loads((ROOT / "config/markets.json").read_text(encoding="utf-8"))[market]
+    names = load_universe(cfg["universe_file"])
+    suffix = cfg.get("yahoo_suffix", "")
+    ysym = {n: n + suffix for n in names}
+    idx = cfg.get("indices", [])
+
+    frames = download(list(ysym.values()) + [s for s, _ in idx])
+
+    chart_dir = ROOT / "data/charts" / market
+    chart_dir.mkdir(parents=True, exist_ok=True)
+
+    rows, missing = [], []
+    for n in names:
+        d = frames.get(ysym[n])
+        if d is None or len(d) < 30:
+            missing.append(n)
+            continue
+        s, ch = summarize(d)
+        rows.append({"sym": n, "n": n, **s})
+        (chart_dir / f"{n}.json").write_text(json.dumps(ch, separators=(",", ":")), encoding="utf-8")
+
+    indices = []
+    for sym, label in idx:
+        d = frames.get(sym)
+        if d is None or len(d) < 30:
+            missing.append(sym)
+            continue
+        s, _ = summarize(d)
+        indices.append({"sym": sym, "n": label, **s})
+
+    if len(rows) < len(names) * 0.8:
+        sys.exit(f"Only {len(rows)}/{len(names)} symbols downloaded; not overwriting data. Missing: {missing}")
+
+    out = {
+        "market": market,
+        "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "source": "Yahoo Finance via yfinance",
+        "benchmark": cfg["benchmark"],
+        "currency": cfg.get("currency", ""),
+        "lot": cfg.get("lot", 1),
+        "missing": missing,
+        "indices": indices,
+        "rows": rows,
+    }
+    (ROOT / "data" / f"{market}.json").write_text(
+        json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"{market}: {len(rows)} stocks, {len(indices)} indices, missing: {missing}")
+
+
+if __name__ == "__main__":
+    main()

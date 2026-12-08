@@ -1,0 +1,15 @@
+{
+  "th": {
+    "title": "SET100",
+    "currency": "บาท",
+    "lot": 100,
+    "yahoo_suffix": ".BK",
+    "universe_file": "config/set100.txt",
+    "benchmark": "^SET.BK",
+    "indices": [
+      ["^SET.BK", "SET"],
+      ["^SET50.BK", "SET50"],
+      ["^SET100.BK", "SET100"]
+    ]
+  }
+}
