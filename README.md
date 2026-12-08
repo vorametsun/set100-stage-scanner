@@ -24,6 +24,8 @@ A static Stage Analysis scanner for Thai SET100 stocks. Plain HTML/JS, no build 
 - **รันในเครื่อง:** `pip install -r requirements.txt && python scripts/fetch_data.py th && python -m http.server` แล้วเปิด http://localhost:8000
 - **ดูหุ้นตามกลุ่ม (หุ้น US):** กดกลุ่มในหน้าภาพรวม หรือเลือกกลุ่มในหน้าสแกน กลุ่มเทคโนโลยีจะแยกกลุ่มย่อย (ชิป, ซอฟต์แวร์ ฯลฯ) และธีมที่จัดเองใน `config/themes.json`
 - **หุ้น US (S&P 500):** มีแล้ว เลือกที่มุมขวาบน ข้อมูลอัปเดต 05:30 น. เวลาไทยหลังตลาด US ปิด รายชื่ออยู่ใน `config/sp500.txt`
+- **สิ่งที่เปลี่ยน:** หน้า Watchlist แสดงหุ้นที่เข้าหรือออก Stage 2 ระหว่างสองสัปดาห์ที่ปิดแล้ว หรือมีข่าว FACT รายบริษัทที่มีต้นทางและวันที่ในช่วง 7 วันปฏิทิน (ICT) หุ้นหนึ่งตัวแสดงเพียงครั้งเดียว
+- **บริษัทและพื้นฐาน:** เปิดรายละเอียดหุ้นเพื่อดูชื่อและประเภทธุรกิจ สำหรับหุ้นที่มีบันทึกคัดเองใน `fundamentalNotes` จะแสดงงวด ผลประกอบการ ประเด็นติดตาม และลิงก์ประกาศงบ หุ้นอื่นมีลิงก์โปรไฟล์เพื่อไปอ่านต้นทาง
 - **บริบทจาก NEXUS:** กดดาวหุ้น แล้วเปิดรายละเอียดเพื่อดูข่าวรายบริษัท บริบทกลุ่ม หรือปฏิทินตลาดที่ตรงกับหุ้น พร้อมวันที่และต้นทาง รายการรุ่นแรกคัดจากรายงานวันที่ 8 ธ.ค. 2569 และอัปเดตผ่าน Pull Request ลิงก์บทวิเคราะห์เปิดใน Notion ตามสิทธิ์ของผู้ใช้
 - **เพิ่มตลาดอื่น:** ดูหัวข้อ "Adding a market" ด้านล่าง
 
@@ -69,7 +71,7 @@ GitHub Pages serves index.html → fetch("data/th.json") → classify + render i
 
 Fields: `c` last close · `s10/s30/s40` simple moving averages of weekly closes (weeks end Friday; the current partial week counts) · `s30_4w` the 30-week average as of 4 weeks ago · `h52/l52` 252-day high/low · `p3/p6/pY` % change over 63/126/252 trading days · `vr` last day's volume ÷ average of the previous 10 days.
 
-US rows also carry `sec` (GICS sector) and `sub` (GICS sub-industry) from `config/sp500_sectors.csv`; index rows may carry `gics` (the sector an ETF stands for, which makes its tile clickable); the file also has `themes` copied from `config/themes.json`.
+US rows may carry `company` (the Security column in the constituent list, populated on the next successful refresh) and carry `sec` (GICS sector) and `sub` (GICS sub-industry) from `config/sp500_sectors.csv`; index rows may carry `gics` (the sector an ETF stands for, which makes its tile clickable); the file also has `themes` copied from `config/themes.json`.
 
 `data/charts/<market>/<NAME>.json` → `{"t":[unix seconds], "c":[weekly close], "v":[weekly volume]}`, last 170 weeks.
 

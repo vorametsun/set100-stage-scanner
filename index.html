@@ -216,6 +216,10 @@ details p{margin:4px 0 6px}
  <section class="view" id="v-watchlist">
   <div class="secthead"><h2 style="margin:0">รายการจับตา</h2><span class="small mute" id="wcnt"></span></div>
   <p class="small mute" style="margin-top:0">กด ☆ ที่หุ้นตัวไหนก็ได้เพื่อเพิ่ม แอปจะแจ้งเมื่อ Stage เปลี่ยนหรือมี Breakout ตอนที่คุณเปิดแอปครั้งถัดไป</p>
+  <section id="watch-delta" class="hide" aria-labelledby="delta-title">
+   <div class="secthead"><h3 id="delta-title">สิ่งที่เปลี่ยน</h3></div>
+   <div class="list" id="delta-list"></div>
+  </section>
   <div class="list" id="wlist"></div>
  </section>
 
@@ -258,6 +262,14 @@ details p{margin:4px 0 6px}
   <div class="shd"><h2 id="dn">–</h2><button class="star" id="dstar" aria-label="จับตา">☆</button><button class="ic ghost" id="close" aria-label="ปิด"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sbody">
    <div class="verdict k0" id="verdict"></div>
+   <section id="fundamentals" class="card" aria-labelledby="fund-title">
+    <h3 id="fund-title">บริษัทและพื้นฐาน</h3>
+    <p id="fund-name"></p>
+    <p class="small mute" id="fund-period"></p>
+    <p id="fund-result"></p>
+    <p id="fund-view"></p>
+    <a id="fund-source" target="_blank" rel="noopener noreferrer">ดูข้อมูลต้นทาง ↗</a>
+   </section>
    <div>
     <div class="legend"><span><i style="background:var(--ink)"></i>ราคาปิดรายสัปดาห์</span><span><i style="background:var(--hot)"></i>เส้น 30 สัปดาห์</span><span>แท่งล่าง = วอลุ่ม</span></div>
     <div class="fig" id="fig"><svg id="ch" role="img" aria-label="กราฟราคารายสัปดาห์"></svg><div class="msg" id="chm"></div></div>
@@ -353,16 +365,18 @@ async function loadData(force){
 }
 
 /* ---------- cards ---------- */
-function weeklyChange(row){
-  if(row.stale) return "ข้อมูลรอบก่อน · รอราคาล่าสุด";
+function weeklyComparison(row){
+  if(row.stale) return {text:"ข้อมูลรอบก่อน · รอราคาล่าสุด"};
   const weeks=row.closedWeeks;
-  if(!Array.isArray(weeks)||weeks.length!==2) return "รอข้อมูลสองสัปดาห์ที่ปิดแล้ว";
+  if(!Array.isArray(weeks)||weeks.length!==2) return {text:"รอข้อมูลสองสัปดาห์ที่ปิดแล้ว"};
   const [prev,last]=weeks;
   const from=classify(prev).st, to=classify(last).st;
-  if(!from||!to) return "ประวัติไม่พอสำหรับเทียบ Stage";
-  if(Date.parse(last.week)-Date.parse(prev.week)!==7*86400000) return "ข้อมูลสองสัปดาห์ไม่ต่อเนื่อง";
+  if(!from||!to) return {text:"ประวัติไม่พอสำหรับเทียบ Stage"};
+  if(Date.parse(last.week)-Date.parse(prev.week)!==7*86400000) return {text:"ข้อมูลสองสัปดาห์ไม่ต่อเนื่อง"};
   const change=from===to ? "ยังอยู่ Stage "+to : "Stage "+from+" → "+to+(to===2?" · เข้า Stage 2":"");
-  return prev.week+" → "+last.week+" · "+change;
+  return {from,to,week:last.week,text:prev.week+" → "+last.week+" · "+change};
+}
+function weeklyChange(row){return weeklyComparison(row).text;
 }
 function card(r,showWeekly=false){
   const w=watch.has(r.sym);
@@ -430,8 +444,33 @@ function scan(){
   $("#scanlist").innerHTML=L.slice(0,limit).map(card).join("")||'<div class="empty">ไม่มีหุ้นตรงเงื่อนไข ลองเปลี่ยนตัวกรอง</div>';
   $("#more").classList.toggle("hide",L.length<=limit);
 }
+function watchDelta(row, marketKey, today, items) {
+  const {from,to,week}=weeklyComparison(row);
+  const stage=from!==to && (from===2 || to===2) ? {from,to,week} : null;
+  const end=Date.parse(today), start=end-6*86400000;
+  const news=items.filter(item=>{
+    const date=Date.parse(item.date);
+    return item.scope==="stock" && nexusMatches(item,marketKey,row) && item.label==="FACT" &&
+      date>=start && date<=end && item.title?.trim() && item.source?.trim() && /^https:\/\//.test(item.url);
+  }).sort((a,b)=>b.date.localeCompare(a.date));
+  return {stage,news};
+}
+function renderWatchDelta(list){
+  const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const entries=list.map(row=>({row,...watchDelta(row,market,today,nexusItems)}))
+    .filter(({stage,news})=>stage||news.length);
+  $("#watch-delta").classList.toggle("hide",!list.length);
+  const emptyText=list.some(row=>weeklyComparison(row).to) ? "ยังไม่มีสัญญาณเข้า/ออก Stage 2 หรือข่าวรายบริษัทในช่วงที่ตรวจ" : "รอข้อมูลสัปดาห์ปิดสำหรับตรวจ Stage · ยังไม่มีข่าวรายบริษัทในช่วงที่ตรวจ";
+  $("#delta-list").innerHTML=entries.map(({row,stage,news})=>`
+    <article class="card">
+      <button class="ghost delta-stock" type="button" data-s="${esc(row.sym)}">${esc(row.n)}${companyName(row)? " · "+esc(companyName(row)) : ""}</button>
+      ${stage?`<div class="small">Stage ${stage.from} → ${stage.to} · สัปดาห์สิ้นสุด ${esc(stage.week)} · Yahoo Finance</div>`:""}
+      ${news.map(item=>`<div class="small">FACT · ${esc(item.date)} · ${esc(item.title)} · NEXUS · <a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.source)} ↗</a></div>`).join("")}
+    </article>`).join("")||`<p class="small mute">${emptyText}</p>`;
+}
 function wl(){
   const L=rows.filter(r=>watch.has(r.sym)).sort(sorter);
+  renderWatchDelta(L);
   $("#wcnt").textContent=L.length?L.length+" ตัว":"";
   $("#wlist").innerHTML=L.map(r=>card(r,true)).join("")||'<div class="empty card">ยังไม่มีหุ้นในรายการจับตา<br>ไปที่ “สแกนหุ้น” แล้วกด ☆ ที่หุ้นที่สนใจ</div>';
 }
@@ -486,9 +525,71 @@ function renderNexus(row, watched) {
   const symbol = market === "th" ? "SET:" + row.sym : row.sym;
   $("#nexus-chart").href = "https://www.tradingview.com/chart/?symbol=" + encodeURIComponent(symbol) + "&interval=W";
 }
+const fundamentalNotes = {
+  "th": {
+    "PTT": {
+      "name": "บริษัท ปตท. จำกัด (มหาชน)",
+      "business": "พลังงานครบวงจร ตั้งแต่ก๊าซธรรมชาติไปจนถึงการค้าน้ำมันและธุรกิจในเครือ",
+      "period": "Q3/2569 · งวดสิ้นสุด 30 ก.ย. 2569",
+      "result": "รายได้จากการขาย +21.2% และกำไรสุทธิมากกว่าสองเท่าจากปีก่อน แต่กำไรลดลง 22.8% จากไตรมาสก่อน",
+      "view": "กำไรผันผวนตามวัฏจักรพลังงาน ควรดู EBITDA หลังปรับผลป้องกันความเสี่ยงประกอบ",
+      "url": "https://weblink.set.or.th/dat/news/202611/0646NWS121120261734315520E.pdf#page=2"
+    },
+    "ADVANC": {
+      "name": "บริษัท แอดวานซ์ อินโฟร์ เซอร์วิส จำกัด (มหาชน)",
+      "business": "บริการมือถือและอินเทอร์เน็ตบ้านภายใต้แบรนด์ AIS",
+      "period": "Q3/2569 · งวดสิ้นสุด 30 ก.ย. 2569",
+      "result": "รายได้บริการหลัก +4.2% จากปีก่อน กำไรสุทธิ 13,504 ล้านบาท",
+      "view": "รายได้บริการหลักยังโต ควรดูว่าเงินลงทุนโครงข่ายกระทบกระแสเงินสดอิสระแค่ไหน",
+      "url": "https://weblink.set.or.th/dat/news/202611/0268NWS031120261751594210E.pdf"
+    }
+  },
+  "us": {
+    "MU": {
+      "name": "Micron Technology, Inc.",
+      "business": "ผลิตหน่วยความจำ DRAM, NAND และ HBM",
+      "period": "Q4 FY2026 · งวดสิ้นสุด 3 ก.ย. 2569",
+      "result": "รายได้ 54.23 พันล้านดอลลาร์ เทียบกับ 11.32 พันล้านดอลลาร์ปีก่อน กำไรสุทธิ GAAP 37.70 พันล้านดอลลาร์",
+      "view": "ความต้องการหน่วยความจำสำหรับ AI หนุนผลประกอบการ ควรติดตามราคา DRAM/NAND และกำลังผลิตใหม่ตามวัฏจักร",
+      "url": "https://investors.micron.com/news/press-release/2026/Micron-Technology-Inc--Reports-Record-Fiscal-Fourth-Quarter-and-Full-Year-2026-Results/"
+    },
+    "NVDA": {
+      "name": "NVIDIA Corporation",
+      "business": "ออกแบบชิปเร่งประมวลผลและระบบสำหรับ AI และ Data Center",
+      "period": "Q3 FY2027 · งวดสิ้นสุด 25 ต.ค. 2569",
+      "result": "รายได้ +103% และรายได้ Data Center +110% จากปีก่อน อัตรากำไรขั้นต้น GAAP 74.8%",
+      "view": "Data Center ขับเคลื่อนการเติบโต ควรติดตามงบลงทุน AI ของลูกค้ารายใหญ่และอัตรากำไรเมื่อสินค้าเปลี่ยนรุ่น",
+      "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Third-Quarter-Fiscal-2027/"
+    },
+    "AMD": {
+      "name": "Advanced Micro Devices, Inc.",
+      "business": "ออกแบบ CPU และ GPU สำหรับเซิร์ฟเวอร์ พีซี และอุปกรณ์ฝังตัว",
+      "period": "Q3/2026 · งวดสิ้นสุด 26 ก.ย. 2569",
+      "result": "รายได้ +45% และรายได้ Data Center +97% จากปีก่อน อัตรากำไรขั้นต้น GAAP 54%",
+      "view": "Data Center เป็นแรงขับหลัก ควรติดตามว่าการส่งมอบ Instinct และ EPYC โตต่อและช่วยเพิ่มอัตรากำไรได้แค่ไหน",
+      "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-26-000188/q32026991.htm"
+    }
+  }
+};
+function profileFor(row){
+  return Object.hasOwn(fundamentalNotes[market],row.sym) ? fundamentalNotes[market][row.sym] : null;
+}
+function companyName(row){return profileFor(row)?.name || row.company || "";}
+function renderFundamentals(row){
+  const profile=profileFor(row), name=companyName(row);
+  $("#fund-name").textContent=[name || "ยังไม่มีชื่อบริษัทในชุดข้อมูลนี้",profile?.business || row.sub].filter(Boolean).join(" · ");
+  $("#fund-period").textContent=profile?.period || "";
+  $("#fund-result").textContent=profile?.result || "ยังไม่มีสรุปงบที่ตรวจต้นทางแล้ว";
+  $("#fund-view").textContent=profile ? "มุมมอง · "+profile.view : "";
+  $("#fund-source").textContent=profile ? "อ่านประกาศงบ ↗" : "เปิดโปรไฟล์บริษัท ↗";
+  $("#fund-source").href=profile?.url || (market==="th"
+    ? "https://www.set.or.th/th/market/product/stock/quote/"+encodeURIComponent(row.sym)+"/company-profile/information"
+    : "https://finance.yahoo.com/quote/"+encodeURIComponent(row.sym.replaceAll(".","-"))+"/profile/");
+}
 function fillSheet(r){
   const w=watch.has(r.sym);
   renderNexus(r,w);
+  renderFundamentals(r);
   $("#dn").textContent=r.n;
   $("#dstar").textContent=w?"★":"☆";$("#dstar").classList.toggle("on",w);$("#dstar").setAttribute("aria-pressed",w);
   $("#verdict").className="verdict k"+r.st;
@@ -587,7 +688,7 @@ document.addEventListener("click",e=>{
   const st=e.target.closest("[data-st]");if(st){fStage=st.dataset.st;limit=60;scan();return}
   const sb=e.target.closest("[data-sub]");if(sb){fSub=sb.dataset.sub;limit=60;scan();return}
   const g=e.target.closest("[data-go]");if(g){if(g.dataset.preset){preset=g.dataset.preset;fStage="all"}if(g.dataset.stage){fStage=g.dataset.stage;preset="all"}if(g.dataset.sec){fSec=g.dataset.sec;fSub="all";preset="all";fStage="all"}scan();go(g.dataset.go);return}
-  const c=e.target.closest(".stk");if(c)openSheet(c.dataset.s);
+  const c=e.target.closest(".stk, .delta-stock");if(c)openSheet(c.dataset.s);
 });
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&$("#sh").classList.contains("open"))closeSheet();
