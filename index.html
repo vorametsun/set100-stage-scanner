@@ -70,16 +70,64 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 .alert ul{margin:6px 0 0;padding-left:18px}
 .secthead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
 .link{background:none;border:0;padding:0 4px;min-height:36px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-weight:600}
-#v-analysis h2,#v-analysis h3{margin:0 0 8px}
-#v-analysis p{margin:0 0 10px}
-.market-table{width:100%;border-collapse:collapse;font-size:14px}
-.market-table th,.market-table td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}
-.market-table td:nth-child(n+3){white-space:nowrap;font-variant-numeric:tabular-nums}
-.market-table .link{font:inherit;font-weight:600;text-align:left}
-.analysis-note{display:grid;gap:8px;padding:0;list-style:none;margin:0}
-.market-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin:10px 0}
-.analysis-tag{font-size:11px;font-weight:700;display:inline-block;background:var(--soft);padding:2px 5px;border-radius:5px}
-.market-groups{overflow-x:auto}
+
+/* market analysis */
+#v-analysis{--analysis-up:var(--s2);--analysis-down:var(--s4)}
+#v-analysis h2,#v-analysis h3{margin:0;line-height:1.25}
+#v-analysis h3{font-size:21px}
+#v-analysis p{margin:0}
+.analysis-banner{display:grid;gap:16px;padding:clamp(20px,4vw,34px);color:#edfaff;background:linear-gradient(120deg,#0a2939,#174958);border:1px solid #315d6b;border-radius:22px}
+.analysis-banner h2{font-size:clamp(25px,4.5vw,42px)}
+.analysis-banner p{color:#c2dbe1}
+.analysis-meta{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.analysis-status{background:#ffe0a8;color:#36260b;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:700;letter-spacing:.06em}
+.analysis-returns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.analysis-return{display:grid;gap:3px;padding:9px 12px;border-radius:10px;background:#082939;border:1px solid #406774}
+.analysis-return b{font-size:clamp(20px,3.5vw,31px);line-height:1.2}
+.analysis-return .negative{color:#ffadc0}
+.analysis-return .positive{color:#8cebd1}
+.analysis-columns{display:grid;gap:14px}
+.analysis-panel{display:grid;gap:12px;align-content:start}
+.analysis-note{display:grid;gap:10px;padding:0;list-style:none;margin:0}
+.analysis-note li{line-height:1.6}
+.analysis-note li+li{border-top:1px solid var(--line);padding-top:9px}
+.analysis-tag{font-size:11px;font-weight:700;display:inline-block;background:var(--soft);padding:2px 5px;border-radius:5px;margin-right:4px}
+.analysis-tag.fact{color:var(--s2)}
+.analysis-tag.inference{color:var(--mute)}
+.analysis-source{overflow-wrap:anywhere}
+.analysis-sector-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.analysis-sector-head p{padding-top:5px}
+.analysis-metric{display:flex;gap:4px;padding:4px;background:var(--soft);border-radius:10px}
+.analysis-metric button{font-size:13px;min-height:38px;padding:0 9px;border:0;border-radius:7px}
+.analysis-metric button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sector-chart{display:grid;gap:2px}
+.sector-row{display:grid;grid-template-columns:minmax(105px,1fr) minmax(60px,1.2fr) minmax(62px,auto);gap:8px;align-items:center;border-bottom:1px solid var(--line);min-height:51px}
+.sector-action{display:grid;align-content:center;text-align:left;background:none;border:none;padding:4px 2px;font-size:14px;line-height:1.3}
+.sector-action:hover{text-decoration:underline;text-underline-offset:3px}
+.sector-action small{font-size:11px;color:var(--mute)}
+.sector-value{text-align:right;font-size:14px}
+.sector-track{height:12px;position:relative;background:var(--soft);border-radius:3px}
+.sector-track::before{content:"";position:absolute;left:50%;height:100%;width:1px;background:var(--mute)}
+.sector-bar{position:absolute;inset-block:2px;width:var(--bar);border-radius:3px;background:var(--analysis-up);left:50%}
+.sector-bar.negative{left:auto;right:50%;background:var(--analysis-down)}
+.sector-axis{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
+.breadth-chart{display:grid;gap:8px}
+.breadth-chart .dist{margin:4px 0;height:16px}
+.breadth-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+.breadth-legend span{font-size:13px}
+.breadth-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.breadth-flow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.breadth-flow .fact{margin:0}
+.breadth-stocks summary{cursor:pointer;color:var(--ink);font-weight:600;font-size:14px;padding:6px 0}
+.breadth-stocks button{padding:0 7px;min-height:40px}
+@media(min-width:760px){
+ .analysis-banner{grid-template-columns:1.2fr 1fr;align-items:center}
+ .analysis-columns{grid-template-columns:1fr 1fr}
+ .analysis-macro .analysis-note{grid-template-columns:1fr 1fr;gap:12px}
+ .analysis-macro .analysis-note li{border:0;padding:0}
+ .sector-row{grid-template-columns:minmax(180px,1fr) minmax(160px,2fr) minmax(65px,auto);gap:18px}
+ .sector-action{font-size:16px}
+}
 /* scan controls */
 .tools{position:sticky;top:60px;z-index:3;background:var(--bg);padding:10px 0 8px;display:grid;gap:8px}
 @media(min-width:900px){.tools{top:109px}}
@@ -208,33 +256,43 @@ details p{margin:4px 0 6px}
 
  <section class="view" id="v-analysis" aria-labelledby="analysis-title">
   <div class="stack">
-   <header>
-    <h2 id="analysis-title">วิเคราะห์ตลาดสหรัฐฯ</h2>
-    <p class="small mute" id="analysis-asof"></p>
-   </header>
-   <article class="card" aria-labelledby="analysis-brief-title">
-    <h3 id="analysis-brief-title">มุมมองตลาดจาก NEXUS</h3>
-    <ul class="analysis-note" id="analysis-brief"></ul>
-   </article>
-   <article class="card" aria-labelledby="analysis-breadth-title">
-    <h3 id="analysis-breadth-title">ความกว้างตลาด · ORBIT</h3>
-    <div id="analysis-breadth"></div>
-   </article>
-   <article class="card" aria-labelledby="analysis-sector-title">
-    <h3 id="analysis-sector-title">กลุ่มนำและกลุ่มเริ่มฟื้น</h3>
-    <p class="small mute" id="analysis-sector-asof"></p>
-    <div class="market-groups">
-     <table class="market-table">
-      <thead><tr><th scope="col">กลุ่ม</th><th scope="col">ทิศทาง</th><th scope="col">Mansfield RS</th><th scope="col">ส่วนต่าง 3 เดือน</th></tr></thead>
-      <tbody id="analysis-sector-rows"></tbody>
-     </table>
+   <div class="analysis-banner">
+    <div class="stack">
+     <div class="analysis-meta"><span id="analysis-status" class="analysis-status"></span><span class="small" id="analysis-asof"></span></div>
+     <h2 id="analysis-title">วิเคราะห์ตลาดสหรัฐฯ</h2>
+     <p class="small" id="analysis-integrity"></p>
     </div>
+    <div class="stack">
+     <p class="small" id="analysis-return-date"></p>
+     <div id="analysis-returns" class="analysis-returns"></div>
+    </div>
+   </div>
+   <div class="analysis-columns">
+    <article class="card analysis-panel" aria-labelledby="analysis-brief-title">
+     <h3 id="analysis-brief-title">มุมมองตลาดจาก NEXUS</h3>
+     <ul class="analysis-note" id="analysis-brief"></ul>
+    </article>
+    <article class="card analysis-panel" aria-labelledby="analysis-breadth-title">
+     <h3 id="analysis-breadth-title">หุ้นแต่ละ Stage · ORBIT</h3>
+     <div id="analysis-breadth"></div>
+    </article>
+   </div>
+   <article class="card analysis-panel" aria-labelledby="analysis-sector-title">
+    <div class="analysis-sector-head">
+     <div><h3 id="analysis-sector-title">ความแข็งแกร่งรายกลุ่ม</h3><p class="small mute" id="analysis-sector-asof"></p></div>
+     <div class="analysis-metric" role="group" aria-label="ช่วงเวลาและตัวชี้วัด">
+      <button type="button" data-sector-metric="rs" aria-pressed="true">Mansfield RS</button>
+      <button type="button" data-sector-metric="excess" aria-pressed="false">ส่วนต่าง 3 เดือน</button>
+     </div>
+    </div>
+    <div id="analysis-sector-chart" class="sector-chart" role="list" aria-label="กลุ่มอุตสาหกรรมเรียงตามความแข็งแกร่ง"></div>
+    <p class="small mute">กดชื่อกลุ่มเพื่อเปิดผลสแกนหุ้นในกลุ่มนั้น</p>
    </article>
-   <article class="card" aria-labelledby="analysis-macro-title">
+   <article class="card analysis-panel analysis-macro" aria-labelledby="analysis-macro-title">
     <h3 id="analysis-macro-title">ดอกเบี้ย เครดิต และเหตุการณ์</h3>
     <ul class="analysis-note" id="analysis-macro"></ul>
    </article>
-   <p class="small mute" id="analysis-source"></p>
+   <p class="small mute analysis-source" id="analysis-source"></p>
   </div>
  </section>
 
@@ -719,8 +777,9 @@ const publicAnalysis={
   status:"PARTIAL",
   cutoff:"8 ธ.ค. 2569 · 07:54 น. (ICT)",
   week:"4 ธ.ค. 2569",
+  returnDate:"ผลตอบแทนย้อนหลัง 1 สัปดาห์ · ณ ราคาปิด 7 ธ.ค. 2569",
+  returns:[["S&P 500", -1.7],["RSP · หุ้นน้ำหนักเท่ากัน", 0.0]],
   brief:[
-    ["FACT","ณ ราคาปิด 7 ธ.ค. ผลตอบแทนย้อนหลัง 1 สัปดาห์ของ S&P 500 อยู่ที่ −1.7% ขณะที่ RSP ซึ่งถ่วงน้ำหนักหุ้นเท่ากันอยู่ที่ 0.0% ตามตัวเลขที่ปัดเศษใน Snapshot"],
     ["INFERENCE","หุ้นขนาดใหญ่กดดันดัชนีมากกว่าที่ภาพรวมหุ้นบ่งชี้ สุขภาพและสินค้าจำเป็นนำ ขณะที่เทคโนโลยียังอ่อนเมื่อเทียบ SPY"],
     ["OPINION","จับตา Utilities ว่ามีวอลุ่มและแรงซื้อต่อเนื่องพอจะยืนยันการเปลี่ยน Stage หรือไม่ และติดตามการฟื้นของ RS ในเทคโนโลยี"]
   ],
@@ -746,17 +805,44 @@ const publicAnalysis={
   ]
 };
 function analysisNotes(notes){
-  return notes.map(([kind,body,source,url])=>`<li><span class="analysis-tag">${esc(kind)}</span> ${esc(body)}${url?` · <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(source)} ↗</a>`:""}</li>`).join("");
+  return notes.map(([kind,body,source,url])=>`<li><span class="analysis-tag ${esc(kind.toLowerCase())}">${esc(kind)}</span> ${esc(body)}${url?` · <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(source)} ↗</a>`:""}</li>`).join("");
+}
+let sectorMetric="rs";
+function renderSectorChart(){
+  const rs=sectorMetric==="rs";
+  const column=rs?3:4;
+  const sorted=[...publicAnalysis.sectors].sort((a,b)=>b[column]-a[column]);
+  const magnitude=Math.max(1,...sorted.map(row=>Math.abs(row[column])));
+  const scale=Math.ceil(magnitude/5)*5;
+  const format=value=>rs?(value>0?"+":"")+f(value,2):pc(value);
+  const unit=rs?"":"%";
+  $("#analysis-sector-chart").innerHTML=sorted.map(row=>{
+    const [ticker,gics,trend]=row;
+    const value=row[column];
+    const width=Math.abs(value)/scale*50;
+    const axis=`<span class="sector-axis"><span>−${scale}${unit}</span><span>0</span><span>+${scale}${unit}</span></span>`;
+    return `<div class="sector-row" role="listitem">
+      <button type="button" class="sector-action" data-analysis-sector="${esc(gics)}">${esc(SEC_TH[gics]||gics)} <small>${esc(ticker)} · ${esc(trend)} ›</small></button>
+      <div aria-hidden="true"><div class="sector-track"><i class="sector-bar${value<0?" negative":""}" style="--bar:${width}%"></i></div>${row===sorted[0]?axis:""}</div>
+      <b class="sector-value num">${esc(format(value))}</b>
+    </div>`;
+  }).join("");
+  $$("[data-sector-metric]").forEach(button=>button.setAttribute("aria-pressed",button.dataset.sectorMetric===sectorMetric));
 }
 function renderAnalysis(){
   const a=publicAnalysis;
-  $("#analysis-asof").textContent=a.cutoff+" · NEXUS "+a.status+" · "+a.integrity;
+  $("#analysis-status").textContent=a.status;
+  $("#analysis-asof").textContent="NEXUS · "+a.cutoff;
+  $("#analysis-integrity").textContent=a.integrity;
+  $("#analysis-return-date").textContent=a.returnDate;
+  $("#analysis-returns").innerHTML=a.returns.map(([label,value])=>`<div class="analysis-return">
+    <span class="small">${esc(label)}</span><b class="num ${value<0?"negative":value>0?"positive":""}">${pc(value)}</b>
+  </div>`).join("");
   $("#analysis-brief").innerHTML=analysisNotes(a.brief);
   $("#analysis-macro").innerHTML=analysisNotes(a.macro);
-  $("#analysis-source").textContent="ที่มา "+a.reportId+" · "+a.snapshotId+" · ฉบับคัดเผยแพร่ อัปเดตเมื่อมีรายงานฉบับใหม่ผ่าน PR";
-  $("#analysis-sector-asof").textContent="NEXUS · สัปดาห์สิ้นสุด "+a.week+" · เทียบ SPY · วัดจากราคา";
-  $("#analysis-sector-rows").innerHTML=[...a.sectors].sort((a,b)=>b[3]-a[3]).map(([ticker,gics,trend,rs,excess])=>
-    `<tr><td><button type="button" class="link" data-analysis-sector="${esc(gics)}">${esc(SEC_TH[gics]||gics)} · ${esc(ticker)} ›</button></td><td>${esc(trend)}</td><td>${f(rs,2)}</td><td>${pc(excess)}</td></tr>`).join("");
+  $("#analysis-source").textContent="ที่มา "+a.reportId+" · "+a.snapshotId+" · ฉบับคัดเผยแพร่";
+  $("#analysis-sector-asof").textContent="NEXUS · สัปดาห์สิ้นสุด "+a.week+" · เทียบ SPY";
+  renderSectorChart();
 }
 function marketBreadth(list){
   const fresh=list.filter(row=>!row.stale && latestOrbitWeek(row)?.stage);
@@ -780,18 +866,27 @@ function renderMarketBreadth(){
     target.textContent="รอข้อมูล ORBIT ของ S&P 500 จากแท่งสัปดาห์ที่ปิดแล้ว";
     return;
   }
-  const fmtFact=(label,value)=>`<div class="fact"><span>${label}</span><b>${value}</b></div>`;
-  const stages=b.counts.map((n,i)=>fmtFact("Stage "+(i+1),`${n} · ${f(n/b.current*100,1)}%`)).join("");
+  const stages=b.counts.map((count,i)=>{
+    const pct=count/b.current*100;
+    return {width:pct,label:`Stage ${i+1} · ${count} ตัว (${f(pct,1)}%)`};
+  });
   const benchmark=idxRows.find(row=>row.sym===MK.us.bench);
   const benchWeek=benchmark&&latestOrbitWeek(benchmark);
   const regime=benchWeek?.week===b.week&&benchWeek.stage
     ? `<p><b>${esc(benchmark.n)} · ORBIT Stage ${benchWeek.stage} ${STN[benchWeek.stage]}</b></p>`
     : "";
   const entryList=b.entered.map(row=>`<button type="button" class="link delta-stock" data-s="${esc(row.sym)}">${esc(row.n)} ›</button>`).join("");
-  target.innerHTML=`<p class="small mute">STAGE · Yahoo Finance · สัปดาห์สิ้นสุด ${esc(b.week)} · ใช้ข้อมูลสัปดาห์นี้ ${b.current}/${rows.length} ตัว</p>
-   ${regime}<div class="market-facts">${stages}</div>
-   <p class="small">${b.comparable?`เทียบสัปดาห์ก่อน ${b.comparable} ตัว · เข้า Stage 2 ${b.entered.length} ตัว · ออก Stage 2 ${b.exited} ตัว`:"รอข้อมูลสองสัปดาห์ที่เทียบกันได้"}</p>
-   ${entryList}`;
+  target.innerHTML=`<div class="breadth-chart">
+   <p class="small mute">STAGE · Yahoo Finance · สัปดาห์สิ้นสุด ${esc(b.week)} · ครอบคลุม ${b.current}/${rows.length} ตัว</p>
+   ${regime}
+   <div class="dist" aria-hidden="true">${stages.map(({width},i)=>`<i class="k${i+1}" style="width:${width}%"></i>`).join("")}</div>
+   <div class="breadth-legend">${stages.map(({label},i)=>`<span><i class="k${i+1}" aria-hidden="true"></i>${label}</span>`).join("")}</div>
+   ${b.comparable?`<div class="breadth-flow">
+      <div class="fact"><span>เข้า Stage 2</span><b class="c2">${b.entered.length} ตัว</b></div>
+      <div class="fact"><span>ออก Stage 2</span><b class="c4">${b.exited} ตัว</b></div></div>
+      <p class="small mute">เทียบกับสัปดาห์ก่อน · มีข้อมูลต่อเนื่อง ${b.comparable} ตัว</p>`:"<p class='small mute'>รอข้อมูลสองสัปดาห์ที่เทียบกันได้</p>"}
+   ${entryList?`<details class="breadth-stocks" open><summary>หุ้นที่เข้า Stage 2</summary>${entryList}</details>`:""}
+  </div>`;
 }
 function loadMarket(){
   watch=new Set(ls.get("ss_watch_"+market,[]));
@@ -836,6 +931,8 @@ const toggleWatch=s=>{watch.has(s)?watch.delete(s):watch.add(s);ls.set("ss_watch
   const seen=ls.get("ss_seen_"+market,{}),r=rows.find(x=>x.sym===s);const week=r&&!r.stale&&latestOrbitWeek(r);if(week){seen[s]={st:r.st,orbitWeek:week.week};ls.set("ss_seen_"+market,seen)}
   render()};
 document.addEventListener("click",e=>{
+  const metric=e.target.closest("[data-sector-metric]");
+  if(metric){sectorMetric=metric.dataset.sectorMetric;renderSectorChart();return}
   const sector=e.target.closest("[data-analysis-sector]");
   if(sector){openAnalysisSector(sector.dataset.analysisSector);return}
   const w=e.target.closest("[data-w]");if(w){toggleWatch(w.dataset.w);return}
