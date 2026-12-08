@@ -65,6 +65,8 @@ GitHub Pages serves index.html → fetch("data/th.json") → classify + render i
   "rows":    [{"sym": "PTT", "n": "PTT", "c": 38.3, "...": "same fields as indices"}]
 }
 ```
+`closedWeeks` stores the latest two completed W-FRI cutoffs, each with `week`, `c`, `s10`, `s30`, `s40` and `pY`, calculated with data available at that cutoff. The last observed trading date must reach the Friday label. After a Friday holiday the comparison advances on the next observation. Watchlist compares consecutive weeks using `classify()`; the main Stage can include the current partial week. Older rows without this field show a pending message until refreshed.
+
 Fields: `c` last close · `s10/s30/s40` simple moving averages of weekly closes (weeks end Friday; the current partial week counts) · `s30_4w` the 30-week average as of 4 weeks ago · `h52/l52` 252-day high/low · `p3/p6/pY` % change over 63/126/252 trading days · `vr` last day's volume ÷ average of the previous 10 days.
 
 US rows also carry `sec` (GICS sector) and `sub` (GICS sub-industry) from `config/sp500_sectors.csv`; index rows may carry `gics` (the sector an ETF stands for, which makes its tile clickable); the file also has `themes` copied from `config/themes.json`.
