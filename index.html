@@ -247,9 +247,9 @@ details p{margin:4px 0 6px}
    <details open><summary>Stage 1–4 คืออะไร</summary><p><b class="c1">Stage 1 ฐาน</b> เส้น 30 สัปดาห์แบนหลังขาลง ราคาแกว่งรอบเส้น<br><b class="c2">Stage 2 ขาขึ้น</b> ราคาอยู่เหนือเส้นที่ชันขึ้น ช่วงที่ถือหุ้นได้<br><b class="c3">Stage 3 ทำยอด</b> เส้นเริ่มแบนหลังขึ้นมานาน ราคาหลุดเส้นบ่อย<br><b class="c4">Stage 4 ขาลง</b> ราคาอยู่ใต้เส้นที่ชี้ลง ไม่ควรถือ</p></details>
    <details><summary>ใช้แอปนี้อย่างไรใน 3 ขั้น</summary><p>1. ดูภาพรวมตลาดก่อน ถ้าตลาดเป็น Stage 3–4 ให้ลดไม้หรือรอ<br>2. ไปที่สแกนหุ้น กด “น่าสนใจ” หรือ “Breakout” แล้วเปิดดูกราฟรายตัว<br>3. กดคำนวณขนาดไม้ ตั้งจุดตัดขาดทุนใต้เส้น 30 สัปดาห์ แล้วกด ☆ เพื่อติดตาม</p></details>
    <details><summary>RS คืออะไร</summary><p>อันดับความแข็งแกร่งของราคา 1–99 เทียบกับหุ้นทุกตัวในรายการ คำนวณจากผลตอบแทน 3, 6 และ 12 เดือน (น้ำหนัก 40/30/30) ยิ่งสูงยิ่งแข็งกว่าเพื่อน</p></details>
-   <details><summary>Breakout + วอลุ่ม</summary><p>หุ้น Stage 2 ที่ราคาอยู่ไม่เกิน 3% จากจุดสูงสุด 52 สัปดาห์ และวอลุ่มวันล่าสุดสูงกว่าค่าเฉลี่ย 10 วันอย่างน้อย 1.5 เท่า </p></details>
+   <details><summary>Breakout + วอลุ่ม</summary><p>ราคาปิดสัปดาห์ตัดขึ้นเหนือจุดสูงสุดของ 13 สัปดาห์ก่อนหน้า และวอลุ่มสัปดาห์นั้นอย่างน้อย 1.5 เท่าของค่าเฉลี่ย 10 สัปดาห์ก่อนหน้า</p></details>
    <details><summary>สถานะถือ</summary><p><b>ถือต่อ</b> Stage 2 ยืนเหนือเส้น · <b>ระวัง</b> Stage 2 แต่หลุดเส้น 30 สัปดาห์ · <b>ลดน้ำหนัก</b> Stage 3 · <b>ไม่ถือ</b> Stage 4 · <b>รอ</b> Stage 1 รอทะลุฐาน</p></details>
-   <details><summary>กฎที่ใช้จัด Stage</summary><p>ใช้ราคาปิด เส้นเฉลี่ย 10, 30, 40 สัปดาห์ ความชันเส้น 30 สัปดาห์ในรายการประมาณจากการเทียบกับเส้น 40 สัปดาห์ (ต่างกันเกิน ±1% ถือว่าขึ้นหรือลง) เมื่อสัญญาณขัดกันจะดูผลตอบแทน 12 เดือนแยกฐานกับยอด ในหน้ารายตัวจะคำนวณความชันจริงจากราคาย้อนหลัง</p></details>
+   <details><summary>กฎที่ใช้จัด Stage</summary><p>ใช้กฎ ORBIT V2.0 ตามค่าเริ่มต้นบนแท่งสัปดาห์ที่ปิดแล้ว โดยจำ Stage ก่อนหน้า เทียบความชัน SMA30W กับ 4 สัปดาห์ก่อนที่เกณฑ์ ±0.75% และใช้กรอบราคา ±1% รอบเส้น</p></details>
    <details><summary>ข้อมูลมาจากไหน</summary><p>ราคามาจาก Yahoo Finance ดึงอัตโนมัติด้วย GitHub Actions ทุกวันจันทร์ถึงศุกร์ 18:30 น. (เวลาไทย) หลังตลาดปิด ข้อมูลจึงเป็นราคาปิดของวันล่าสุด ไม่ใช่ราคาระหว่างวัน</p></details>
    <p class="small mute">ใช้เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน</p>
   </div>
@@ -279,6 +279,7 @@ details p{margin:4px 0 6px}
     <h3 id="nexus-title">บริบทจาก NEXUS</h3>
     <p class="small mute" id="nexus-price"></p>
     <p id="nexus-week"></p>
+    <p class="small mute" id="nexus-stage-review"></p>
     <div id="nexus-events"></div>
     <a id="nexus-chart" target="_blank" rel="noopener noreferrer">เปิดกราฟรายสัปดาห์ใน TradingView ↗</a>
    </section>
@@ -305,40 +306,36 @@ let watch=new Set();
 const MK={th:{bench:"TDEX.BK",cur:"บาท",lot:100},us:{bench:"^GSPC",cur:"USD",lot:1}}; // overwritten from the data file
 
 /* ---------- stage logic ---------- */
-function classify(r){
-  const {c,s10,s30,s40,pY}=r;
-  if(!(c>0&&s30>0&&s40>0&&s10>0))return {st:0,sl:null};
-  const sl=(s30/s40-1)*100, up=sl>1, dn=sl<-1, above=c>s30;
-  let st;
-  if(above&&up)st=2;
-  else if(!above&&dn)st=4;
-  else if(!above&&up)st=s10>s30?2:3;
-  else if(above&&dn)st=1;
-  else st=(pY??0)>15?3:1;
-  return {st,sl};
+function latestOrbitWeek(row){
+  return row.orbitWeeks?.at(-1);
+}
+function classify(row){
+  const week=latestOrbitWeek(row);
+  return {st:week?.stage??0,sl:week?.slope??null};
 }
 function enrich(list,bench){
   list.forEach(r=>{
     Object.assign(r,classify(r));
-    r.d30=r.s30?(r.c/r.s30-1)*100:null;
+    const ma=latestOrbitWeek(r)?.s30;
+    r.d30=ma?(r.c/ma-1)*100:null;
     r.dh=r.h52?(r.c/r.h52-1)*100:null;
     r.raw=0.4*(r.p3??0)+0.3*(r.p6??0)+0.3*(r.pY??0);
     r.vsB=bench&&r.p6!=null?r.p6-(bench.p6??0):null;
   });
   [...list].sort((a,b)=>a.raw-b.raw).forEach((r,i,s)=>r.rs=Math.max(1,Math.round(99*(i+1)/s.length)));
   list.forEach(r=>{
-    r.bo=r.st===2&&r.dh!=null&&r.dh>=-3&&r.vr!=null&&r.vr>=1.5;
+    r.bo=!r.stale&&Boolean(latestOrbitWeek(r)?.breakout);
     r.nh=r.dh!=null&&r.dh>=-5;
     r.pick=r.st===2&&r.rs>=70&&r.dh!=null&&r.dh>=-10;
-    r.hd=r.st===2?(r.c>=r.s30?"ถือต่อ":"ระวัง"):r.st===3?"ลดน้ำหนัก":r.st===4?"ไม่ถือ":r.st===1?"รอ":"–";
+    r.hd=r.st===2?(r.d30>=0?"ถือต่อ":"ระวัง"):r.st===3?"ลดน้ำหนัก":r.st===4?"ไม่ถือ":r.st===1?"รอ":"–";
   });
   return list;
 }
 const STN={0:"ไม่พอ",1:"ฐาน",2:"ขาขึ้น",3:"ทำยอด",4:"ขาลง"};
-const STX={1:"เส้น 30 สัปดาห์แบน ราคาสะสมฐาน ยังไม่ใช่จังหวะซื้อ รอทะลุฐานพร้อมวอลุ่ม",
-  2:"ราคาอยู่เหนือเส้นที่ชันขึ้น ถือได้ ใช้เส้น 30 สัปดาห์เป็นจุดถอย",
-  3:"เส้นเริ่มแบนหลังขึ้นมานาน ราคาหลุดเส้นบ่อย ควรลดน้ำหนักและยกจุดตัดขาดทุน",
-  4:"ราคาอยู่ใต้เส้นที่ชี้ลง หลีกเลี่ยงการซื้อและไม่ถือ",0:"ประวัติราคาไม่ถึง 40 สัปดาห์"};
+const STX={1:"อยู่ในช่วงสร้างฐานตามกฎ ORBIT รอเงื่อนไขเปลี่ยน Stage",
+  2:"อยู่ในช่วงขาขึ้นตามกฎ ORBIT",
+  3:"แนวโน้มอยู่ในช่วงทำยอดหรืออ่อนแรงตามกฎ ORBIT",
+  4:"อยู่ในช่วงขาลงตามกฎ ORBIT",0:"รอข้อมูล หรือประวัติสัปดาห์ปิดไม่พอ"};
 const MTX={1:"ตลาดสร้างฐาน เลือกเฉพาะหุ้นที่เพิ่งทะลุฐาน ใช้ไม้เล็ก",2:"ตลาดขาขึ้น ช่วงที่ซื้อหุ้น Stage 2 ได้เปรียบที่สุด",3:"ตลาดเริ่มทำยอด ระวังการซื้อใหม่ ลดไม้ และยกจุดตัดขาดทุน",4:"ตลาดขาลง ถือเงินสดเป็นหลัก หุ้นดีส่วนใหญ่ก็ลงตามตลาด",0:""};
 const SEC_TH={"Information Technology":"เทคโนโลยี","Financials":"การเงิน","Energy":"พลังงาน","Health Care":"สุขภาพ","Industrials":"อุตสาหกรรม","Consumer Discretionary":"สินค้าฟุ่มเฟือย","Consumer Staples":"สินค้าจำเป็น","Utilities":"สาธารณูปโภค","Materials":"วัตถุดิบ","Real Estate":"อสังหาฯ","Communication Services":"สื่อสาร"};
 const SUB_TH={"Semiconductors":"ชิป (เซมิคอนดักเตอร์)","Semiconductor Materials & Equipment":"เครื่องจักรผลิตชิป","Application Software":"ซอฟต์แวร์แอปพลิเคชัน","Systems Software":"ซอฟต์แวร์ระบบ/คลาวด์","Technology Hardware, Storage & Peripherals":"ฮาร์ดแวร์และสตอเรจ","Communications Equipment":"อุปกรณ์เครือข่าย","Electronic Components":"ชิ้นส่วนอิเล็กทรอนิกส์","Electronic Equipment & Instruments":"เครื่องมืออิเล็กทรอนิกส์","Electronic Manufacturing Services":"รับจ้างผลิตอิเล็กทรอนิกส์","Technology Distributors":"ตัวแทนจำหน่ายไอที","IT Consulting & Other Services":"บริการไอที","Internet Services & Infrastructure":"โครงสร้างพื้นฐานอินเทอร์เน็ต"};
@@ -367,10 +364,10 @@ async function loadData(force){
 /* ---------- cards ---------- */
 function weeklyComparison(row){
   if(row.stale) return {text:"ข้อมูลรอบก่อน · รอราคาล่าสุด"};
-  const weeks=row.closedWeeks;
+  const weeks=row.orbitWeeks;
   if(!Array.isArray(weeks)||weeks.length!==2) return {text:"รอข้อมูลสองสัปดาห์ที่ปิดแล้ว"};
   const [prev,last]=weeks;
-  const from=classify(prev).st, to=classify(last).st;
+  const {stage:from}=prev, {stage:to}=last;
   if(!from||!to) return {text:"ประวัติไม่พอสำหรับเทียบ Stage"};
   if(Date.parse(last.week)-Date.parse(prev.week)!==7*86400000) return {text:"ข้อมูลสองสัปดาห์ไม่ต่อเนื่อง"};
   const change=from===to ? "ยังอยู่ Stage "+to : "Stage "+from+" → "+to+(to===2?" · เข้า Stage 2":"");
@@ -402,16 +399,17 @@ function render(){
   if(bench){
     $("#mname").textContent="สภาพตลาด · วัดจาก "+bench.n;
     $("#ring").className="ring k"+bench.st;$("#ring").innerHTML=`<span>S${bench.st||"–"}<small>${STN[bench.st]}</small></span>`;
-    $("#mtitle").textContent="Stage "+bench.st+" "+STN[bench.st];
+    const week=latestOrbitWeek(bench);
+    $("#mtitle").textContent=week?"ORBIT Stage "+bench.st+" "+STN[bench.st]+" · "+week.week:"รอข้อมูล ORBIT สัปดาห์ปิด";
     $("#mtext").textContent=MTX[bench.st];
-    $("#facts").innerHTML=[["ราคา",f(bench.c)],["เส้น 30W",f(bench.s30)],["ห่างเส้น",pc((bench.c/bench.s30-1)*100)]].map(([k,v])=>`<div class="fact"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
+    $("#facts").innerHTML=[["ราคา",f(bench.c)],["SMA30W สัปดาห์ปิด",f(week?.s30)],["ห่างเส้น",pc(week?.s30?(bench.c/week.s30-1)*100:null)]].map(([k,v])=>`<div class="fact"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
   }else{$("#ring").className="ring k0";$("#ring").textContent="–";$("#mtitle").textContent=rows.length?"ไม่มีข้อมูลดัชนี":"ยังไม่มีข้อมูล";$("#mtext").textContent=rows.length?"":"รอข้อมูลจาก data/th.json";$("#facts").innerHTML=""}
   const cnt=[1,2,3,4].map(s=>rows.filter(r=>r.st===s).length), tot=cnt.reduce((a,b)=>a+b,0)||1;
   $("#tot").textContent=rows.length+" ตัว";
   $("#dist").innerHTML=cnt.map((n,i)=>`<i class="k${i+1}" style="width:${n/tot*100}%"></i>`).join("");
   $("#sgrid").innerHTML=cnt.map((n,i)=>`<button class="sbtn" data-go="scan" data-stage="${i+1}"><b class="c${i+1}">${n}</b><span>S${i+1} ${STN[i+1]} · ${Math.round(n/tot*100)}%</span></button>`).join("");
   const picks=rows.filter(r=>r.pick).sort((a,b)=>b.rs-a.rs);
-  $("#picks").innerHTML=picks.slice(0,6).map(card).join("")||'<div class="empty">ตอนนี้ยังไม่มีหุ้นที่ผ่านเกณฑ์ ตลาดอ่อนแรงแบบนี้การรอก็เป็นทางเลือกที่ดี</div>';
+  $("#picks").innerHTML=picks.slice(0,6).map(card).join("")||'<div class="empty">ตอนนี้ยังไม่มีหุ้นที่ผ่านเกณฑ์</div>';
   $("#secs").innerHTML=idxRows.filter(r=>r.sym!==M.bench).map(r=>{const n=r.gics?rows.filter(x=>x.sec===r.gics).length:0;
     return r.gics&&n?`<button class="sec" data-go="scan" data-sec="${esc(r.gics)}"><span>${esc(r.n)} <span class="mute small">${n} ตัว ›</span></span><span class="pill k${r.st}">S${r.st||"–"}</span></button>`:`<div class="sec"><span>${esc(r.n)}</span><span class="pill k${r.st}">S${r.st||"–"}</span></div>`}).join("")||'<span class="mute small">ไม่มีข้อมูล</span>';
   // status
@@ -464,7 +462,7 @@ function renderWatchDelta(list){
   $("#delta-list").innerHTML=entries.map(({row,stage,news})=>`
     <article class="card">
       <button class="ghost delta-stock" type="button" data-s="${esc(row.sym)}">${esc(row.n)}${companyName(row)? " · "+esc(companyName(row)) : ""}</button>
-      ${stage?`<div class="small">Stage ${stage.from} → ${stage.to} · สัปดาห์สิ้นสุด ${esc(stage.week)} · Yahoo Finance</div>`:""}
+      ${stage?`<div class="small">ORBIT Stage ${stage.from} → ${stage.to} · สัปดาห์สิ้นสุด ${esc(stage.week)} · Yahoo Finance</div>`:""}
       ${news.map(item=>`<div class="small">FACT · ${esc(item.date)} · ${esc(item.title)} · NEXUS · <a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.source)} ↗</a></div>`).join("")}
     </article>`).join("")||`<p class="small mute">${emptyText}</p>`;
 }
@@ -478,9 +476,14 @@ function wl(){
 function checkAlerts(){
   const key="ss_seen_"+market, seen=ls.get(key,{}), out=[];
   rows.forEach(r=>{if(!watch.has(r.sym))return;const o=seen[r.sym];
-    if(o&&o.st!==r.st)out.push(`${r.n}: Stage ${o.st} → ${r.st}${r.st===2?" เข้าสู่ขาขึ้น":r.st===4?" เข้าสู่ขาลง":""}`);
-    if(r.bo&&!(o&&o.bo))out.push(`${r.n}: Breakout ใกล้ 52W High พร้อมวอลุ่ม ${f(r.vr,1)} เท่า`);
-    seen[r.sym]={st:r.st,bo:r.bo}});
+    const week=latestOrbitWeek(r);
+    if(r.stale||!week)return;
+    if(o?.orbitWeek && o.orbitWeek < week.week){
+      if(o.st!==r.st)out.push(`${r.n}: ORBIT Stage ${o.st} → ${r.st}`);
+      if(r.bo)out.push(`${r.n}: Breakout สัปดาห์ปิด · วอลุ่ม ${f(week.rvol,2)} เท่า`);
+    }
+    seen[r.sym]={st:r.st,orbitWeek:week.week}});
+
   ls.set(key,seen);
   $("#alerts").classList.toggle("hide",!out.length);
   $("#alist").innerHTML=out.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -513,10 +516,16 @@ function renderNexus(row, watched) {
   if (!watched) return;
   $("#nexus-price").textContent = "ราคาปิดจาก Yahoo Finance · " + (row.date || "ไม่ระบุวันที่") +
     (row.stale ? " · ข้อมูลจากรอบก่อน" : "");
-  $("#nexus-week").textContent = "เทียบสัปดาห์ปิด · " + weeklyChange(row);
+  $("#nexus-week").textContent = "ORBIT · " + weeklyChange(row);
   const scopeNames = {stock: "ข่าวรายบริษัท", sector: "บริบทกลุ่ม", market: "ปฏิทินตลาด"};
   const items = nexusItems.filter(item => nexusMatches(item, market, row))
     .sort((a,b) => b.date.localeCompare(a.date));
+  const week=latestOrbitWeek(row)?.week;
+  const review=week && items.find(item=>item.scope==="stock" && item.stageWeek===week &&
+    item.url && ["candidate","confirmed"].includes(item.stageReview));
+  $("#nexus-stage-review").textContent=review
+    ? "การประเมินจาก NEXUS · "+(review.stageReview==="confirmed"?"ยืนยัน Stage 2":"ผู้สมัครเข้า Stage 2")
+    : "การประเมินจาก NEXUS · ยังไม่มีบันทึกยืนยันรายบริษัทสำหรับสัปดาห์นี้";
   const entries = items.map(item =>
     `<p><span class="small mute">${scopeNames[item.scope]} · ${esc(item.label)} · ${esc(item.date)}</span><br>${esc(item.title)} · <a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.source)} ↗</a></p>`
   );
@@ -593,9 +602,11 @@ function fillSheet(r){
   $("#dn").textContent=r.n;
   $("#dstar").textContent=w?"★":"☆";$("#dstar").classList.toggle("on",w);$("#dstar").setAttribute("aria-pressed",w);
   $("#verdict").className="verdict k"+r.st;
-  $("#verdict").innerHTML=`<b>Stage ${r.st} ${STN[r.st]} · ${r.hd}</b><span id="vtx">${esc(STX[r.st])}</span>`;
-  const stop=r.s30?r.s30*0.97:null;
-  $("#dkv").innerHTML=[["ราคา",px(r.c)],["เส้น 30 สัปดาห์",px(r.s30)],["ห่างเส้น",pc(r.d30)],["RS อันดับ",r.rs],["เทียบดัชนี 6 เดือน",pc(r.vsB)],["วอลุ่ม/เฉลี่ย 10 วัน",r.vr==null?"–":f(r.vr,1)+" เท่า"],["52W High / Low",px(r.h52)+" / "+px(r.l52)],["ผลตอบแทน 3/6/12 ด.",pc(r.p3,0)+" "+pc(r.p6,0)+" "+pc(r.pY,0)],["จุดตัดขาดทุนตั้งต้น",px(stop)],["ความชันเส้น (ประมาณ)",pc(r.sl)]].map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join("");
+  const week=latestOrbitWeek(r);
+  const stageTitle=week ? `ORBIT Stage ${r.st} ${STN[r.st]} · ${week.week} · อยู่ ${week.age} สัปดาห์` : "ORBIT · รอข้อมูลสัปดาห์ปิด";
+  $("#verdict").innerHTML=`<b>${esc(stageTitle)}${r.stale?" · ข้อมูลรอบก่อน":""}</b><span>${esc(STX[r.st])}</span>`;
+  const stop=week?.s30?week.s30*0.97:null;
+  $("#dkv").innerHTML=[["ราคา",px(r.c)],["SMA30W สัปดาห์ปิด",px(week?.s30)],["ห่างเส้น",pc(r.d30)],["RS อันดับ",r.rs],["เทียบดัชนี 6 เดือน",pc(r.vsB)],["วอลุ่ม/เฉลี่ย 10 วัน",r.vr==null?"–":f(r.vr,1)+" เท่า"],["52W High / Low",px(r.h52)+" / "+px(r.l52)],["ผลตอบแทน 3/6/12 ด.",pc(r.p3,0)+" "+pc(r.p6,0)+" "+pc(r.pY,0)],["จุดตัดขาดทุนตั้งต้น",px(stop)],["ความชัน SMA30W ย้อน 4 สัปดาห์",pc(r.sl,2)]].map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join("");
 }
 function openSheet(sym){
   const r=rows.find(x=>x.sym===sym);if(!r)return;
@@ -651,8 +662,6 @@ async function loadChart(r){
     if(selSym!==r.sym)return;
     if(!b||b.length<35){m.textContent="ข้อมูลรายสัปดาห์ไม่พอสำหรับเส้น 30 สัปดาห์";return}
     bars=b.filter(x=>x.c!=null);m.classList.add("hide");draw();
-    const ma=i=>bars.slice(i-29,i+1).reduce((a,x)=>a+x.c,0)/30,L=bars.length-1,sl4=(ma(L)/ma(L-4)-1)*100;
-    const v=$("#vtx");if(v)v.textContent=STX[r.st]+` เส้น 30 สัปดาห์ ${sl4>0.3?"ชันขึ้น":sl4<-0.3?"ชี้ลง":"แบน"} (${pc(sl4,2)} ใน 4 สัปดาห์)`;
   }catch(e){m.textContent="โหลดกราฟไม่สำเร็จ ("+e.message+")"}
 }
 function loadMarket(){
@@ -680,7 +689,7 @@ $("#sec").onchange=e=>{fSec=e.target.value;fSub="all";limit=60;scan()};
 $("#sort").onchange=e=>{sortK=e.target.value;scan();wl()};
 $("#more").onclick=()=>{limit+=60;scan()};
 const toggleWatch=s=>{watch.has(s)?watch.delete(s):watch.add(s);ls.set("ss_watch_"+market,[...watch]);
-  const seen=ls.get("ss_seen_"+market,{}),r=rows.find(x=>x.sym===s);if(r&&!seen[s]){seen[s]={st:r.st,bo:r.bo};ls.set("ss_seen_"+market,seen)}
+  const seen=ls.get("ss_seen_"+market,{}),r=rows.find(x=>x.sym===s);const week=r&&!r.stale&&latestOrbitWeek(r);if(week){seen[s]={st:r.st,orbitWeek:week.week};ls.set("ss_seen_"+market,seen)}
   render()};
 document.addEventListener("click",e=>{
   const w=e.target.closest("[data-w]");if(w){toggleWatch(w.dataset.w);return}
@@ -696,7 +705,7 @@ document.addEventListener("keydown",e=>{
 });
 $("#scrim").onclick=closeSheet;$("#close").onclick=closeSheet;
 $("#dstar").onclick=()=>{if(selSym)toggleWatch(selSym)};
-$("#tosize").onclick=()=>{const r=rows.find(x=>x.sym===selSym);if(!r)return;$("#pe").value=r.c??"";$("#ps").value=r.s30?+(r.s30*0.97).toFixed(2):"";$("#pfor").textContent="กำลังคำนวณให้ "+r.n+" · จุดตัดขาดทุนตั้งไว้ใต้เส้น 30 สัปดาห์ 3% แก้ได้";calc();closeSheet();go("sizing")};
+$("#tosize").onclick=()=>{const r=rows.find(x=>x.sym===selSym);if(!r)return;$("#pe").value=r.c??"";const ma=latestOrbitWeek(r)?.s30;$("#ps").value=ma?+(ma*0.97).toFixed(2):"";$("#pfor").textContent="กำลังคำนวณให้ "+r.n+" · จุดตัดขาดทุนตั้งไว้ใต้เส้น 30 สัปดาห์ 3% แก้ได้";calc();closeSheet();go("sizing")};
 ["#pc","#pr","#pe","#ps","#pm","#pl"].forEach(id=>$(id).addEventListener("input",()=>{if(id==="#pl")$("#pl").dataset.touched=1;calc()}));
 if(Object.keys(MARKETS).length<2)$("#mk").classList.add("hide");
 route();loadMarket();calc();

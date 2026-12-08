@@ -7,9 +7,7 @@ Output (see README "Data format"):
   data/<market>.json                summary row per stock + index rows
   data/charts/<market>/<NAME>.json  weekly close/volume history for the chart
 
-Everything the page shows is derived from these files. The Stage rules
-themselves live in index.html (function classify) so they can be changed
-without re-running this script.
+The weekly Stage engine follows the default settings in ORBIT V2.0.
 """
 from bisect import bisect_right
 import csv
@@ -17,8 +15,9 @@ import json
 import math
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import yfinance as yf
@@ -75,26 +74,90 @@ def download(symbols):
     return frames
 
 
-def closed_week_inputs(dates, prices, week_ends, weekly_closes):
-    """Inputs for classify() at the last two completed Friday cutoffs."""
-    end = bisect_right(week_ends, dates[-1])
+def completed_cutoff(last_trade, market, now):
+    """Friday label for the latest eligible market week."""
+    local = now.astimezone(ZoneInfo({"th": "Asia/Bangkok", "us": "America/New_York"}[market]))
+    friday = local.date() - timedelta(days=(local.weekday() - 4) % 7)
+    if local.weekday() == 4 and local.hour < 17:
+        friday -= timedelta(days=7)
+    # On a Friday holiday, advance once a later observation is available.
+    return min(last_trade, friday)
+
+
+def orbit_weeks(week_ends, closes, highs, lows, volumes, cutoff):
+    """Replay ORBIT V2.0's f_weekly state transitions on closed bars."""
+    end = bisect_right(week_ends, cutoff)
+    stage, age = 0, 0
+    average = []
+    prior_high, prior_low = None, None
+    since_up, since_down = math.inf, math.inf
+    previous_above, previous_below = False, False
     result = []
-    for i in range(max(0, end - 2), end):
-        cutoff = week_ends[i]
-        day = bisect_right(dates, cutoff) - 1
-        row = {"week": cutoff.isoformat(), "c": r(prices[day])}
-        for n in (10, 30, 40):
-            window = weekly_closes[i + 1 - n:i + 1] if i + 1 >= n else []
-            row[f"s{n}"] = r(sum(window) / n) if window else None
-        row["pY"] = r((prices[day] / prices[day - 252] - 1) * 100, 2) if day >= 252 and prices[day - 252] > 0 else None
-        result.append(row)
+
+    for i in range(end):
+        close = closes[i]
+        ma = sum(closes[i - 29:i + 1]) / 30 if i >= 29 else None
+        average.append(ma)
+        # Keep the prior range from the previous bar for the crossing test.
+        resistance = max(highs[i - 13:i]) if i >= 13 else None
+        support = min(lows[i - 13:i]) if i >= 13 else None
+        up_break = prior_high is not None and close > resistance and closes[i - 1] <= prior_high
+        down_break = prior_low is not None and close < support and closes[i - 1] >= prior_low
+        since_up = 0 if up_break else since_up + 1
+        since_down = 0 if down_break else since_down + 1
+        prior_high, prior_low = resistance, support
+
+        above = ma is not None and close > ma * 1.01
+        below = ma is not None and close < ma * 0.99
+        above_two = above and previous_above
+        below_two = below and previous_below
+        previous_above, previous_below = above, below
+
+        if i < 42 or average[i - 4] <= 0:
+            continue
+        slope = 100 * (ma / average[i - 4] - 1)
+        bull = above and slope >= 0.75
+        bear = below and slope <= -0.75
+        advance = bull and since_up <= 3
+        decline = bear and (below_two or since_down <= 3)
+        previous_stage = stage
+
+        if stage == 0:
+            stage = 2 if bull else 4 if bear else 3 if ma >= average[i - 13] else 1
+        elif stage == 2:
+            if decline:
+                stage = 4
+            elif slope < 0.75 or below_two:
+                stage = 3
+        elif stage == 3 and decline:
+            stage = 4
+        elif advance:
+            stage = 2
+        elif stage == 1 and decline:
+            stage = 4
+        elif stage == 4 and (slope > -0.75 or above_two):
+            stage = 1
+
+        age = age + 1 if stage == previous_stage else 1
+        if i >= end - 2:
+            avg_volume = sum(volumes[i - 10:i]) / 10
+            rvol = volumes[i] / avg_volume if avg_volume > 0 else None
+            result.append({
+                "week": week_ends[i].isoformat(),
+                "stage": stage,
+                "s30": r(ma),
+                "slope": r(slope),
+                "age": age,
+                "rvol": r(rvol, 2),
+                "breakout": bool(up_break and rvol is not None and rvol >= 1.5),
+            })
     return result
 
 
-def summarize(d):
+def summarize(d, market, now):
     """Compute the fields the page needs from a daily DataFrame."""
     close = d["Close"]
-    weekly = d.resample("W-FRI").agg({"Close": "last", "Volume": "sum"}).dropna(subset=["Close"])
+    weekly = d.resample("W-FRI").agg({"Close": "last", "High": "max", "Low": "min", "Volume": "sum"}).dropna(subset=["Close"])
     wc = weekly["Close"]
 
     def sma(n, back=0):
@@ -112,7 +175,9 @@ def summarize(d):
 
     summary = {
         "c": r(close.iloc[-1]),
-        "closedWeeks": closed_week_inputs(d.index.date, close.tolist(), weekly.index.date, wc.tolist()),
+        "orbitWeeks": orbit_weeks(weekly.index.date, wc.tolist(), weekly["High"].tolist(),
+                                 weekly["Low"].tolist(), weekly["Volume"].tolist(),
+                                 completed_cutoff(d.index[-1].date(), market, now)),
         "s10": r(sma(10)),
         "s30": r(sma(30)),
         "s40": r(sma(40)),
@@ -136,6 +201,7 @@ def summarize(d):
 
 def main():
     market = sys.argv[1] if len(sys.argv) > 1 else "th"
+    now = datetime.now(timezone.utc)
     cfg = json.loads((ROOT / "config/markets.json").read_text(encoding="utf-8"))[market]
     names = load_universe(cfg["universe_file"])
     suffix = cfg.get("yahoo_suffix", "")
@@ -181,7 +247,7 @@ def main():
             if n in prev:
                 rows.append({**prev[n], "stale": True})
             continue
-        s, ch = summarize(d)
+        s, ch = summarize(d, market, now)
         row = {"sym": n, "n": n, **s}
         if n in sectors:
             row["sec"], row["sub"], company = sectors[n]
@@ -197,7 +263,7 @@ def main():
         if d is None or len(d) < 30:
             missing.append(sym)
             continue
-        s, _ = summarize(d)
+        s, _ = summarize(d, market, now)
         item = {"sym": sym, "n": label, **s}
         if len(entry) > 2:
             item["gics"] = entry[2]  # the sector this index/ETF stands for
