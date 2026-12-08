@@ -11,6 +11,7 @@ Everything the page shows is derived from these files. The Stage rules
 themselves live in index.html (function classify) so they can be changed
 without re-running this script.
 """
+from bisect import bisect_right
 import csv
 import json
 import math
@@ -74,6 +75,22 @@ def download(symbols):
     return frames
 
 
+def closed_week_inputs(dates, prices, week_ends, weekly_closes):
+    """Inputs for classify() at the last two completed Friday cutoffs."""
+    end = bisect_right(week_ends, dates[-1])
+    result = []
+    for i in range(max(0, end - 2), end):
+        cutoff = week_ends[i]
+        day = bisect_right(dates, cutoff) - 1
+        row = {"week": cutoff.isoformat(), "c": r(prices[day])}
+        for n in (10, 30, 40):
+            window = weekly_closes[i + 1 - n:i + 1] if i + 1 >= n else []
+            row[f"s{n}"] = r(sum(window) / n) if window else None
+        row["pY"] = r((prices[day] / prices[day - 252] - 1) * 100, 2) if day >= 252 and prices[day - 252] > 0 else None
+        result.append(row)
+    return result
+
+
 def summarize(d):
     """Compute the fields the page needs from a daily DataFrame."""
     close = d["Close"]
@@ -95,6 +112,7 @@ def summarize(d):
 
     summary = {
         "c": r(close.iloc[-1]),
+        "closedWeeks": closed_week_inputs(d.index.date, close.tolist(), weekly.index.date, wc.tolist()),
         "s10": r(sma(10)),
         "s30": r(sma(30)),
         "s40": r(sma(40)),
