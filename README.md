@@ -27,11 +27,16 @@ A static Stage Analysis scanner for Thai SET100 stocks. Plain HTML/JS, no build 
 - **สิ่งที่เปลี่ยน:** หน้า Watchlist แสดงหุ้นที่เข้าหรือออก Stage 2 ระหว่างสองสัปดาห์ที่ปิดแล้ว หรือมีข่าว FACT รายบริษัทที่มีต้นทางและวันที่ในช่วง 7 วันปฏิทิน (ICT) หุ้นหนึ่งตัวแสดงเพียงครั้งเดียว
 - **บริษัทและพื้นฐาน:** เปิดรายละเอียดหุ้นเพื่อดูชื่อและประเภทธุรกิจ สำหรับหุ้นที่มีบันทึกคัดเองใน `fundamentalNotes` จะแสดงงวด ผลประกอบการ ประเด็นติดตาม และลิงก์ประกาศงบ หุ้นอื่นมีลิงก์โปรไฟล์เพื่อไปอ่านต้นทาง
 - **บริบทจาก NEXUS:** กดดาวหุ้น แล้วเปิดรายละเอียดเพื่อดูข่าวรายบริษัท บริบทกลุ่ม หรือปฏิทินตลาดที่ตรงกับหุ้น พร้อมวันที่และต้นทาง รายการรุ่นแรกคัดจากรายงานวันที่ 8 ธ.ค. 2569 และอัปเดตผ่าน Pull Request ลิงก์บทวิเคราะห์เปิดใน Notion ตามสิทธิ์ของผู้ใช้
+- **วิเคราะห์ตลาด:** `#analysis` แสดงฉบับคัดเผยแพร่จาก NEXUS สำหรับสหรัฐฯ พร้อม Snapshot ID วันตัดข้อมูล และลิงก์ต้นทางสาธารณะ อ่านแยกจากความกว้างตลาด ORBIT ที่ใช้ข้อมูล STAGE ของ S&P 500 ตามรอบปกติ กดชื่อกลุ่มเพื่อเปิดเครื่องสแกนกลุ่มนั้น
 - **เพิ่มตลาดอื่น:** ดูหัวข้อ "Adding a market" ด้านล่าง
 
 ---
 
 ## English
+
+### Update the public NEXUS brief
+
+Update `publicAnalysis` in `index.html` via PR using the matching published report and validated snapshot. Verify that dates, metrics, source IDs and coverage status agree. Use public source links and publish only the selected market commentary. The page does not query Notion at runtime. ORBIT breadth uses only current, non-stale rows on the latest closed week, and transition counts use consecutive weeks.
 
 ### Architecture
 ```
