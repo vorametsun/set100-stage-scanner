@@ -163,11 +163,11 @@ def main():
     chart_dir = ROOT / "data/charts" / market
     chart_dir.mkdir(parents=True, exist_ok=True)
 
-    # optional sector map (symbol -> sector, sub-industry) and hand-picked themes
+    # optional sector map and hand-picked themes
     sectors = {}
     if cfg.get("sectors_file") and (ROOT / cfg["sectors_file"]).exists():
         with open(ROOT / cfg["sectors_file"], encoding="utf-8") as fh:
-            sectors = {x["symbol"]: (x["sector"], x["sub_industry"]) for x in csv.DictReader(fh)}
+            sectors = {x["symbol"]: (x["sector"], x["sub_industry"], x.get("company", "")) for x in csv.DictReader(fh)}
     themes = {}
     tp = ROOT / "config/themes.json"
     if tp.exists():
@@ -184,7 +184,9 @@ def main():
         s, ch = summarize(d)
         row = {"sym": n, "n": n, **s}
         if n in sectors:
-            row["sec"], row["sub"] = sectors[n]
+            row["sec"], row["sub"], company = sectors[n]
+            if company:
+                row["company"] = company
         rows.append(row)
         (chart_dir / f"{n}.json").write_text(json.dumps(ch, separators=(",", ":")), encoding="utf-8")
 
