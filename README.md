@@ -85,3 +85,4 @@ Fields: `c` last close · `s10/s30/s40` simple moving averages of weekly closes 
 - The script refuses to overwrite data if fewer than 80% of symbols download.
 - Watchlist and "alerts" live in the visitor's browser (localStorage); alerts appear when the page is opened.
 - Sector indices are not included because Yahoo has no reliable symbols for SET sector indices.
+- Yahoo often returns nothing for `^SET.BK`. `benchmark` in `config/markets.json` is a list: the first symbol that downloads is used for the market stage, and the fallback is TDEX.BK, an ETF that tracks the SET50.

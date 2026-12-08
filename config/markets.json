@@ -5,11 +5,28 @@
     "lot": 100,
     "yahoo_suffix": ".BK",
     "universe_file": "config/set100.txt",
-    "benchmark": "^SET.BK",
+    "benchmark": [
+      "^SET.BK",
+      "TDEX.BK"
+    ],
     "indices": [
-      ["^SET.BK", "SET"],
-      ["^SET50.BK", "SET50"],
-      ["^SET100.BK", "SET100"]
-    ]
+      [
+        "^SET.BK",
+        "SET"
+      ],
+      [
+        "^SET50.BK",
+        "SET50"
+      ],
+      [
+        "^SET100.BK",
+        "SET100"
+      ],
+      [
+        "TDEX.BK",
+        "SET50 (TDEX ETF)"
+      ]
+    ],
+    "_note": "benchmark: the first symbol that downloads is used for the market stage. Yahoo often lacks ^SET indices, so TDEX (SET50 ETF) is the fallback."
   }
 }

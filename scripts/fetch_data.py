@@ -150,11 +150,16 @@ def main():
     if len(rows) < len(names) * 0.8:
         sys.exit(f"Only {len(rows)}/{len(names)} symbols downloaded; not overwriting data. Missing: {missing}")
 
+    bench_cfg = cfg["benchmark"]
+    bench_list = bench_cfg if isinstance(bench_cfg, list) else [bench_cfg]
+    have = {i["sym"] for i in indices}
+    benchmark = next((b for b in bench_list if b in have), bench_list[0])
+
     out = {
         "market": market,
         "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source": "Yahoo Finance via yfinance",
-        "benchmark": cfg["benchmark"],
+        "benchmark": benchmark,
         "currency": cfg.get("currency", ""),
         "lot": cfg.get("lot", 1),
         "missing": missing,
