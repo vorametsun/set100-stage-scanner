@@ -7,7 +7,9 @@
       "dr": [
         "AAOI03",
         "AAOI23"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
     },
     "AAPL": {
       "name": "APPLE INC.",
@@ -35,7 +37,9 @@
       "name": "ARCHER AVIATION INC.",
       "dr": [
         "ACHR03"
-      ]
+      ],
+      "sector": "Industrials",
+      "industry": "Aerospace"
     },
     "ADBE": {
       "name": "ADOBE, INC.",
@@ -48,13 +52,17 @@
       "name": "AEHR TEST SYSTEMS",
       "dr": [
         "AEHR03"
-      ]
+      ],
+      "sector": "Industrials",
+      "industry": "Electrical Products"
     },
     "AFRM": {
       "name": "AFFIRM HOLDINGS, INC., CLASS A",
       "dr": [
         "AFRM03"
-      ]
+      ],
+      "sector": "Financials",
+      "industry": "Finance: Consumer Services"
     },
     "ALAB": {
       "name": "ASTERA LABS, INC.",
@@ -62,7 +70,9 @@
         "ALAB01",
         "ALAB03",
         "ALAB23"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
     },
     "AMAT": {
       "name": "APPLIED MATERIALS, INC.",
@@ -77,7 +87,9 @@
       "name": "AMBARELLA, INC.",
       "dr": [
         "AMBA03"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
     },
     "AMD": {
       "name": "ADVANCED MICRO DEVICES, INC.",
@@ -98,19 +110,25 @@
       "dr": [
         "AMKR03",
         "AMKR23"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
     },
     "AMPX": {
       "name": "AMPRIUS TECHNOLOGIES, INC.",
       "dr": [
         "AMPX03"
-      ]
+      ],
+      "sector": "Industrials",
+      "industry": "Electrical Equipment & Parts"
     },
     "AMSC": {
       "name": "AMERICAN SUPERCONDUCTOR CORPORATION",
       "dr": [
         "AMSC03"
-      ]
+      ],
+      "sector": "Consumer Discretionary",
+      "industry": "Metal Fabrications"
     },
     "AMZN": {
       "name": "AMAZON.COM, INC.",
@@ -134,7 +152,9 @@
       "name": "APPLIED DIGITAL CORPORATION",
       "dr": [
         "APLD03"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "EDP Services"
     },
     "APP": {
       "name": "APPLOVIN CORPORATION",
@@ -148,7 +168,9 @@
         "ASTS01",
         "ASTS03",
         "ASTS23"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Communication Equipment"
     },
     "AVGO": {
       "name": "BROADCOM INC.",
@@ -199,7 +221,9 @@
       "name": "BLACKSKY TECHNOLOGY INC.",
       "dr": [
         "BKSY03"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Radio And Television Broadcasting And Communications Equipment"
     },
     "BLK": {
       "name": "BLACKROCK, INC.",
@@ -226,13 +250,17 @@
       "dr": [
         "CBRS03",
         "CBRS80"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
     },
     "CCJ": {
       "name": "CAMECO CORPORATION",
       "dr": [
         "CCJ23"
-      ]
+      ],
+      "sector": "Materials",
+      "industry": "Other Metals and Minerals"
     },
     "CDNS": {
       "name": "CADENCE DESIGN SYSTEMS, INC.",
@@ -256,7 +284,9 @@
       "name": "CELESTICA INC.",
       "dr": [
         "CLS03"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Electrical Products"
     },
     "CME": {
       "name": "CME GROUP INC., CLASS A",
@@ -291,7 +321,9 @@
       "dr": [
         "CRDO23",
         "CRDO80"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
     },
     "CRM": {
       "name": "SALESFORCE INC.",
@@ -305,7 +337,9 @@
       "name": "CRISPR THERAPEUTICS LTD",
       "dr": [
         "CRSP03"
-      ]
+      ],
+      "sector": "Health Care",
+      "industry": "Biotechnology: Biological Products (No Diagnostic Substances)"
     },
     "CRWD": {
       "name": "CROWDSTRIKE HOLDINGS, INC.",
@@ -319,7 +353,9 @@
       "dr": [
         "CRWV03",
         "CRWV23"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Computer Software: Prepackaged Software"
     },
     "CSCO": {
       "name": "CISCO SYSTEMS, INC",
@@ -364,7 +400,9 @@
       "name": "DUOLINGO, INC.",
       "dr": [
         "DUOL06"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Computer Software: Prepackaged Software"
     },
     "ECHO": {
       "name": "ECHOSTAR CORPORATION",
@@ -382,14 +420,18 @@
       "name": "THE ELMET GROUP CO.",
       "dr": [
         "ELMT03"
-      ]
+      ],
+      "sector": "Industrials",
+      "industry": "Metal Fabrications"
     },
     "EOSE": {
       "name": "EOS ENERGY ENTERPRISES, INC., CLASS A",
       "dr": [
         "EOSE03",
         "EOSE23"
-      ]
+      ],
+      "sector": "Industrials",
+      "industry": "Electrical Equipment & Parts"
     },
     "ETN": {
       "name": "EATON CORPORATION PLC",
@@ -416,7 +458,9 @@
         "FABRINET03",
         "FABRINET23",
         "FABRINET80"
-      ]
+      ],
+      "sector": "Utilities",
+      "industry": "Telecommunications Equipment"
     },
     "FSLR": {
       "name": "FIRST SOLAR INC.",
@@ -434,7 +478,9 @@
       "name": "LIBERTY MEDIA CORPORATION",
       "dr": [
         "FWONK06"
-      ]
+      ],
+      "sector": "Industrials",
+      "industry": "Broadcasting"
     },
     "GE": {
       "name": "GE AEROSPACE",
@@ -453,7 +499,9 @@
       "name": "GLOBALFOUNDRIES INC.",
       "dr": [
         "GFS03"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
     },
     "GLW": {
       "name": "CORNING INCORPORATED",
@@ -481,7 +529,9 @@
       "name": "GRAB HOLDINGS LIMITED",
       "dr": [
         "GRAB80"
-      ]
+      ],
+      "sector": "Consumer Discretionary",
+      "industry": "Business Services"
     },
     "GS": {
       "name": "GOLDMAN SACHS GROUP, INC.",
@@ -493,7 +543,9 @@
       "name": "HIMS & HERS HEALTH, INC., CLASS A",
       "dr": [
         "HIMS03"
-      ]
+      ],
+      "sector": "Health Care",
+      "industry": "Medical/Nursing Services"
     },
     "HOOD": {
       "name": "ROBINHOOD MARKETS, INC.",
@@ -514,7 +566,9 @@
       "name": "HEXCEL CORPORATION",
       "dr": [
         "HXL03"
-      ]
+      ],
+      "sector": "Industrials",
+      "industry": "Major Chemicals"
     },
     "IBM": {
       "name": "INTERNATIONAL BUSINESS MACHINES CORPORATION",
@@ -528,7 +582,9 @@
       "name": "INFLEQTION, INC.",
       "dr": [
         "INFQ03"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "EDP Services"
     },
     "INTC": {
       "name": "INTEL CORPORATION",
@@ -545,7 +601,9 @@
       "dr": [
         "IONQ03",
         "IONQ23"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "EDP Services"
     },
     "ISRG": {
       "name": "INTUITIVE SURGICAL INC.",
@@ -572,7 +630,9 @@
       "name": "JOBY AVIATION, INC.",
       "dr": [
         "JOBY03"
-      ]
+      ],
+      "sector": "Industrials",
+      "industry": "Aerospace"
     },
     "JPM": {
       "name": "JP MORGAN CHASE & CO.",
@@ -600,7 +660,9 @@
       "name": "CENTRUS ENERGY CORP",
       "dr": [
         "LEU03"
-      ]
+      ],
+      "sector": "Industrials",
+      "industry": "Mining & Quarrying of Nonmetallic Minerals (No Fuels)"
     },
     "LITE": {
       "name": "LUMENTUM HOLDINGS INC.",
@@ -644,7 +706,9 @@
       "dr": [
         "MELI06",
         "MELI23"
-      ]
+      ],
+      "sector": "Consumer Discretionary",
+      "industry": "Business Services"
     },
     "META": {
       "name": "META PLATFORMS, INC.",
@@ -659,7 +723,9 @@
       "name": "MKS INC.",
       "dr": [
         "MKSI03"
-      ]
+      ],
+      "sector": "Industrials",
+      "industry": "Industrial Machinery/Components"
     },
     "MNST": {
       "name": "MONSTER BEVERAGE CORPORATION",
@@ -672,7 +738,9 @@
       "dr": [
         "MP23",
         "MP80"
-      ]
+      ],
+      "sector": "Materials",
+      "industry": "Metal Mining"
     },
     "MPWR": {
       "name": "MONOLITHIC POWER SYSTEMS, INC",
@@ -684,7 +752,9 @@
       "name": "EVERSPIN TECHNOLOGIES, INC.",
       "dr": [
         "MRAM03"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
     },
     "MRK": {
       "name": "MERCK & CO., INC.",
@@ -723,7 +793,9 @@
       "name": "MATERION CORPORATION",
       "dr": [
         "MTRN03"
-      ]
+      ],
+      "sector": "Industrials",
+      "industry": "Industrial Specialties"
     },
     "MU": {
       "name": "MICRON TECHNOLOGY, INC.",
@@ -742,7 +814,9 @@
         "NBIS03",
         "NBIS23",
         "NBIS80"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Computer Software: Programming Data Processing"
     },
     "NDAQ": {
       "name": "NASDAQ, INC.",
@@ -767,7 +841,9 @@
       "name": "CLOUDFLARE, INC., CLASS A",
       "dr": [
         "NET03"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Computer Software: Prepackaged Software"
     },
     "NFLX": {
       "name": "NETFLIX, INC.",
@@ -806,14 +882,18 @@
       "dr": [
         "NVTS03",
         "NVTS23"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
     },
     "OKLO": {
       "name": "OKLO INC.",
       "dr": [
         "OKLO03",
         "OKLO23"
-      ]
+      ],
+      "sector": "Utilities",
+      "industry": "Electric Utilities: Central"
     },
     "ON": {
       "name": "ON SEMICONDUCTOR CORPORATION",
@@ -825,13 +905,17 @@
       "name": "ONDAS HOLDINGS INC.",
       "dr": [
         "ONDS03"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Radio And Television Broadcasting And Communications Equipment"
     },
     "ONON": {
       "name": "ON HOLDING AG",
       "dr": [
         "ONON03"
-      ]
+      ],
+      "sector": "Consumer Discretionary",
+      "industry": "Shoe Manufacturing"
     },
     "ORCL": {
       "name": "ORACLE CORPORATION",
@@ -847,7 +931,9 @@
       "name": "OUSTER, INC.",
       "dr": [
         "OUST03"
-      ]
+      ],
+      "sector": "Industrials",
+      "industry": "Industrial Machinery/Components"
     },
     "OXY": {
       "name": "OCCIDENTAL PETROLEUM CORPORATION",
@@ -884,7 +970,9 @@
       "name": "PLANET LABS PBC",
       "dr": [
         "PLAB03"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Radio And Television Broadcasting And Communications Equipment"
     },
     "PLTR": {
       "name": "PALANTIR TECHNOLOGIES INC.",
@@ -913,7 +1001,9 @@
       "name": "D-WAVE QUANTUM INC.",
       "dr": [
         "QBTS03"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "EDP Services"
     },
     "QCOM": {
       "name": "QUALCOMM INCORPORATED",
@@ -928,20 +1018,26 @@
       "name": "QUANTINUUM INC.",
       "dr": [
         "QNT03"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "EDP Services"
     },
     "RBLX": {
       "name": "ROBLOX CORPORATION",
       "dr": [
         "RBLX06"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Computer Software: Prepackaged Software"
     },
     "RGTI": {
       "name": "RIGETTI COMPUTING, INC",
       "dr": [
         "RGTI03",
         "RGTI23"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "EDP Services"
     },
     "RKLB": {
       "name": "ROCKET LAB CORPORATION",
@@ -950,7 +1046,9 @@
         "RKLB03",
         "RKLB23",
         "RKLB80"
-      ]
+      ],
+      "sector": "Industrials",
+      "industry": "Military/Government/Technical"
     },
     "SBUX": {
       "name": "STARBUCKS CORPORATION",
@@ -963,7 +1061,9 @@
       "dr": [
         "SHOP03",
         "SHOP06"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Computer Software: Prepackaged Software"
     },
     "SMCI": {
       "name": "SUPER MICRO COMPUTER, INC.",
@@ -976,7 +1076,9 @@
       "dr": [
         "SMR03",
         "SMR23"
-      ]
+      ],
+      "sector": "Industrials",
+      "industry": "Metal Fabrications"
     },
     "SNDK": {
       "name": "SANDISK CORPORATION",
@@ -991,7 +1093,9 @@
       "dr": [
         "SNOW06",
         "SNOW23"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Computer Software: Prepackaged Software"
     },
     "SNPS": {
       "name": "SYNOPSYS, INC.",
@@ -1004,7 +1108,9 @@
       "name": "SOFI TECHNOLOGIES, INC.",
       "dr": [
         "SOFI23"
-      ]
+      ],
+      "sector": "Financials",
+      "industry": "Finance: Consumer Services"
     },
     "SPCX": {
       "name": "SPACE EXPLORATION TECHNOLOGIES CORP.",
@@ -1014,19 +1120,25 @@
         "SPACEX06",
         "SPACEX23",
         "SPACEX80"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Computer Software: Programming Data Processing"
     },
     "SPOT": {
       "name": "SPOTIFY TECHNOLOGY SA.",
       "dr": [
         "SPOT06"
-      ]
+      ],
+      "sector": "Consumer Discretionary",
+      "industry": "Broadcasting"
     },
     "STM": {
       "name": "STMICROELECTRONICS N.V.",
       "dr": [
         "STM03"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
     },
     "STX": {
       "name": "SEAGATE TECHNOLOGY HOLDINGS PLC",
@@ -1040,7 +1152,9 @@
       "dr": [
         "SYM03",
         "SYM23"
-      ]
+      ],
+      "sector": "Industrials",
+      "industry": "Industrial Machinery/Components"
     },
     "TER": {
       "name": "TERADYNE, INC.",
@@ -1062,7 +1176,9 @@
         "TSEMI03",
         "TSEMI23",
         "TSEMI80"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
     },
     "TSLA": {
       "name": "TESLA INC.",
@@ -1077,7 +1193,9 @@
       "name": "TTM TECHNOLOGIES, INC.",
       "dr": [
         "TTMI80"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Electrical Products"
     },
     "TXN": {
       "name": "TEXAS INSTRUMENTS INCORPORATED",
@@ -1101,7 +1219,9 @@
       "name": "USA RARE EARTH LLC",
       "dr": [
         "USAR03"
-      ]
+      ],
+      "sector": "Materials",
+      "industry": "Metal Mining"
     },
     "V": {
       "name": "VISA INC.",
@@ -1114,7 +1234,9 @@
       "name": "VICOR CORPORATION",
       "dr": [
         "VICR80"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Industrial Machinery/Components"
     },
     "VRT": {
       "name": "VERTIV HOLDINGS CO",
@@ -1135,7 +1257,9 @@
       "name": "VISHAY INTERTECHNOLOGY, INC.",
       "dr": [
         "VISHAY03"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "Electrical Products"
     },
     "VST": {
       "name": "VISTRA CORP",
@@ -1160,7 +1284,17 @@
       "name": "ZSCALER, INC.",
       "dr": [
         "ZS03"
-      ]
+      ],
+      "sector": "Information Technology",
+      "industry": "EDP Services"
+    }
+  },
+  "classificationSources": {
+    "nasdaq": "https://www.nasdaq.com/market-activity/stocks/screener",
+    "stockAnalysis": {
+      "AMPX": "https://stockanalysis.com/stocks/ampx/company/",
+      "EOSE": "https://stockanalysis.com/stocks/eose/company/",
+      "ASTS": "https://stockanalysis.com/stocks/asts/company/"
     }
   }
 }
