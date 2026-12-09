@@ -375,6 +375,8 @@ details p{margin:4px 0 6px}
     <p class="small mute" id="fund-period"></p>
     <p id="fund-result"></p>
     <p id="fund-view"></p>
+    <div class="kgrid" id="fund-kv"></div>
+    <p class="small mute" id="fund-asof"></p>
     <a id="fund-source" target="_blank" rel="noopener noreferrer">ดูข้อมูลต้นทาง ↗</a>
     <section id="sec-fund" class="hide" aria-labelledby="sec-fund-title">
      <h4 id="sec-fund-title">งบการเงิน · SEC EDGAR</h4>
@@ -405,7 +407,7 @@ details p{margin:4px 0 6px}
 <script>
 {
 // Standalone build: data comes from data/<market>.json written by scripts/fetch_data.py
-const MARKETS={th:{title:"SET100",file:"data/th.json",charts:"data/charts/th/"},us:{title:"S&P 500",file:"data/us.json",charts:"data/charts/us/"}};
+const MARKETS={th:{title:"SET100",file:"data/th.json",fund:"data/fund_th.json",charts:"data/charts/th/"},us:{title:"S&P 500",file:"data/us.json",fund:"data/fund_us.json",charts:"data/charts/us/"}};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -471,11 +473,23 @@ async function loadData(force){
     meta=d;rows=d.rows||[];idxRows=d.indices||[];
     MK[market]={bench:d.benchmark,cur:d.currency||"",lot:d.lot||1};
     srcInfo={live:true,at:Date.parse(d.updated)};
+    await attachFundamentals(request,force);
+    if(request!==loadId)return;
     render();
     // only report stocks that fell back to the previous day's row
     const miss=rows.filter(r=>r.stale).map(r=>r.n);
     if(miss.length)$("#err").textContent="วันนี้ดึงข้อมูลไม่ได้ ใช้ข้อมูลวันก่อน: "+miss.join(", ");
   }catch(e){if(request===loadId)$("#err").textContent="โหลดข้อมูลไม่สำเร็จ ("+e.message+") ถ้าเปิดไฟล์จากเครื่องโดยตรง ให้รันเว็บเซิร์ฟเวอร์ เช่น python -m http.server";}
+}
+
+// fundamentals live in their own file; a missing file only leaves the section blank
+async function attachFundamentals(request,force){
+  try{
+    const res=await fetch(MARKETS[market].fund+(force?"?t="+Date.now():""),{cache:force?"no-store":"default"});
+    if(!res.ok||request!==loadId)return;
+    const fund=(await res.json()).rows||{};
+    rows.forEach(r=>{if(Object.hasOwn(fund,r.sym))r.fund=fund[r.sym]});
+  }catch(e){/* keep the page usable without fundamentals */}
 }
 
 /* ---------- cards ---------- */
@@ -701,7 +715,7 @@ const fundamentalNotes = {
 function profileFor(row){
   return Object.hasOwn(fundamentalNotes[market],row.sym) ? fundamentalNotes[market][row.sym] : null;
 }
-function companyName(row){return profileFor(row)?.name || row.company || "";}
+function companyName(row){return profileFor(row)?.name || row.company || row.fund?.name || "";}
 const secMetrics={
   revenue:"รายได้",
   netIncome:"กำไรสุทธิ",
@@ -766,9 +780,13 @@ async function renderSecFundamentals(symbol){
 }
 function renderFundamentals(row){
   const profile=profileFor(row), name=companyName(row);
-  $("#fund-name").textContent=[name || "ยังไม่มีชื่อบริษัทในชุดข้อมูลนี้",profile?.business || row.sub].filter(Boolean).join(" · ");
+  const fd=row.fund||{}, big=v=>v==null?"–":v>=1e12?f(v/1e12,2)+" ล้านล้าน":v>=1e9?f(v/1e9,1)+" พันล้าน":f(v/1e6,0)+" ล้าน";
+  $("#fund-name").textContent=[name || "ยังไม่มีชื่อบริษัทในชุดข้อมูลนี้",profile?.business || row.sub || [fd.sector,fd.industry].filter(Boolean).join(" / ")].filter(Boolean).join(" · ");
+  const kv=row.fund?[["P/E",fd.pe==null?"–":f(fd.pe,1)+" เท่า"],["P/BV",fd.pb==null?"–":f(fd.pb,2)+" เท่า"],["ROE",pc(fd.roe)],["อัตรากำไรสุทธิ",pc(fd.margin)],["รายได้โต (TTM เทียบปีก่อน)",pc(fd.revG)],["EPS โต (TTM เทียบปีก่อน)",pc(fd.epsG)],["ปันผลย้อนหลัง",fd.dy==null?"–":f(fd.dy,2)+"%"],["มูลค่าตลาด",fd.mcap==null?"–":big(fd.mcap)+" "+(MK[market]?.cur||"")],["EPS (TTM)",f(fd.eps)],["ประกาศงบครั้งถัดไป",fd.next||"–"]]:[];
+  $("#fund-kv").innerHTML=kv.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
+  $("#fund-asof").textContent=row.fund?"ตัวเลขอัตโนมัติจาก TradingView"+(fd.yahoo?.length?" และ Yahoo Finance":"")+(fd.asof?" · ข้อมูลวันที่ "+fd.asof:"")+(fd.stale?" · ข้อมูลรอบก่อน":"")+" · ใช้ประกอบการตัดสินใจ ควรตรวจกับงบจริง":"";
   $("#fund-period").textContent=profile?.period || "";
-  $("#fund-result").textContent=profile?.result || "ยังไม่มีบทวิเคราะห์เฉพาะบริษัท";
+  $("#fund-result").textContent=profile?.result || (row.fund ? "" : "ยังไม่มีบทวิเคราะห์เฉพาะบริษัท");
   $("#fund-view").textContent=profile ? "มุมมอง · "+profile.view : "";
   $("#fund-source").textContent=profile ? "อ่านประกาศงบ ↗" : "เปิดโปรไฟล์บริษัท ↗";
   $("#fund-source").href=profile?.url || (market==="th"

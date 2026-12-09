@@ -27,11 +27,17 @@ jobs:
       - name: Fetch SET100
         run: python scripts/fetch_data.py th
         continue-on-error: true
+      - name: Fetch SET100 fundamentals
+        run: python scripts/fetch_fundamentals.py th
+        continue-on-error: true
       - name: Refresh S&P 500 members and sectors
         run: python scripts/fetch_sp500_sectors.py
         continue-on-error: true
       - name: Fetch S&P 500
         run: python scripts/fetch_data.py us
+        continue-on-error: true
+      - name: Fetch S&P 500 fundamentals
+        run: python scripts/fetch_fundamentals.py us
         continue-on-error: true
       - name: Refresh SEC fundamentals
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 22 * * 1-5'
