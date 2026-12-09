@@ -117,7 +117,11 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 /* sector rotation */
 .rotation h2{margin:0;font-size:21px}
 .rotation .rotation-summary{margin:6px 0 0}
-.rotation-curve{display:block;width:100%;height:clamp(90px,12vw,135px);margin-top:8px}
+.rotation-curve{display:block;width:100%;height:clamp(116px,15vw,166px);margin-top:8px}
+.rotation-legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 10px}
+.rotation-legend span{display:inline-flex;align-items:center;gap:5px}
+.rotation-legend i{width:16px;border-top:3px solid #bb533c}
+.rotation-legend .rotation-economy{border-top:3px dashed #3785ac}
 .rotation-phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .rotation-phase{padding:9px;border:1px solid var(--line);background:var(--soft);border-radius:10px;min-width:0}
 .rotation-phase[data-active=true]{border-color:var(--ink)}
@@ -129,7 +133,7 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 .rotation-missing{margin:9px 0 0}
 @media(max-width:620px){
  .rotation-phases{grid-template-columns:repeat(2,minmax(0,1fr))}
- .rotation-curve{height:96px}
+ .rotation-curve{height:116px}
 }
 /* market analysis */
 #v-analysis{--analysis-up:var(--s2);--analysis-down:var(--s4)}
@@ -313,10 +317,16 @@ details p{margin:4px 0 6px}
      <div class="secthead"><h2 id="rotation-title">วัฏจักรกลุ่มอุตสาหกรรม</h2><span class="small mute">S&amp;P 500 · ORBIT</span></div>
      <div id="rotation-us" class="hide">
       <p class="small rotation-summary" id="rotation-summary"></p>
-      <canvas class="rotation-curve" width="1200" height="135" id="rotation-curve" aria-hidden="true"></canvas>
+      <canvas class="rotation-curve" width="1200" height="166" id="rotation-curve" role="img"
+       aria-label="ภาพจำลองสองเส้น จุดต่ำสุดและจุดสูงสุดของตลาดหุ้นมาก่อนเศรษฐกิจ ตัวเลข 1 ถึง 4 ตรงกับ Stage ด้านล่าง"></canvas>
+      <div class="rotation-legend small">
+       <span><i aria-hidden="true"></i>ตลาดหุ้น (Market)</span>
+       <span><i class="rotation-economy" aria-hidden="true"></i>เศรษฐกิจ (Economy)</span>
+      </div>
       <div class="rotation-phases" id="rotation-phases"></div>
       <p class="small mute rotation-missing hide" id="rotation-missing"></p>
-      <p class="small mute rotation-summary">เส้นแสดงลำดับ Stage ตามแนวโน้มราคา เป็นภาพจำลองวัฏจักรตลาด</p>
+      <p class="small mute rotation-summary">เส้นทั้งสองเป็นภาพจำลองแนวคิดที่ตลาดหุ้นอาจนำเศรษฐกิจ ตำแหน่ง S&amp;P 500 และรายกลุ่มใช้ ORBIT จากราคาสัปดาห์ที่ปิดแล้ว</p>
+      <p class="small mute rotation-summary"><a href="https://seekingalpha.com/article/306254-market-vs-economic-cycles-and-sector-rotation" target="_blank" rel="noopener noreferrer">อ่านแนวคิดวัฏจักรตลาดและเศรษฐกิจ ↗</a></p>
      </div>
      <div id="rotation-th">
       <button class="link" type="button" data-analysis-sector="">ดูวัฏจักรของ 11 กลุ่มใน S&amp;P 500 ›</button>
@@ -757,37 +767,56 @@ function drawRotationCurve(){
   canvas.width=Math.round(width*scale);
   canvas.height=Math.round(height*scale);
   ctx.setTransform(scale,0,0,scale,0,0);
-  const nodes=[[150,106],[450,70],[750,24],[1050,72]];
-  ctx.save();
-  ctx.scale(width/1200,height/135);
-  ctx.lineWidth=3;
+  const middle=height/2;
+  const stages=[0.125,0.375,0.625,0.875];
+  const marketTrough=stages[0],economyTrough=0.31;
+  const yAt=(phase,trough)=>middle+height*0.31*Math.cos((phase-trough)*Math.PI*2);
+
+  ctx.lineWidth=1;
   ctx.strokeStyle="#8299a4";
-  ctx.setLineDash([6,7]);
-  nodes.forEach(([x,y])=>{
-    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,131);ctx.stroke();
-  });
-  ctx.setLineDash([]);
+  ctx.globalAlpha=0.45;
   ctx.beginPath();
-  ctx.moveTo(18,95);
-  ctx.bezierCurveTo(63,103,100,106,150,106);
-  ctx.bezierCurveTo(280,106,352,91,450,70);
-  ctx.bezierCurveTo(552,46,643,24,750,24);
-  ctx.bezierCurveTo(870,24,953,49,1050,72);
-  ctx.bezierCurveTo(1110,88,1150,97,1182,100);
-  ctx.lineWidth=4;
-  ctx.strokeStyle="#438bad";
+  ctx.moveTo(0,middle);
+  ctx.lineTo(width,middle);
   ctx.stroke();
-  ctx.restore();
+  ctx.globalAlpha=1;
+
+  for(const [trough,color,fill,dash] of [
+    [economyTrough,"#3785ac","rgba(55,133,172,0.16)",[6,4]],
+    [marketTrough,"#bb533c","rgba(187,83,60,0.13)",[]]
+  ]){
+    ctx.beginPath();
+    ctx.moveTo(0,yAt(0,trough));
+    for(let step=1;step<=80;step++){
+      const phase=step/80;
+      ctx.lineTo(phase*width,yAt(phase,trough));
+    }
+    ctx.lineWidth=2.5;
+    ctx.strokeStyle=color;
+    ctx.setLineDash(dash);
+    ctx.stroke();
+    ctx.lineTo(width,middle);
+    ctx.lineTo(0,middle);
+    ctx.closePath();
+    ctx.fillStyle=fill;
+    ctx.fill();
+  }
+  ctx.setLineDash([]);
   ctx.font="bold 13px sans-serif";
   ctx.textAlign="center";
   ctx.textBaseline="middle";
-  nodes.forEach(([px,py],i)=>{
-    const x=px*width/1200,y=py*height/135;
+  stages.forEach((phase,i)=>{
+    const x=phase*width,y=yAt(phase,marketTrough);
     const active=i+1===activeStage;
     ctx.beginPath();
     ctx.arc(x,y,active?13:10,0,Math.PI*2);
-    ctx.fillStyle=active?"#825713":"#24576e";
+    ctx.fillStyle=active?"#74291e":"#a64736";
     ctx.fill();
+    if(active){
+      ctx.lineWidth=2;
+      ctx.strokeStyle="#f2b553";
+      ctx.stroke();
+    }
     ctx.fillStyle="#fff";
     ctx.fillText(String(i+1),x,y+1);
   });
