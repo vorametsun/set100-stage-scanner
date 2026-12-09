@@ -210,6 +210,15 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 .cnt{font-size:13px;color:var(--mute)}
 /* stock cards */
 .list{display:grid;gap:8px}
+.dr-entry{display:grid;align-content:start;gap:5px;min-width:0}
+.dr-entry .stk{box-shadow:none}
+.dr-links{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0;padding:0;list-style:none}
+.dr-links a{display:inline-block;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:13px;font-weight:650}
+.dr-entry .dr-labels{padding:0 5px 8px}
+.dr-company{font-size:13px;overflow-wrap:anywhere}
+.dr-lookup{margin:10px 0}
+.dr-lookup input{width:100%;min-height:42px}
+.dr-note{margin:0 0 8px}
 @media(min-width:900px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .stk{display:grid;grid-template-columns:6px 1fr auto auto;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px 10px 0;cursor:pointer;text-align:left;width:100%;min-height:68px;box-shadow:var(--sh);overflow:hidden}
 .stk:hover{border-color:var(--mute)}
@@ -273,7 +282,7 @@ details p{margin:4px 0 6px}
   <h1 id="title">Stage Scanner</h1>
   <span class="grow"></span>
   <span class="live" title="แหล่งข้อมูล"><span class="dot" id="dot"></span><span class="t" id="src">ข้อมูล</span></span>
-  <select id="mk" aria-label="เลือกตลาด"><option value="th">SET100</option><option value="us">S&amp;P 500</option></select>
+  <select id="mk" aria-label="เลือกตลาด"><option value="th">SET100</option><option value="us">S&amp;P 500</option><option value="dr">DR หุ้นสหรัฐฯ</option></select>
   <button class="ic ghost" id="rf" aria-label="โหลดข้อมูลใหม่" title="โหลดข้อมูลใหม่"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
  </div>
 </header>
@@ -420,6 +429,14 @@ details p{margin:4px 0 6px}
   </div>
  </section>
 
+ <section class="view" id="v-dr" aria-labelledby="dr-title">
+  <div class="secthead"><h2 id="dr-title" style="margin:0">DR หุ้นสหรัฐฯ</h2><span class="small mute" id="dr-count" role="status"></span></div>
+  <p class="small mute dr-note">ค้นหา DR ที่ซื้อขายในไทย ราคาที่แสดงในการ์ดเป็นราคาหุ้นแม่ในสหรัฐฯ (USD) กดการ์ดเพื่อดู ORBIT และพื้นฐานของหุ้นแม่</p>
+  <div class="dr-lookup"><input id="dr-query" type="search" placeholder="ค้นหาหุ้นแม่ ชื่อบริษัท หรือรหัส DR" aria-label="ค้นหาหุ้นแม่ ชื่อบริษัท หรือรหัส DR"></div>
+  <p class="small mute dr-note" id="dr-source"></p>
+  <div class="list" id="dr-list"></div>
+ </section>
+
  <section class="view" id="v-scan">
   <div class="tools">
     <div class="row scan-sort-row">
@@ -498,6 +515,11 @@ details p{margin:4px 0 6px}
  <aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="dn" id="sheet">
   <div class="shd"><h2 id="dn">–</h2><button class="star" id="dstar" aria-label="จับตา">☆</button><button class="ic ghost" id="close" aria-label="ปิด"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sbody">
+   <div class="card hide" id="sheet-dr">
+    <h3>DR ของหุ้นแม่ในไทย</h3>
+    <div id="sheet-dr-links"></div>
+    <p class="small mute dr-note">ราคา กราฟ และพื้นฐานด้านล่างอ้างอิงหุ้นแม่</p>
+   </div>
    <div class="verdict k0" id="verdict"></div>
    <section id="investment-rating" class="card" aria-labelledby="rating-title">
     <h3 id="rating-title">เรตติ้งหุ้นเติบโต</h3>
@@ -549,7 +571,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 const f=(v,d=2)=>v==null||!isFinite(v)?"–":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const pc=(v,d=1)=>v==null||!isFinite(v)?"–":(v>0?"+":"")+f(v,d)+"%";
 const px=v=>v==null||!isFinite(v)?"–":f(v,v>=1000?0:2);
-let market=ls.get("ss_mk","th"); if(!MARKETS[market])market="th";
+let market=location.hash==="#dr"?"us":ls.get("ss_mk","th"); if(!MARKETS[market])market="th";
 let rows=[], idxRows=[], meta={}, srcInfo={live:false,at:null};
 let fSec="all", fSub="all";
 let preset="all", fStage="all", sortK="rs", sortDirection="desc", limit=60, selSym=null, view="market";
@@ -944,6 +966,7 @@ function render(){
   $("#src").textContent=srcInfo.live?"อัปเดต "+new Date(srcInfo.at).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"ยังไม่มีข้อมูล";
   checkAlerts();scan();wl();
   if(view==="analysis") renderMarketBreadth();
+  if(view==="dr")renderUsDr();
   if(selSym){const r=rows.find(x=>x.sym===selSym);if(r)fillSheet(r)}
 }
 function scan(){
@@ -1201,6 +1224,9 @@ function renderFundamentals(row){
     : "https://finance.yahoo.com/quote/"+encodeURIComponent(row.sym.replaceAll(".","-"))+"/profile/");
 }
 function fillSheet(r){
+  const dr=market==="us"?drCatalog?.stocks[drSymbol(r.sym)]:null;
+  $("#sheet-dr").classList.toggle("hide",!dr);
+  $("#sheet-dr-links").innerHTML=dr?drLinks(dr.dr):"";
   const w=watch.has(r.sym);
   renderNexus(r,w);
   renderRating(r);
@@ -1586,17 +1612,70 @@ function exportCalendar(event){
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
+/* ---------- US stocks with Thai DRs ---------- */
+let drCatalog,drRequest;
+const drSymbol=symbol=>symbol.replace(/-/g,".");
+function drLinks(symbols){
+  return '<ul class="dr-links" aria-label="รหัส DR ในตลาดหลักทรัพย์ไทย">'+symbols.map(symbol=>
+    `<li><a href="https://www.set.or.th/th/market/product/dr/quote/${encodeURIComponent(symbol)}/price" target="_blank"
+     rel="noopener noreferrer" aria-label="ดู ${esc(symbol)} บน SET">${esc(symbol)} ↗</a></li>`).join("")+"</ul>";
+}
+function renderUsDr(){
+  if(!drCatalog)return;
+  const query=$("#dr-query").value.trim().toUpperCase();
+  const parents=new Map((meta.market==="us"?rows:[]).map(row=>[drSymbol(row.sym),row]));
+  const matched=Object.entries(drCatalog.stocks).filter(([symbol,entry])=>
+    !query||[symbol,symbol.replaceAll(".","-"),entry.name,...entry.dr].some(value=>value.toUpperCase().includes(query)));
+  $("#dr-count").textContent=matched.length+" หุ้นแม่ · "+matched.reduce((sum,[,entry])=>sum+entry.dr.length,0)+" DR";
+  $("#dr-source").innerHTML="รายชื่อ ณ "+esc(drCatalog.asOf)+
+    ' · <a href="https://www.set.or.th/th/market/product/dr/marketdata" target="_blank" rel="noopener noreferrer">ตรวจสอบรายชื่อและราคา DR กับ SET ↗</a>';
+  $("#dr-list").innerHTML=matched.map(([symbol,entry])=>{
+    const row=parents.get(symbol);
+    const stock=row?card(row,false,sortK==="mcap"):`<article class="card"><b>${esc(symbol)}</b>
+      <p class="small mute dr-note">${meta.market==="us"?"อยู่นอกชุดข้อมูล S&amp;P 500 ของ STAGE":"รอข้อมูลหุ้นแม่"}</p>
+      <a class="small" href="https://finance.yahoo.com/quote/${encodeURIComponent(symbol.replaceAll(".","-"))}/" target="_blank"
+       rel="noopener noreferrer">ดูข้อมูลหุ้นแม่ ↗</a></article>`;
+    return `<div class="dr-entry">${stock}<div class="dr-labels">
+      <div class="mute dr-company">${esc(entry.name)}</div>${drLinks(entry.dr)}</div></div>`;
+  }).join("")||'<p class="empty">ไม่พบหุ้นแม่หรือรหัส DR ที่ตรงกับคำค้น</p>';
+}
+async function openUsDr(force=false){
+  if(drRequest)return;
+  if(!force&&drCatalog){renderUsDr();return}
+  $("#dr-source").textContent="กำลังโหลดรายชื่อ DR";
+  drRequest=(async()=>{
+    try{
+      const response=await fetch("config/us-dr.json",{cache:force?"no-store":"default"});
+      if(!response.ok)throw Error("DR directory unavailable");
+      const data=await response.json();
+      if(!data.stocks||!Object.keys(data.stocks).length)throw Error("DR directory empty");
+      drCatalog=data;
+      if(view==="dr")renderUsDr();
+    }catch{
+      $("#dr-source").textContent="โหลดรายชื่อ DR ไม่สำเร็จ ลองกดโหลดข้อมูลใหม่";
+    }
+  })();
+  await drRequest;
+  drRequest=null;
+}
 function loadMarket(){
   watch=new Set(ls.get("ss_watch_"+market,[]));
-  $("#mk").value=market;
+  $("#mk").value=view==="dr"?"dr":market;
   loadData(false);
 }
 /* ---------- routing ---------- */
-const VIEWS=["market","analysis","calendar","scan","watchlist","sizing","learn"];
+const VIEWS=["market","analysis","calendar","scan","dr","watchlist","sizing","learn"];
 function route(){
   const h=location.hash.slice(1);view=VIEWS.includes(h)?h:"market";
   VIEWS.forEach(v=>$("#v-"+v).classList.toggle("on",v===view));
-  $$("nav a").forEach(a=>{if(a.dataset.v===view)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  $$("nav a").forEach(a=>{
+    const routeView=view==="dr"?"scan":view;
+    if(a.dataset.v==="scan")a.href=view==="dr"?"#dr":"#scan";
+    if(a.dataset.v===routeView)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+  });
+  if(view==="dr"&&market!=="us"){selectMarket("us");render()}
+  $("#mk").value=view==="dr"?"dr":market;
+  if(view==="dr")openUsDr();
   if(view==="analysis"){renderAnalysis();renderMarketBreadth()}
   if(view==="calendar")openCalendar();
   scrollTo(0,0);
@@ -1606,7 +1685,10 @@ addEventListener("hashchange",route);
 /* ---------- events ---------- */
 if(ls.get("ss_ok",false))$("#gate").classList.add("hide");
 $("#gok").onclick=()=>{ls.set("ss_ok",true);$("#gate").classList.add("hide")};
-$("#rf").onclick=()=>loadData(true);
+$("#rf").onclick=()=>{
+  if(view==="dr")openUsDr(true);
+  loadData(true);
+};
 function selectMarket(value){
   market=value;
   ls.set("ss_mk",market);
@@ -1621,7 +1703,15 @@ function openAnalysisSector(gics){
   else if(gics)scan();
   if(gics)go("scan");
 }
-$("#mk").onchange=e=>{fSec="all";fSub="all";selectMarket(e.target.value);render()};
+$("#mk").onchange=e=>{
+  const selected=e.target.value;
+  if(selected==="dr"){go("dr");return}
+  fSec="all";fSub="all";
+  if(view==="dr")go("market");
+  selectMarket(selected);
+  render();
+};
+$("#dr-query").oninput=renderUsDr;
 $("#q").oninput=()=>{limit=60;scan()};
 $("#sec").onchange=e=>{fSec=e.target.value;fSub="all";limit=60;scan()};
 function applySort(){
