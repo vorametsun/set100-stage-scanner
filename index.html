@@ -434,7 +434,7 @@ details p{margin:4px 0 6px}
 
  <section class="view" id="v-dr" aria-labelledby="dr-title">
   <div class="secthead"><h2 id="dr-title" style="margin:0">DR หุ้นสหรัฐฯ</h2><span class="small mute" id="dr-count" role="status"></span></div>
-  <p class="small mute dr-note">ค้นหา DR ที่ซื้อขายในไทย ราคาที่แสดงในการ์ดเป็นราคาหุ้นแม่ในสหรัฐฯ (USD) กดการ์ดเพื่อดู ORBIT และพื้นฐานของหุ้นแม่</p>
+  <p class="small mute dr-note">ค้นหา DR ที่ซื้อขายในไทย ราคาที่แสดงในการ์ดเป็นราคาหุ้นแม่ในสหรัฐฯ (USD) กดการ์ดเพื่อดู ORBIT และพื้นฐานของหุ้นแม่ · RS ของหุ้นนอกดัชนีเทียบกับหุ้น S&amp;P 500 ที่มีข้อมูลครบในวันเดียวกัน</p>
   <div class="dr-lookup"><input id="dr-query" type="search" placeholder="ค้นหาหุ้นแม่ ชื่อบริษัท หรือรหัส DR" aria-label="ค้นหาหุ้นแม่ ชื่อบริษัท หรือรหัส DR"></div>
   <div class="dr-filters hide" id="dr-filters">
    <select id="dr-sector" aria-label="กลุ่มอุตสาหกรรมของหุ้นแม่"></select>
@@ -581,6 +581,9 @@ const pc=(v,d=1)=>v==null||!isFinite(v)?"–":(v>0?"+":"")+f(v,d)+"%";
 const px=v=>v==null||!isFinite(v)?"–":f(v,v>=1000?0:2);
 let market=location.hash==="#dr"?"us":ls.get("ss_mk","th"); if(!MARKETS[market])market="th";
 let rows=[], idxRows=[], meta={}, srcInfo={live:false,at:null};
+const drPriceRows=()=>market==="us"&&meta.market==="us"?meta.drRows||[]:[];
+const stockRows=()=>[...rows,...drPriceRows()];
+const stockRow=symbol=>rows.find(row=>row.sym===symbol)||drPriceRows().find(row=>row.sym===symbol);
 let fSec="all", fSub="all";
 let preset="all", fStage="all", sortK="rs", sortDirection="desc", limit=60, selSym=null, view="market";
 let watch=new Set();
@@ -646,7 +649,7 @@ function renderRating(row){
     </details>
     <p class="small mute">คะแนนคัดกรองหุ้นเติบโต · ดู P/E และงบเพื่อประเมินมูลค่าเพิ่มเติม</p>`;
 }
-function enrich(list,bench){
+function enrich(list,bench,reference=null){
   list.forEach(r=>{
     Object.assign(r,classify(r));
     const ma=latestOrbitWeek(r)?.s30;
@@ -656,7 +659,18 @@ function enrich(list,bench){
     r.raw=0.4*(r.p3??0)+0.3*(r.p6??0)+0.3*(r.pY??0);
     r.vsB=bench&&r.p6!=null?r.p6-(bench.p6??0):null;
   });
-  [...list].sort((a,b)=>a.raw-b.raw).forEach((r,i,s)=>r.rs=Math.max(1,Math.round(99*(i+1)/s.length)));
+  if(reference){
+    const hasReturns=r=>!r.stale&&[r.p3,r.p6,r.pY].every(Number.isFinite);
+    const peers=reference.filter(hasReturns);
+    for(const r of list){
+      const comparable=peers.filter(peer=>peer.date===r.date);
+      r.rs=hasReturns(r)&&comparable.length
+        ? Math.max(1,Math.round(99*comparable.filter(peer=>peer.raw<=r.raw).length/comparable.length))
+        : null;
+    }
+  }else{
+    [...list].sort((a,b)=>a.raw-b.raw).forEach((r,i,s)=>r.rs=Math.max(1,Math.round(99*(i+1)/s.length)));
+  }
   list.forEach(r=>{
     r.bo=!r.stale&&Boolean(latestOrbitWeek(r)?.breakout);
     r.nh=r.dh!=null&&r.dh>=-5;
@@ -708,7 +722,7 @@ async function attachFundamentals(request,force){
     if(!res.ok||request!==loadId)return;
     const fund=(await res.json()).rows||{};
     if(request!==loadId)return;
-    rows.forEach(r=>{if(Object.hasOwn(fund,r.sym))r.fund=fund[r.sym]});
+    stockRows().forEach(r=>{if(Object.hasOwn(fund,r.sym))r.fund=fund[r.sym]});
   }catch(e){/* keep the page usable without fundamentals */}
 }
 
@@ -951,6 +965,7 @@ function render(){
   idxRows.forEach(r=>Object.assign(r,classify(r)));
   const bench=idxRows.find(r=>r.sym===M.bench);
   enrich(rows,bench);
+  enrich(drPriceRows(),bench,rows);
   // hero
   if(bench){
     $("#mname").textContent="สภาพตลาด · วัดจาก "+bench.n;
@@ -975,7 +990,7 @@ function render(){
   checkAlerts();scan();wl();
   if(view==="analysis") renderMarketBreadth();
   if(view==="dr")renderUsDr();
-  if(selSym){const r=rows.find(x=>x.sym===selSym);if(r)fillSheet(r)}
+  if(selSym){const r=stockRow(selSym);if(r)fillSheet(r)}
 }
 function scan(){
   const q=$("#q").value.trim().toUpperCase();
@@ -1026,7 +1041,7 @@ function renderWatchDelta(list){
     </article>`).join("")||`<p class="small mute">${emptyText}</p>`;
 }
 function wl(){
-  const L=rows.filter(r=>watch.has(r.sym)).sort(sorter);
+  const L=stockRows().filter(r=>watch.has(r.sym)).sort(sorter);
   renderWatchDelta(L);
   $("#wcnt").textContent=L.length?L.length+" ตัว":"";
   $("#wlist").innerHTML=L.map(r=>card(r,true,sortK==="mcap")).join("")||'<div class="empty card">ยังไม่มีหุ้นในรายการจับตา<br>ไปที่ “สแกนหุ้น” แล้วกด ☆ ที่หุ้นที่สนใจ</div>';
@@ -1034,7 +1049,7 @@ function wl(){
 /* ---------- alerts ---------- */
 function checkAlerts(){
   const key="ss_seen_"+market, seen=ls.get(key,{}), out=[];
-  rows.forEach(r=>{if(!watch.has(r.sym))return;const o=seen[r.sym];
+  stockRows().forEach(r=>{if(!watch.has(r.sym))return;const o=seen[r.sym];
     const week=latestOrbitWeek(r);
     if(r.stale||!week)return;
     if(o?.orbitWeek && o.orbitWeek < week.week){
@@ -1250,7 +1265,7 @@ function fillSheet(r){
   $("#dkv").innerHTML=[["ราคา",px(r.c)],["SMA30W สัปดาห์ปิด",px(week?.s30)],["ห่างเส้น",pc(r.d30)],["RS อันดับ",r.rs],["เทียบดัชนี 6 เดือน",pc(r.vsB)],["วอลุ่ม/เฉลี่ย 10 วัน",r.vr==null?"–":f(r.vr,1)+" เท่า"],["52W High / Low",px(r.h52)+" / "+px(r.l52)],["ผลตอบแทน 3/6/12 ด.",pc(r.p3,0)+" "+pc(r.p6,0)+" "+pc(r.pY,0)],["จุดตัดขาดทุนตั้งต้น",px(stop)],["ความชัน SMA30W ย้อน 4 สัปดาห์",pc(r.sl,2)]].map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join("");
 }
 function openSheet(sym){
-  const r=rows.find(x=>x.sym===sym);if(!r)return;
+  const r=stockRow(sym);if(!r)return;
   selSym=sym;lastFocus=document.activeElement;fillSheet(r);
   $("#sh").classList.add("open");$("#sheet").scrollTop=0;
   setTimeout(()=>$("#close").focus(),50);loadChart(r);
@@ -1303,7 +1318,7 @@ async function loadChart(r){
     if(selSym!==r.sym)return;
     if(!b||b.length<35){m.textContent="ข้อมูลรายสัปดาห์ไม่พอสำหรับเส้น 30 สัปดาห์";return}
     bars=b.filter(x=>x.c!=null);m.classList.add("hide");draw();
-  }catch(e){m.textContent="โหลดกราฟไม่สำเร็จ ("+e.message+")"}
+  }catch(e){if(selSym===r.sym)m.textContent="โหลดกราฟไม่สำเร็จ ("+e.message+")"}
 }
 // Public excerpt from the reviewed NEXUS report. Bump the report and snapshot
 // IDs together when curating the next release. No workspace links or tokens.
@@ -1636,7 +1651,7 @@ function drFilterChips(kind,allLabel,selected,groups){
 function renderUsDr(){
   if(!drCatalog)return;
   const query=$("#dr-query").value.trim().toUpperCase();
-  const parents=new Map((meta.market==="us"?rows:[]).map(row=>[drSymbol(row.sym),row]));
+  const parents=new Map((meta.market==="us"?stockRows():[]).map(row=>[drSymbol(row.sym),row]));
   const themes=meta.market==="us"?meta.themes||{}:{};
   const entries=Object.entries(drCatalog.stocks).map(([symbol,entry])=>{
     const row=parents.get(symbol);
@@ -1677,7 +1692,7 @@ function renderUsDr(){
     ' · <a href="https://www.set.or.th/th/market/product/dr/marketdata" target="_blank" rel="noopener noreferrer">ตรวจสอบรายชื่อและราคา DR กับ SET ↗</a> · <a href="https://www.nasdaq.com/market-activity/stocks/screener" target="_blank" rel="noopener noreferrer">แหล่งข้อมูลกลุ่มหุ้นนอก S&amp;P 500 ↗</a>';
   $("#dr-list").innerHTML=matched.map(({symbol,entry,row,sector})=>{
     const stock=row?card(row,false,sortK==="mcap"):`<article class="card"><b>${esc(symbol)}</b>
-      <p class="small mute dr-note">${meta.market==="us"?"อยู่นอกชุดข้อมูล S&amp;P 500 ของ STAGE":"รอข้อมูลหุ้นแม่"}</p>
+      <p class="small mute dr-note">${meta.drMissing?.includes(symbol)?"ข้อมูลราคาหุ้นแม่รอบนี้ไม่เพียงพอ":"รอข้อมูลหุ้นแม่"}</p>
       <a class="small" href="https://finance.yahoo.com/quote/${encodeURIComponent(symbol.replaceAll(".","-"))}/" target="_blank"
        rel="noopener noreferrer">ดูข้อมูลหุ้นแม่ ↗</a></article>`;
     return `<div class="dr-entry">${stock}<div class="dr-labels">
@@ -1794,7 +1809,7 @@ $("#sort-direction").onclick=()=>{
 updateSortDirection();
 $("#more").onclick=()=>{limit+=60;scan()};
 const toggleWatch=s=>{watch.has(s)?watch.delete(s):watch.add(s);ls.set("ss_watch_"+market,[...watch]);
-  const seen=ls.get("ss_seen_"+market,{}),r=rows.find(x=>x.sym===s);const week=r&&!r.stale&&latestOrbitWeek(r);if(week){seen[s]={st:r.st,orbitWeek:week.week};ls.set("ss_seen_"+market,seen)}
+  const seen=ls.get("ss_seen_"+market,{}),r=stockRow(s);const week=r&&!r.stale&&latestOrbitWeek(r);if(week){seen[s]={st:r.st,orbitWeek:week.week};ls.set("ss_seen_"+market,seen)}
   render()};
 $("#cal-prev").onclick=()=>moveCalendarMonth(-1);
 $("#cal-next").onclick=()=>moveCalendarMonth(1);
@@ -1834,7 +1849,7 @@ document.addEventListener("keydown",e=>{
 });
 $("#scrim").onclick=closeSheet;$("#close").onclick=closeSheet;
 $("#dstar").onclick=()=>{if(selSym)toggleWatch(selSym)};
-$("#tosize").onclick=()=>{const r=rows.find(x=>x.sym===selSym);if(!r)return;$("#pe").value=r.c??"";const ma=latestOrbitWeek(r)?.s30;$("#ps").value=ma?+(ma*0.97).toFixed(2):"";$("#pfor").textContent="กำลังคำนวณให้ "+r.n+" · จุดตัดขาดทุนตั้งไว้ใต้เส้น 30 สัปดาห์ 3% แก้ได้";calc();closeSheet();go("sizing")};
+$("#tosize").onclick=()=>{const r=stockRow(selSym);if(!r)return;$("#pe").value=r.c??"";const ma=latestOrbitWeek(r)?.s30;$("#ps").value=ma?+(ma*0.97).toFixed(2):"";$("#pfor").textContent="กำลังคำนวณให้ "+r.n+" · จุดตัดขาดทุนตั้งไว้ใต้เส้น 30 สัปดาห์ 3% แก้ได้";calc();closeSheet();go("sizing")};
 ["#pc","#pr","#pe","#ps","#pm","#pl"].forEach(id=>$(id).addEventListener("input",()=>{if(id==="#pl")$("#pl").dataset.touched=1;calc()}));
 if(Object.keys(MARKETS).length<2)$("#mk").classList.add("hide");
 $("#rotation-csv").onchange=e=>openEconomyCsv(e.target);

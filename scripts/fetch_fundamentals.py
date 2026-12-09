@@ -19,6 +19,7 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fetch_data import ROOT, load_universe, r  # noqa: E402
+from us_dr import additional_dr_stocks  # noqa: E402
 
 TV_URL = "https://scanner.tradingview.com/{market}/scan"
 TV = {
@@ -94,16 +95,16 @@ def parse_tv(rows, cols, names, out):
             out[sym] = item
 
 
-def from_tradingview(market, names):
+def from_tradingview(market, names, include_index=True):
     cfg = TV[market]
     cols = dict(TV_COLS)
     want = set(names)
     out = {}
     tickers = [f"{ex}:{n}" for n in names for ex in cfg["exchanges"]]
-    payloads = [
-        {"symbols": {"symbolset": [cfg["symbolset"]]}, "range": [0, 1000]},
-        {"symbols": {"tickers": tickers}},
-    ]
+    payloads = []
+    if include_index:
+        payloads.append({"symbols": {"symbolset": [cfg["symbolset"]]}, "range": [0, 1000]})
+    payloads.append({"symbols": {"tickers": tickers}})
     for base in payloads:
         if want <= set(out):
             break
@@ -159,6 +160,7 @@ def main():
     market = sys.argv[1] if len(sys.argv) > 1 else "th"
     cfg = json.loads((ROOT / "config/markets.json").read_text(encoding="utf-8"))[market]
     names = load_universe(cfg["universe_file"])
+    dr_symbols = list(additional_dr_stocks(names)) if market == "us" else []
     path = ROOT / "data" / f"fund_{market}.json"
     prev = {}
     if path.exists():
@@ -169,17 +171,20 @@ def main():
 
     out = from_tradingview(market, names)
     print(f"{market}: TradingView returned {len(out)}/{len(names)}")
+    if dr_symbols:
+        out.update(from_tradingview(market, dr_symbols, include_index=False))
+    symbols = [*names, *dr_symbols]
     src = {}
-    fill_from_yahoo(market, names, out, src)
+    fill_from_yahoo(market, symbols, out, src)
     for n, fields in src.items():
         out[n]["yahoo"] = fields  # which fields came from Yahoo
 
     fresh = sum(1 for n in names if n in out)
-    if fresh < max(len(prev), len(names)) * 0.5:
+    if fresh < len(names) * 0.5:
         sys.exit(f"Only {fresh}/{len(names)} stocks have fundamentals; keeping the previous file.")
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     rows = {}
-    for n in names:
+    for n in symbols:
         if n in out:
             rows[n] = {**out[n], "asof": today}
         elif n in prev:
@@ -193,9 +198,9 @@ def main():
         "rows": rows,
     }
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"{market}: fundamentals for {len(rows)}/{len(names)} ({len(src)} helped by Yahoo)")
+    print(f"{market}: fundamentals for {len(rows)}/{len(symbols)} ({len(src)} helped by Yahoo)")
     print("coverage per field:", json.dumps(cover))
-    print("no data:", [n for n in names if n not in rows])
+    print("no data:", [n for n in symbols if n not in rows])
 
 
 if __name__ == "__main__":

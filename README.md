@@ -23,7 +23,7 @@ A static Stage Analysis scanner for Thai SET100 stocks. Plain HTML/JS, no build 
 - **เปลี่ยนกฎการจัด Stage:** แก้ `orbit_weeks()` ใน `scripts/fetch_data.py` แล้วรอรอบสร้างข้อมูลใหม่
 - **รันในเครื่อง:** `pip install -r requirements.txt && python scripts/fetch_data.py th && python -m http.server` แล้วเปิด http://localhost:8000
 - **ดูหุ้นตามกลุ่ม (หุ้น US):** กดกลุ่มในหน้าภาพรวม หรือเลือกกลุ่มในหน้าสแกน กลุ่มเทคโนโลยีจะแยกกลุ่มย่อย (ชิป, ซอฟต์แวร์ ฯลฯ) และธีมที่จัดเองใน `config/themes.json`
-- **DR หุ้นสหรัฐฯ:** เลือกในเมนูตลาดหรือเปิด `#dr` ค้นจากชื่อหุ้นแม่ ชื่อบริษัท หรือรหัส DR กดการ์ดเพื่อเปิดข้อมูลหุ้นแม่ที่มีในชุด S&P 500 เดิม รายชื่อใน `config/us-dr.json` คัดจากรายการ DR โดยใช้ตลาดและรหัสหลักทรัพย์อ้างอิง ตัวกรองใช้ Sector และกลุ่มย่อยจากชุดข้อมูล S&P 500 เมื่อมีข้อมูล ส่วนหุ้นนอกชุดใช้ข้อมูลกลุ่มจาก Nasdaq Stock Screener และโปรไฟล์ที่ระบุใน `classificationSources` ของไฟล์เดียวกัน รายชื่อ Theme ใช้ชุดเดียวกับ S&P 500 ตรวจสอบสถานะและราคา DR ผ่านลิงก์ SET และอัปเดตรายการผ่าน Pull Request
+- **DR หุ้นสหรัฐฯ:** เลือกในเมนูตลาดหรือเปิด `#dr` ค้นจากชื่อหุ้นแม่ ชื่อบริษัท หรือรหัส DR กดการ์ดเพื่อเปิดข้อมูลหุ้นแม่ที่มีราคาและกราฟจากแหล่งข้อมูลเดิม หุ้นแม่นอก S&P 500 ได้ใช้เกณฑ์ ORBIT, Minervini และเรตติ้งเดียวกัน ค่า RS เทียบหุ้นใน S&P 500 ที่มีผลตอบแทนครบและมีวันที่ราคาเดียวกัน รายชื่อใน `config/us-dr.json` คัดจากรายการ DR โดยใช้ตลาดและรหัสหลักทรัพย์อ้างอิง ตัวกรองใช้ Sector และกลุ่มย่อยจากชุดข้อมูล S&P 500 เมื่อมีข้อมูล ส่วนหุ้นนอกชุดใช้ข้อมูลกลุ่มจาก Nasdaq Stock Screener และโปรไฟล์ที่ระบุใน `classificationSources` ของไฟล์เดียวกัน รายชื่อ Theme ใช้ชุดเดียวกับ S&P 500 ตรวจสอบสถานะและราคา DR ผ่านลิงก์ SET และอัปเดตรายการผ่าน Pull Request
 - **หุ้น US (S&P 500):** มีแล้ว เลือกที่มุมขวาบน ข้อมูลอัปเดต 05:30 น. เวลาไทยหลังตลาด US ปิด รายชื่ออยู่ใน `config/sp500.txt`
 - **สิ่งที่เปลี่ยน:** หน้า Watchlist แสดงหุ้นที่เข้าหรือออก Stage 2 ระหว่างสองสัปดาห์ที่ปิดแล้ว หรือมีข่าว FACT รายบริษัทที่มีต้นทางและวันที่ในช่วง 7 วันปฏิทิน (ICT) หุ้นหนึ่งตัวแสดงเพียงครั้งเดียว
 - **บริษัทและพื้นฐาน:** เปิดรายละเอียดหุ้นเพื่อดูชื่อและประเภทธุรกิจ ทุกหุ้นแสดงตัวเลขพื้นฐานอัตโนมัติ (P/E, P/BV, ROE, อัตรากำไร, การเติบโต, ปันผล, มูลค่าตลาด, วันประกาศงบ) จาก TradingView สำรองด้วย Yahoo และหุ้นที่มีบันทึกคัดเองใน `fundamentalNotes` จะแสดงงวด ผลประกอบการ ประเด็นติดตาม และลิงก์ประกาศงบ หุ้นอื่นมีลิงก์โปรไฟล์เพื่อไปอ่านต้นทาง
@@ -64,6 +64,8 @@ GitHub Pages serves index.html → fetch("data/th.json") → display generated S
 | `AGENTS.md` | Short brief for AI coding assistants. |
 
 ### Data format
+
+- `data/us.json` keeps index constituents in `rows`. `drRows` contains additional US-listed underlyings from `config/us-dr.json` using the same row format, and `drMissing` lists additional tickers without fresh price history. Their charts and fundamentals use the existing US files. The price, TradingView/Yahoo and SEC jobs automatically pick up changes in DR coverage. Standard Scanner results and market breadth use `rows` only.
 
 - `data/us.json` includes `sp500Monthly`, up to 24 pairs of `[YYYY-MM, closing price]` for completed months, using the last available S&P 500 close in each month. The overview can align a locally opened FRED `CFNAIMA3` CSV to these observation months. The CSV stays in the browser and is cleared on reload. FRED release dates are linked separately.
 
