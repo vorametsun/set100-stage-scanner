@@ -25,7 +25,7 @@ A static Stage Analysis scanner for Thai SET100 stocks. Plain HTML/JS, no build 
 - **ดูหุ้นตามกลุ่ม (หุ้น US):** กดกลุ่มในหน้าภาพรวม หรือเลือกกลุ่มในหน้าสแกน กลุ่มเทคโนโลยีจะแยกกลุ่มย่อย (ชิป, ซอฟต์แวร์ ฯลฯ) และธีมที่จัดเองใน `config/themes.json`
 - **หุ้น US (S&P 500):** มีแล้ว เลือกที่มุมขวาบน ข้อมูลอัปเดต 05:30 น. เวลาไทยหลังตลาด US ปิด รายชื่ออยู่ใน `config/sp500.txt`
 - **สิ่งที่เปลี่ยน:** หน้า Watchlist แสดงหุ้นที่เข้าหรือออก Stage 2 ระหว่างสองสัปดาห์ที่ปิดแล้ว หรือมีข่าว FACT รายบริษัทที่มีต้นทางและวันที่ในช่วง 7 วันปฏิทิน (ICT) หุ้นหนึ่งตัวแสดงเพียงครั้งเดียว
-- **บริษัทและพื้นฐาน:** เปิดรายละเอียดหุ้นเพื่อดูชื่อและประเภทธุรกิจ สำหรับหุ้นที่มีบันทึกคัดเองใน `fundamentalNotes` จะแสดงงวด ผลประกอบการ ประเด็นติดตาม และลิงก์ประกาศงบ หุ้นอื่นมีลิงก์โปรไฟล์เพื่อไปอ่านต้นทาง
+- **บริษัทและพื้นฐาน:** เปิดรายละเอียดหุ้นเพื่อดูชื่อและประเภทธุรกิจ ทุกหุ้นแสดงตัวเลขพื้นฐานอัตโนมัติ (P/E, P/BV, ROE, อัตรากำไร, การเติบโต, ปันผล, มูลค่าตลาด, วันประกาศงบ) จาก TradingView สำรองด้วย Yahoo และหุ้นที่มีบันทึกคัดเองใน `fundamentalNotes` จะแสดงงวด ผลประกอบการ ประเด็นติดตาม และลิงก์ประกาศงบ หุ้นอื่นมีลิงก์โปรไฟล์เพื่อไปอ่านต้นทาง
 - **บริบทจาก NEXUS:** กดดาวหุ้น แล้วเปิดรายละเอียดเพื่อดูข่าวรายบริษัท บริบทกลุ่ม หรือปฏิทินตลาดที่ตรงกับหุ้น พร้อมวันที่และต้นทาง รายการรุ่นแรกคัดจากรายงานวันที่ 8 ธ.ค. 2569 และอัปเดตผ่าน Pull Request ลิงก์บทวิเคราะห์เปิดใน Notion ตามสิทธิ์ของผู้ใช้
 - **วิเคราะห์ตลาด:** `#analysis` แสดงฉบับคัดเผยแพร่จาก NEXUS สำหรับสหรัฐฯ พร้อม Snapshot ID วันตัดข้อมูล และลิงก์ต้นทางสาธารณะ อ่านแยกจากความกว้างตลาด ORBIT ที่ใช้ข้อมูล STAGE ของ S&P 500 ตามรอบปกติ กดชื่อกลุ่มเพื่อเปิดเครื่องสแกนกลุ่มนั้น
 - **เพิ่มตลาดอื่น:** ดูหัวข้อ "Adding a market" ด้านล่าง
@@ -78,6 +78,14 @@ Fields: `c` last close · `s10/s30/s40` simple moving averages of weekly closes 
 
 US rows may carry `company` (the Security column in the constituent list, populated on the next successful refresh) and carry `sec` (GICS sector) and `sub` (GICS sub-industry) from `config/sp500_sectors.csv`; index rows may carry `gics` (the sector an ETF stands for, which makes its tile clickable); the file also has `themes` copied from `config/themes.json`.
 
+`data/fund_<market>.json` is written by `scripts/fetch_fundamentals.py` (see "Fundamentals"):
+```json
+{"market": "th", "updated": "...", "source": "...",
+ "rows": {"PTT": {"name": "PTT PCL", "sector": "...", "industry": "...", "mcap": 0, "pe": 0, "pb": 0, "eps": 0,
+                  "epsG": 0, "revG": 0, "roe": 0, "margin": 0, "dy": 0, "next": "2027-02-18", "asof": "2026-12-09"}}}
+```
+`mcap` market cap in the market's currency · `pe` P/E TTM · `pb` P/BV · `eps` diluted EPS TTM · `epsG`/`revG` % growth of TTM EPS/revenue versus a year earlier · `roe`, `margin` (net margin), `dy` (trailing dividend yield) in % · `next` next earnings date. Any field can be absent. `yahoo` lists fields filled from Yahoo; `stale: true` marks a stock kept from an earlier run.
+
 `data/charts/<market>/<NAME>.json` → `{"t":[unix seconds], "c":[weekly close], "v":[weekly volume]}`, last 170 weeks.
 
 ### Stage rules
@@ -89,6 +97,11 @@ US rows may carry `company` (the Security column in the constituent list, popula
 - Weekly Breakout requires an upside crossing and at least 1.5× the previous 10 weeks' average volume. Daily volume sorting and the scanner's within-market RS percentile (weighted 3/6/12-month returns) are separate metrics. ORBIT's TradingView Long Signal and Mansfield RS are outside this Stage port.
 - The NEXUS assessment can be attached to a company-specific source item with a matching `stageWeek` and `stageReview` of `candidate` or `confirmed`. Sector reports and market events do not establish a stock's assessment.
 - Stage can differ from TradingView when the weekly OHLCV, history start or indicator settings differ.
+
+### Fundamentals
+- `scripts/fetch_fundamentals.py <market>` runs daily after the price job. It asks TradingView's public screener endpoint (`scanner.tradingview.com`) for the whole universe in one request, then calls Yahoo `.info` only for stocks still missing a name, P/E, ROE or revenue growth (at most 200 calls). Yahoo's growth figures are quarterly year-over-year, so they can differ from TradingView's TTM values.
+- Neither endpoint is official. If TradingView rejects a column, the script drops that column and retries. If fewer than half the stocks get data, the previous file is kept. The page loads this file separately, so a failure never affects prices or Stage.
+- Hand-written summaries in `fundamentalNotes` in `index.html` still show above the automatic figures.
 
 ### Adding a market
 1. Add an entry to `config/markets.json` (e.g. `"us"` with `"yahoo_suffix": ""`, `"benchmark": "^GSPC"`, a universe file).
