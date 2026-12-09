@@ -81,6 +81,14 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 #investment-rating p,#sec-earnings-history p{margin:6px 0}
 #investment-rating summary{cursor:pointer}
 .rating-breakdown{margin:5px 0 10px;padding-left:20px;font-size:13px}
+.learn-score-summary{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 14px}
+.learn-score-summary p{margin:4px 0 0}
+.learn-scores{width:100%;border-collapse:collapse;text-align:left;margin:8px 0}
+.learn-scores th,.learn-scores td{padding:7px 8px;vertical-align:top;border-bottom:1px solid var(--line)}
+.learn-scores th:first-child{width:30%}
+.learn-scores thead th{background:var(--soft)}
+#v-learn #learn-minervini{padding-inline-start:24px}
+#v-learn #learn-minervini li{margin-block:3px}
 .rating-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
 .cal-nav-icon{font-size:22px;line-height:1}
 .cal-heading,.cal-toolbar,.cal-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
@@ -506,9 +514,45 @@ details p{margin:4px 0 6px}
  <section class="view" id="v-learn">
   <div class="card">
    <h2>วิธีอ่าน</h2>
+   <div class="learn-score-summary">
+    <b>คะแนนเท่าไหร่ถึงน่าสนใจ</b>
+    <p id="learn-watch-threshold"></p>
+    <p class="small mute" id="learn-pick-rule"></p>
+   </div>
+   <details open>
+    <summary>เรตติ้ง A–D และคะแนนเต็ม 100</summary>
+    <p>คะแนนรวม = Technical (50 คะแนน) + Fundamental (50 คะแนน) เมื่อข้อมูลส่วนใดไม่ครบ แอปจะแสดง “ข้อมูลไม่พอ” สำหรับเรตติ้งรวม</p>
+    <table class="learn-scores" aria-label="ช่วงคะแนนและเกรด">
+     <thead><tr><th scope="col">เกรดและคะแนน</th><th scope="col">ใช้คัดหุ้นอย่างไร</th></tr></thead>
+     <tbody id="learn-grade-bands"></tbody>
+    </table>
+    <p><b>Technical 50 คะแนน</b></p>
+    <p id="learn-stage-points"></p>
+    <p>Minervini ให้ได้สูงสุด 25 คะแนน คำนวณจาก 25 × จำนวนข้อที่ผ่าน ÷ 7 แล้วปัดเป็นจำนวนเต็ม เช่น ผ่าน 5/7 ได้ 18 คะแนน ผ่าน 7/7 ได้ 25 คะแนน</p>
+    <p><b>Fundamental 50 คะแนน</b></p>
+    <table class="learn-scores" aria-label="เกณฑ์ให้คะแนนพื้นฐาน">
+     <thead><tr><th scope="col">ตัวชี้วัด</th><th scope="col">เกณฑ์ให้คะแนน</th></tr></thead>
+     <tbody>
+      <tr><th scope="row">EPS และการเติบโต · 20</th><td>เมื่อ EPS เป็นบวก เติบโต ≥25% ได้ 20 คะแนน, มากกว่า 0% แต่ต่ำกว่า 25% ได้ 14, เท่ากับ 0% ได้ 8, ติดลบได้ 4 ส่วน EPS ≤0 ได้ 0</td></tr>
+      <tr><th scope="row">รายได้เติบโต · 15</th><td>เติบโต ≥15% ได้ 15 คะแนน, มากกว่า 0% แต่ต่ำกว่า 15% ได้ 10, เท่ากับ 0% ได้ 5, ติดลบได้ 0</td></tr>
+      <tr><th scope="row">ROE · 10</th><td>เมื่อ EPS เป็นบวก ROE ≥15% ได้ 10 คะแนน, มากกว่า 0% แต่ต่ำกว่า 15% ได้ 5 ส่วน ROE ≤0 หรือ EPS ≤0 ได้ 0</td></tr>
+      <tr><th scope="row">อัตรากำไรสุทธิ · 5</th><td>เป็นบวกได้ 5 คะแนน ตั้งแต่ 0% ลงไปได้ 0</td></tr>
+     </tbody>
+    </table>
+    <p class="small mute">แอปใช้การเติบโตของ EPS และรายได้ย้อนหลัง 12 เดือนเทียบปีก่อน และประเมินเฉพาะเมื่อมีข้อมูลที่เข้าเกณฑ์ครบ คะแนนนี้ใช้คัดหุ้นเติบโต ควรดูราคาเทียบมูลค่าและงบประกอบ</p>
+   </details>
+   <details>
+    <summary>Minervini 7/7 คืออะไร</summary>
+    <p>จำนวนเงื่อนไขแนวโน้มราคาที่ผ่าน โดย SMA50, SMA150 และ SMA200 เป็นเส้นเฉลี่ยรายวัน</p>
+    <ol id="learn-minervini"></ol>
+    <p><b>6/7</b> ใช้เริ่มติดตามและดูว่าขาดข้อไหน ส่วน <b>7/7</b> ผ่านครบและตรงกับตัวกรอง Minervini 7/7 ในหน้า Scanner</p>
+   </details>
    <details open><summary>Stage 1–4 คืออะไร</summary><p><b class="c1">Stage 1 ฐาน</b> เส้น 30 สัปดาห์แบนหลังขาลง ราคาแกว่งรอบเส้น<br><b class="c2">Stage 2 ขาขึ้น</b> ราคาอยู่เหนือเส้นที่ชันขึ้น ช่วงที่ถือหุ้นได้<br><b class="c3">Stage 3 ทำยอด</b> เส้นเริ่มแบนหลังขึ้นมานาน ราคาหลุดเส้นบ่อย<br><b class="c4">Stage 4 ขาลง</b> ราคาอยู่ใต้เส้นที่ชี้ลง ไม่ควรถือ</p></details>
    <details><summary>ใช้แอปนี้อย่างไรใน 3 ขั้น</summary><p>1. ดูภาพรวมตลาดก่อน ถ้าตลาดเป็น Stage 3–4 ให้ลดไม้หรือรอ<br>2. ไปที่สแกนหุ้น กด “น่าสนใจ” หรือ “Breakout” แล้วเปิดดูกราฟรายตัว<br>3. กดคำนวณขนาดไม้ ตั้งจุดตัดขาดทุนใต้เส้น 30 สัปดาห์ แล้วกด ☆ เพื่อติดตาม</p></details>
-   <details><summary>RS คืออะไร</summary><p>อันดับความแข็งแกร่งของราคา 1–99 เทียบกับหุ้นทุกตัวในรายการ คำนวณจากผลตอบแทน 3, 6 และ 12 เดือน (น้ำหนัก 40/30/30) ยิ่งสูงยิ่งแข็งกว่าเพื่อน</p></details>
+   <details><summary>RS 1–99 คืออะไร</summary>
+    <p>อันดับความแข็งแกร่งของราคา เปรียบเทียบผลตอบแทน 3, 6 และ 12 เดือน (น้ำหนัก 40%, 30%, 30%) กับหุ้นในตลาดที่เลือก หุ้นแม่ DR ที่อยู่นอกดัชนีเทียบกับสมาชิก S&amp;P 500 ที่มีข้อมูลครบและมีวันที่ราคาเดียวกัน</p>
+    <p id="learn-rs-threshold"></p>
+   </details>
    <details><summary>Breakout + วอลุ่ม</summary><p>ราคาปิดสัปดาห์ตัดขึ้นเหนือจุดสูงสุดของ 13 สัปดาห์ก่อนหน้า และวอลุ่มสัปดาห์นั้นอย่างน้อย 1.5 เท่าของค่าเฉลี่ย 10 สัปดาห์ก่อนหน้า</p></details>
    <details><summary>สถานะถือ</summary><p><b>ถือต่อ</b> Stage 2 ยืนเหนือเส้น · <b>ระวัง</b> Stage 2 แต่หลุดเส้น 30 สัปดาห์ · <b>ลดน้ำหนัก</b> Stage 3 · <b>ไม่ถือ</b> Stage 4 · <b>รอ</b> Stage 1 รอทะลุฐาน</p></details>
    <details><summary>กฎที่ใช้จัด Stage</summary><p>ใช้กฎ ORBIT V2.0 ตามค่าเริ่มต้นบนแท่งสัปดาห์ที่ปิดแล้ว โดยจำ Stage ก่อนหน้า เทียบความชัน SMA30W กับ 4 สัปดาห์ก่อนที่เกณฑ์ ±0.75% และใช้กรอบราคา ±1% รอบเส้น</p></details>
@@ -603,9 +647,18 @@ const trendLabels=[
   "ราคาปิดเหนือ SMA50","ราคาสูงกว่าจุดต่ำสุด 52 สัปดาห์อย่างน้อย 30%",
   "ราคาอยู่ในระยะ 25% จากจุดสูงสุด 52 สัปดาห์"
 ];
+const stageRatingPoints=[0,15,25,8,0];
+const ratingBands=[
+  {grade:"A",min:80,note:"คะแนนสูง จัดไว้ตรวจกราฟ งบ และมูลค่าก่อน"},
+  {grade:"B",min:65,note:"เริ่มน่าสนใจสำหรับคัดเข้ารายการติดตาม"},
+  {grade:"C",min:50,note:"ดูคะแนนรายข้อว่าด้านไหนยังอ่อน"},
+  {grade:"D",min:0,note:"คะแนนต่ำ คัดไว้ลำดับท้าย"}
+];
+const pickRule={stage:2,minRS:70,withinHigh:10};
+
 function ratingParts(row){
   const techReady=!row.stale && row.st>0 && row.trendTemplate?.length===7;
-  const stagePoints=[0,15,25,8,0][row.st];
+  const stagePoints=stageRatingPoints[row.st];
   const passed=techReady?row.trendTemplate.filter(Boolean).length:null;
   const technical=techReady?stagePoints+Math.round(25*passed/7):null;
 
@@ -629,7 +682,19 @@ function ratingParts(row){
     total:technical!=null&&fundamental!=null?technical+fundamental:null};
 }
 function ratingGrade(total){
-  return total>=80?"A":total>=65?"B":total>=50?"C":"D";
+  return ratingBands.find(band=>total>=band.min)?.grade||"D";
+}
+function renderScoreGuide(){
+  const {stage,minRS,withinHigh}=pickRule;
+  const watch=ratingBands[1];
+  $("#learn-watch-threshold").textContent=`เริ่มคัดเข้ารายการติดตามที่เกรด ${watch.grade} (${watch.min}/100) ขึ้นไป ให้ความสำคัญกับหุ้นที่อยู่ Stage ${stage} และ RS ${minRS} ขึ้นไป`;
+  $("#learn-pick-rule").textContent=`ปุ่ม “น่าสนใจ” ใน Scanner ใช้ Stage ${stage}, RS ≥${minRS} และราคาอยู่ไม่เกิน ${withinHigh}% ใต้จุดสูงสุดรอบ 52 สัปดาห์ ปุ่มนี้กรองจากกราฟราคาโดยตรง จึงอาจพบหุ้นที่เกรดต่ำกว่าหรือข้อมูลเรตติ้งยังไม่ครบ`;
+  $("#learn-grade-bands").innerHTML=ratingBands.map(({grade,min,note},i)=>
+    `<tr><th scope="row">${grade} · ${min}–${i?ratingBands[i-1].min-1:100}</th><td>${esc(note)}</td></tr>`).join("");
+  $("#learn-stage-points").textContent="คะแนน ORBIT จากสัปดาห์ที่ปิดแล้ว · "+stageRatingPoints.slice(1)
+    .map((points,i)=>`Stage ${i+1} ได้ ${points}`).join(" · ");
+  $("#learn-minervini").innerHTML=trendLabels.map(label=>`<li>${esc(label)}</li>`).join("");
+  $("#learn-rs-threshold").textContent=`RS ${minRS} ขึ้นไปอยู่ราว 30% แรกของกลุ่มเปรียบเทียบ และ RS 90 ขึ้นไปอยู่ราว 10% แรก เหมาะสำหรับหาหุ้นที่ราคานำกลุ่ม`;
 }
 function renderRating(row){
   const p=ratingParts(row);
@@ -674,7 +739,7 @@ function enrich(list,bench,reference=null){
   list.forEach(r=>{
     r.bo=!r.stale&&Boolean(latestOrbitWeek(r)?.breakout);
     r.nh=r.dh!=null&&r.dh>=-5;
-    r.pick=r.st===2&&r.rs>=70&&r.dh!=null&&r.dh>=-10;
+    r.pick=r.st===pickRule.stage&&r.rs>=pickRule.minRS&&r.dh!=null&&r.dh>=-pickRule.withinHigh;
     r.investmentRating=ratingParts(r).total;
     r.hd=r.st===2?(r.d30>=0?"ถือต่อ":"ระวัง"):r.st===3?"ลดน้ำหนัก":r.st===4?"ไม่ถือ":r.st===1?"รอ":"–";
   });
@@ -1854,6 +1919,7 @@ $("#tosize").onclick=()=>{const r=stockRow(selSym);if(!r)return;$("#pe").value=r
 if(Object.keys(MARKETS).length<2)$("#mk").classList.add("hide");
 $("#rotation-csv").onchange=e=>openEconomyCsv(e.target);
 new ResizeObserver(drawRotationCurve).observe($("#rotation-curve"));
+renderScoreGuide();
 route();loadMarket();calc();
 }
 </script>
