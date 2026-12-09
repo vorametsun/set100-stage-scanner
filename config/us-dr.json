@@ -1,0 +1,1166 @@
+{
+  "asOf": "2026-12-09",
+  "source": "https://aset.9hoon.com/tb_dr.php",
+  "stocks": {
+    "AAOI": {
+      "name": "APPLIED OPTOELECTRONICS INC.",
+      "dr": [
+        "AAOI03",
+        "AAOI23"
+      ]
+    },
+    "AAPL": {
+      "name": "APPLE INC.",
+      "dr": [
+        "AAPL01",
+        "AAPL03",
+        "AAPL19",
+        "AAPL80"
+      ]
+    },
+    "ABBV": {
+      "name": "ABBVIE INC.",
+      "dr": [
+        "ABBV19",
+        "ABBV80"
+      ]
+    },
+    "ABNB": {
+      "name": "AIRBNB, INC.",
+      "dr": [
+        "ABNB06"
+      ]
+    },
+    "ACHR": {
+      "name": "ARCHER AVIATION INC.",
+      "dr": [
+        "ACHR03"
+      ]
+    },
+    "ADBE": {
+      "name": "ADOBE, INC.",
+      "dr": [
+        "ADBE03",
+        "ADBE06"
+      ]
+    },
+    "AEHR": {
+      "name": "AEHR TEST SYSTEMS",
+      "dr": [
+        "AEHR03"
+      ]
+    },
+    "AFRM": {
+      "name": "AFFIRM HOLDINGS, INC., CLASS A",
+      "dr": [
+        "AFRM03"
+      ]
+    },
+    "ALAB": {
+      "name": "ASTERA LABS, INC.",
+      "dr": [
+        "ALAB01",
+        "ALAB03",
+        "ALAB23"
+      ]
+    },
+    "AMAT": {
+      "name": "APPLIED MATERIALS, INC.",
+      "dr": [
+        "AMAT01",
+        "AMAT19",
+        "AMAT23",
+        "AMAT80"
+      ]
+    },
+    "AMBA": {
+      "name": "AMBARELLA, INC.",
+      "dr": [
+        "AMBA03"
+      ]
+    },
+    "AMD": {
+      "name": "ADVANCED MICRO DEVICES, INC.",
+      "dr": [
+        "AMD03",
+        "AMD23",
+        "AMD80"
+      ]
+    },
+    "AMGN": {
+      "name": "AMGEN INC.",
+      "dr": [
+        "AMGN06"
+      ]
+    },
+    "AMKR": {
+      "name": "AMKOR TECHNOLOGY INC.",
+      "dr": [
+        "AMKR03",
+        "AMKR23"
+      ]
+    },
+    "AMPX": {
+      "name": "AMPRIUS TECHNOLOGIES, INC.",
+      "dr": [
+        "AMPX03"
+      ]
+    },
+    "AMSC": {
+      "name": "AMERICAN SUPERCONDUCTOR CORPORATION",
+      "dr": [
+        "AMSC03"
+      ]
+    },
+    "AMZN": {
+      "name": "AMAZON.COM, INC.",
+      "dr": [
+        "AMZN01",
+        "AMZN03",
+        "AMZN06",
+        "AMZN19",
+        "AMZN23",
+        "AMZN80"
+      ]
+    },
+    "ANET": {
+      "name": "ARISTA NETWORKS, INC.",
+      "dr": [
+        "ANET23",
+        "ANET80"
+      ]
+    },
+    "APLD": {
+      "name": "APPLIED DIGITAL CORPORATION",
+      "dr": [
+        "APLD03"
+      ]
+    },
+    "APP": {
+      "name": "APPLOVIN CORPORATION",
+      "dr": [
+        "APPL03"
+      ]
+    },
+    "ASTS": {
+      "name": "AST SPACEMOBILE, INC., CLASS A",
+      "dr": [
+        "ASTS01",
+        "ASTS03",
+        "ASTS23"
+      ]
+    },
+    "AVGO": {
+      "name": "BROADCOM INC.",
+      "dr": [
+        "AVGO23",
+        "AVGO80"
+      ]
+    },
+    "AXP": {
+      "name": "AMERICAN EXPRESS COMPANY",
+      "dr": [
+        "AXP06"
+      ]
+    },
+    "BA": {
+      "name": "THE BOEING COMPANY",
+      "dr": [
+        "BOEING80"
+      ]
+    },
+    "BAC": {
+      "name": "BANK OF AMERICA CORP.",
+      "dr": [
+        "BAC03"
+      ]
+    },
+    "BDX": {
+      "name": "BECTON, DICKINSON AND COMPANY",
+      "dr": [
+        "BDX06"
+      ]
+    },
+    "BE": {
+      "name": "BLOOM ENERGY CORPORATION",
+      "dr": [
+        "BE03",
+        "BE80"
+      ]
+    },
+    "BKNG": {
+      "name": "BOOKING HOLDINGS INC.",
+      "dr": [
+        "BKNG03",
+        "BKNG80"
+      ]
+    },
+    "BKSY": {
+      "name": "BLACKSKY TECHNOLOGY INC.",
+      "dr": [
+        "BKSY03"
+      ]
+    },
+    "BLK": {
+      "name": "BLACKROCK, INC.",
+      "dr": [
+        "BLK06"
+      ]
+    },
+    "BRK.B": {
+      "name": "BERKSHIRE HATHAWAY INC.",
+      "dr": [
+        "BRKB23",
+        "BRKB80"
+      ]
+    },
+    "CAT": {
+      "name": "CATERPILLAR INC.",
+      "dr": [
+        "CAT19",
+        "CAT80"
+      ]
+    },
+    "CBRS": {
+      "name": "CEREBRAS SYSTEMS INC.",
+      "dr": [
+        "CBRS03",
+        "CBRS80"
+      ]
+    },
+    "CCJ": {
+      "name": "CAMECO CORPORATION",
+      "dr": [
+        "CCJ23"
+      ]
+    },
+    "CDNS": {
+      "name": "CADENCE DESIGN SYSTEMS, INC.",
+      "dr": [
+        "CDNS23"
+      ]
+    },
+    "CEG": {
+      "name": "CONSTELLATION ENERGY CORPORATION",
+      "dr": [
+        "CEG23"
+      ]
+    },
+    "CIEN": {
+      "name": "CIENA CORPORATION",
+      "dr": [
+        "CIEN03"
+      ]
+    },
+    "CLS": {
+      "name": "CELESTICA INC.",
+      "dr": [
+        "CLS03"
+      ]
+    },
+    "CME": {
+      "name": "CME GROUP INC., CLASS A",
+      "dr": [
+        "CME03"
+      ]
+    },
+    "COHR": {
+      "name": "COHERENT CORP.",
+      "dr": [
+        "COHR23",
+        "COHR80"
+      ]
+    },
+    "COIN": {
+      "name": "COINBASE GLOBAL, INC.",
+      "dr": [
+        "COIN01",
+        "COIN23",
+        "COIN80"
+      ]
+    },
+    "COST": {
+      "name": "COSTCO WHOLESALE CORPORATION",
+      "dr": [
+        "COSTCO19",
+        "COSTCO80"
+      ]
+    },
+    "CRDO": {
+      "name": "CREDO TECHNOLOGY GROUP HOLDING LTD.",
+      "dr": [
+        "CRDO23",
+        "CRDO80"
+      ]
+    },
+    "CRM": {
+      "name": "SALESFORCE INC.",
+      "dr": [
+        "CRM01",
+        "CRM06",
+        "CRM80"
+      ]
+    },
+    "CRSP": {
+      "name": "CRISPR THERAPEUTICS LTD",
+      "dr": [
+        "CRSP03"
+      ]
+    },
+    "CRWD": {
+      "name": "CROWDSTRIKE HOLDINGS, INC.",
+      "dr": [
+        "CRWD06",
+        "CRWD80"
+      ]
+    },
+    "CRWV": {
+      "name": "COREWEAVE, INC.",
+      "dr": [
+        "CRWV03",
+        "CRWV23"
+      ]
+    },
+    "CSCO": {
+      "name": "CISCO SYSTEMS, INC",
+      "dr": [
+        "CSCO06"
+      ]
+    },
+    "DASH": {
+      "name": "DOORDASH, INC.",
+      "dr": [
+        "DASH03"
+      ]
+    },
+    "DDOG": {
+      "name": "DATADOG, INC.",
+      "dr": [
+        "DDOG19"
+      ]
+    },
+    "DELL": {
+      "name": "DELL TECHNOLOGIES INC.",
+      "dr": [
+        "DELL03",
+        "DELL19",
+        "DELL23",
+        "DELL80"
+      ]
+    },
+    "DG": {
+      "name": "DOLLAR GENERAL CORPORATION",
+      "dr": [
+        "DOLLARG80"
+      ]
+    },
+    "DIS": {
+      "name": "THE WALT DISNEY COMPANY",
+      "dr": [
+        "DISNEY19"
+      ]
+    },
+    "DUOL": {
+      "name": "DUOLINGO, INC.",
+      "dr": [
+        "DUOL06"
+      ]
+    },
+    "ECHO": {
+      "name": "ECHOSTAR CORPORATION",
+      "dr": [
+        "ECHO03"
+      ]
+    },
+    "EL": {
+      "name": "THE ESTEE LAUDER COMPANIES INC.",
+      "dr": [
+        "ESTEE80"
+      ]
+    },
+    "ELMT": {
+      "name": "THE ELMET GROUP CO.",
+      "dr": [
+        "ELMT03"
+      ]
+    },
+    "EOSE": {
+      "name": "EOS ENERGY ENTERPRISES, INC., CLASS A",
+      "dr": [
+        "EOSE03",
+        "EOSE23"
+      ]
+    },
+    "ETN": {
+      "name": "EATON CORPORATION PLC",
+      "dr": [
+        "ETN03",
+        "ETN23"
+      ]
+    },
+    "EXPE": {
+      "name": "EXPEDIA GROUP, INC.",
+      "dr": [
+        "EXPE06"
+      ]
+    },
+    "FCX": {
+      "name": "FREEPORT-MCMORAN INC",
+      "dr": [
+        "FCX23"
+      ]
+    },
+    "FN": {
+      "name": "FABRINET",
+      "dr": [
+        "FABRINET03",
+        "FABRINET23",
+        "FABRINET80"
+      ]
+    },
+    "FSLR": {
+      "name": "FIRST SOLAR INC.",
+      "dr": [
+        "FSLR03"
+      ]
+    },
+    "FTNT": {
+      "name": "FORTINET INC.",
+      "dr": [
+        "FTNT03"
+      ]
+    },
+    "FWONK": {
+      "name": "LIBERTY MEDIA CORPORATION",
+      "dr": [
+        "FWONK06"
+      ]
+    },
+    "GE": {
+      "name": "GE AEROSPACE",
+      "dr": [
+        "GE03"
+      ]
+    },
+    "GEV": {
+      "name": "GE VERNOVA INC",
+      "dr": [
+        "GEV23",
+        "GEV80"
+      ]
+    },
+    "GFS": {
+      "name": "GLOBALFOUNDRIES INC.",
+      "dr": [
+        "GFS03"
+      ]
+    },
+    "GLW": {
+      "name": "CORNING INCORPORATED",
+      "dr": [
+        "GLW80"
+      ]
+    },
+    "GOOG": {
+      "name": "ALPHABET INC.",
+      "dr": [
+        "GOOG06",
+        "GOOG23",
+        "GOOG80"
+      ]
+    },
+    "GOOGL": {
+      "name": "ALPHABET INC.",
+      "dr": [
+        "GOOGL01",
+        "GOOGL03",
+        "GOOGL19"
+      ]
+    },
+    "GRAB": {
+      "name": "GRAB HOLDINGS LIMITED",
+      "dr": [
+        "GRAB80"
+      ]
+    },
+    "GS": {
+      "name": "GOLDMAN SACHS GROUP, INC.",
+      "dr": [
+        "GSUS06"
+      ]
+    },
+    "HIMS": {
+      "name": "HIMS & HERS HEALTH, INC., CLASS A",
+      "dr": [
+        "HIMS03"
+      ]
+    },
+    "HOOD": {
+      "name": "ROBINHOOD MARKETS, INC.",
+      "dr": [
+        "HOOD03",
+        "HOOD06",
+        "HOOD80"
+      ]
+    },
+    "HPE": {
+      "name": "HEWLETT PACKARD ENTERPRISE COMPANY",
+      "dr": [
+        "HPE03",
+        "HPE80"
+      ]
+    },
+    "HXL": {
+      "name": "HEXCEL CORPORATION",
+      "dr": [
+        "HXL03"
+      ]
+    },
+    "IBM": {
+      "name": "INTERNATIONAL BUSINESS MACHINES CORPORATION",
+      "dr": [
+        "IBM03",
+        "IBM06",
+        "IBM23"
+      ]
+    },
+    "INFQ": {
+      "name": "INFLEQTION, INC.",
+      "dr": [
+        "INFQ03"
+      ]
+    },
+    "INTC": {
+      "name": "INTEL CORPORATION",
+      "dr": [
+        "INTEL01",
+        "INTEL03",
+        "INTEL19",
+        "INTEL23",
+        "INTEL80"
+      ]
+    },
+    "IONQ": {
+      "name": "IONQ, INC.",
+      "dr": [
+        "IONQ03",
+        "IONQ23"
+      ]
+    },
+    "ISRG": {
+      "name": "INTUITIVE SURGICAL INC.",
+      "dr": [
+        "ISRG01",
+        "ISRG06",
+        "ISRG19",
+        "ISRG80"
+      ]
+    },
+    "JCI": {
+      "name": "JOHNSON CONTROLS INTERNATIONAL PLC",
+      "dr": [
+        "JCI03"
+      ]
+    },
+    "JNJ": {
+      "name": "JOHNSON & JOHNSON",
+      "dr": [
+        "JNJ03"
+      ]
+    },
+    "JOBY": {
+      "name": "JOBY AVIATION, INC.",
+      "dr": [
+        "JOBY03"
+      ]
+    },
+    "JPM": {
+      "name": "JP MORGAN CHASE & CO.",
+      "dr": [
+        "JPMUS06",
+        "JPMUS19"
+      ]
+    },
+    "KLAC": {
+      "name": "KLA CORPORATION",
+      "dr": [
+        "KLAC01",
+        "KLAC03",
+        "KLAC19",
+        "KLAC23"
+      ]
+    },
+    "KO": {
+      "name": "THE COCA-COLA COMPANY",
+      "dr": [
+        "KO80"
+      ]
+    },
+    "LEU": {
+      "name": "CENTRUS ENERGY CORP",
+      "dr": [
+        "LEU03"
+      ]
+    },
+    "LITE": {
+      "name": "LUMENTUM HOLDINGS INC.",
+      "dr": [
+        "LITE01",
+        "LITE03",
+        "LITE23",
+        "LITE80"
+      ]
+    },
+    "LLY": {
+      "name": "ELI LILLY AND COMPANY",
+      "dr": [
+        "LLY23",
+        "LLY80"
+      ]
+    },
+    "LRCX": {
+      "name": "LAM RESEARCH CORPORATION",
+      "dr": [
+        "LRCX01",
+        "LRCX19",
+        "LRCX23",
+        "LRCX80"
+      ]
+    },
+    "LULU": {
+      "name": "LULULEMON ATHLETICA, INC",
+      "dr": [
+        "LULU06"
+      ]
+    },
+    "MA": {
+      "name": "MASTERCARD INC.",
+      "dr": [
+        "MA80"
+      ]
+    },
+    "MELI": {
+      "name": "MERCADOLIBRE,INC.",
+      "dr": [
+        "MELI06",
+        "MELI23"
+      ]
+    },
+    "META": {
+      "name": "META PLATFORMS, INC.",
+      "dr": [
+        "META01",
+        "META06",
+        "META23",
+        "META80"
+      ]
+    },
+    "MKSI": {
+      "name": "MKS INC.",
+      "dr": [
+        "MKSI03"
+      ]
+    },
+    "MNST": {
+      "name": "MONSTER BEVERAGE CORPORATION",
+      "dr": [
+        "MNST06"
+      ]
+    },
+    "MP": {
+      "name": "MP MATERIALS CORP.",
+      "dr": [
+        "MP23",
+        "MP80"
+      ]
+    },
+    "MPWR": {
+      "name": "MONOLITHIC POWER SYSTEMS, INC",
+      "dr": [
+        "MPWR23"
+      ]
+    },
+    "MRAM": {
+      "name": "EVERSPIN TECHNOLOGIES, INC.",
+      "dr": [
+        "MRAM03"
+      ]
+    },
+    "MRK": {
+      "name": "MERCK & CO., INC.",
+      "dr": [
+        "MRK03",
+        "MRK80"
+      ]
+    },
+    "MRVL": {
+      "name": "MARVELL TECHNOLOGY, INC.",
+      "dr": [
+        "MRVL03",
+        "MRVL06",
+        "MRVL23",
+        "MRVL80"
+      ]
+    },
+    "MS": {
+      "name": "MORGAN STANLEY",
+      "dr": [
+        "MS06"
+      ]
+    },
+    "MSFT": {
+      "name": "MICROSOFT CORPORATION",
+      "dr": [
+        "MSFT01",
+        "MSFT03",
+        "MSFT06",
+        "MSFT19",
+        "MSFT23",
+        "MSFT80"
+      ]
+    },
+    "MTRN": {
+      "name": "MATERION CORPORATION",
+      "dr": [
+        "MTRN03"
+      ]
+    },
+    "MU": {
+      "name": "MICRON TECHNOLOGY, INC.",
+      "dr": [
+        "MICRON01",
+        "MICRON03",
+        "MICRON19",
+        "MICRON23",
+        "MICRON80"
+      ]
+    },
+    "NBIS": {
+      "name": "NEBIUS GROUP N.V.",
+      "dr": [
+        "NBIS01",
+        "NBIS03",
+        "NBIS23",
+        "NBIS80"
+      ]
+    },
+    "NDAQ": {
+      "name": "NASDAQ, INC.",
+      "dr": [
+        "NDAQ06"
+      ]
+    },
+    "NEE": {
+      "name": "NEXTERA ENERGY, INC.",
+      "dr": [
+        "NEE80"
+      ]
+    },
+    "NEM": {
+      "name": "NEWMONT CORPORATION",
+      "dr": [
+        "NEM06",
+        "NEM23"
+      ]
+    },
+    "NET": {
+      "name": "CLOUDFLARE, INC., CLASS A",
+      "dr": [
+        "NET03"
+      ]
+    },
+    "NFLX": {
+      "name": "NETFLIX, INC.",
+      "dr": [
+        "NFLX06",
+        "NFLX80"
+      ]
+    },
+    "NKE": {
+      "name": "NIKE, INC.",
+      "dr": [
+        "NIKE80"
+      ]
+    },
+    "NOW": {
+      "name": "SERVICENOW, INC.",
+      "dr": [
+        "NOW03",
+        "NOW19",
+        "NOW23"
+      ]
+    },
+    "NVDA": {
+      "name": "NVIDIA CORPORATION",
+      "dr": [
+        "NVDA01",
+        "NVDA03",
+        "NVDA06",
+        "NVDA19",
+        "NVDA23",
+        "NVDA80"
+      ]
+    },
+    "NVTS": {
+      "name": "NAVITAS SEMICONDUCTOR CORPORATION",
+      "dr": [
+        "NVTS03",
+        "NVTS23"
+      ]
+    },
+    "OKLO": {
+      "name": "OKLO INC.",
+      "dr": [
+        "OKLO03",
+        "OKLO23"
+      ]
+    },
+    "ON": {
+      "name": "ON SEMICONDUCTOR CORPORATION",
+      "dr": [
+        "ON23"
+      ]
+    },
+    "ONDS": {
+      "name": "ONDAS HOLDINGS INC.",
+      "dr": [
+        "ONDS03"
+      ]
+    },
+    "ONON": {
+      "name": "ON HOLDING AG",
+      "dr": [
+        "ONON03"
+      ]
+    },
+    "ORCL": {
+      "name": "ORACLE CORPORATION",
+      "dr": [
+        "ORCL01",
+        "ORCL06",
+        "ORCL19",
+        "ORCL23",
+        "ORCL80"
+      ]
+    },
+    "OUST": {
+      "name": "OUSTER, INC.",
+      "dr": [
+        "OUST03"
+      ]
+    },
+    "OXY": {
+      "name": "OCCIDENTAL PETROLEUM CORPORATION",
+      "dr": [
+        "OXY03"
+      ]
+    },
+    "PANW": {
+      "name": "PALO ALTO NETWORKS, INC.",
+      "dr": [
+        "PANW19",
+        "PANW80"
+      ]
+    },
+    "PEP": {
+      "name": "PEPSICO, INC.",
+      "dr": [
+        "PEP80"
+      ]
+    },
+    "PFE": {
+      "name": "PFIZER INC.",
+      "dr": [
+        "PFIZER19"
+      ]
+    },
+    "PG": {
+      "name": "THE PROCTER & GAMBLE COMPANY",
+      "dr": [
+        "PNG80"
+      ]
+    },
+    "PL": {
+      "name": "PLANET LABS PBC",
+      "dr": [
+        "PLAB03"
+      ]
+    },
+    "PLTR": {
+      "name": "PALANTIR TECHNOLOGIES INC.",
+      "dr": [
+        "PLTR01",
+        "PLTR03",
+        "PLTR06",
+        "PLTR23",
+        "PLTR80"
+      ]
+    },
+    "PWR": {
+      "name": "QUANTA SERVICES, INC.",
+      "dr": [
+        "PWR03",
+        "PWR80"
+      ]
+    },
+    "PYPL": {
+      "name": "PAYPAL HOLDINGS, INC.",
+      "dr": [
+        "PYPL06"
+      ]
+    },
+    "QBTS": {
+      "name": "D-WAVE QUANTUM INC.",
+      "dr": [
+        "QBTS03"
+      ]
+    },
+    "QCOM": {
+      "name": "QUALCOMM INCORPORATED",
+      "dr": [
+        "QCOM03",
+        "QCOM06",
+        "QCOM23",
+        "QCOM80"
+      ]
+    },
+    "QNT": {
+      "name": "QUANTINUUM INC.",
+      "dr": [
+        "QNT03"
+      ]
+    },
+    "RBLX": {
+      "name": "ROBLOX CORPORATION",
+      "dr": [
+        "RBLX06"
+      ]
+    },
+    "RGTI": {
+      "name": "RIGETTI COMPUTING, INC",
+      "dr": [
+        "RGTI03",
+        "RGTI23"
+      ]
+    },
+    "RKLB": {
+      "name": "ROCKET LAB CORPORATION",
+      "dr": [
+        "RKLB01",
+        "RKLB03",
+        "RKLB23",
+        "RKLB80"
+      ]
+    },
+    "SBUX": {
+      "name": "STARBUCKS CORPORATION",
+      "dr": [
+        "SBUX80"
+      ]
+    },
+    "SHOP": {
+      "name": "SHOPIFY, INC.",
+      "dr": [
+        "SHOP03",
+        "SHOP06"
+      ]
+    },
+    "SMCI": {
+      "name": "SUPER MICRO COMPUTER, INC.",
+      "dr": [
+        "SMCI03"
+      ]
+    },
+    "SMR": {
+      "name": "NUSCALE POWER CORPORATION",
+      "dr": [
+        "SMR03",
+        "SMR23"
+      ]
+    },
+    "SNDK": {
+      "name": "SANDISK CORPORATION",
+      "dr": [
+        "SNDK03",
+        "SNDK23",
+        "SNDK80"
+      ]
+    },
+    "SNOW": {
+      "name": "SNOWFLAKE, INC.",
+      "dr": [
+        "SNOW06",
+        "SNOW23"
+      ]
+    },
+    "SNPS": {
+      "name": "SYNOPSYS, INC.",
+      "dr": [
+        "SYNP03",
+        "SYNP23"
+      ]
+    },
+    "SOFI": {
+      "name": "SOFI TECHNOLOGIES, INC.",
+      "dr": [
+        "SOFI23"
+      ]
+    },
+    "SPCX": {
+      "name": "SPACE EXPLORATION TECHNOLOGIES CORP.",
+      "dr": [
+        "SPACEX01",
+        "SPACEX03",
+        "SPACEX06",
+        "SPACEX23",
+        "SPACEX80"
+      ]
+    },
+    "SPOT": {
+      "name": "SPOTIFY TECHNOLOGY SA.",
+      "dr": [
+        "SPOT06"
+      ]
+    },
+    "STM": {
+      "name": "STMICROELECTRONICS N.V.",
+      "dr": [
+        "STM03"
+      ]
+    },
+    "STX": {
+      "name": "SEAGATE TECHNOLOGY HOLDINGS PLC",
+      "dr": [
+        "SEAGATE23",
+        "SEAGATE80"
+      ]
+    },
+    "SYM": {
+      "name": "SYMBOTIC INC.",
+      "dr": [
+        "SYM03",
+        "SYM23"
+      ]
+    },
+    "TER": {
+      "name": "TERADYNE, INC.",
+      "dr": [
+        "TER01",
+        "TER23",
+        "TER80"
+      ]
+    },
+    "TRV": {
+      "name": "THE TRAVELERS COMPANIES, INC.",
+      "dr": [
+        "TRVUS06"
+      ]
+    },
+    "TSEM": {
+      "name": "TOWER SEMICONDUCTOR LTD.",
+      "dr": [
+        "TSEMI03",
+        "TSEMI23",
+        "TSEMI80"
+      ]
+    },
+    "TSLA": {
+      "name": "TESLA INC.",
+      "dr": [
+        "TSLA01",
+        "TSLA03",
+        "TSLA23",
+        "TSLA80"
+      ]
+    },
+    "TTMI": {
+      "name": "TTM TECHNOLOGIES, INC.",
+      "dr": [
+        "TTMI80"
+      ]
+    },
+    "TXN": {
+      "name": "TEXAS INSTRUMENTS INCORPORATED",
+      "dr": [
+        "TXN03"
+      ]
+    },
+    "UBER": {
+      "name": "UBER TECHNOLOGIES,INC.",
+      "dr": [
+        "UBER06"
+      ]
+    },
+    "UNH": {
+      "name": "UNITEDHEALTH GROUP INC",
+      "dr": [
+        "UNH19"
+      ]
+    },
+    "USAR": {
+      "name": "USA RARE EARTH LLC",
+      "dr": [
+        "USAR03"
+      ]
+    },
+    "V": {
+      "name": "VISA INC.",
+      "dr": [
+        "VISA06",
+        "VISA80"
+      ]
+    },
+    "VICR": {
+      "name": "VICOR CORPORATION",
+      "dr": [
+        "VICR80"
+      ]
+    },
+    "VRT": {
+      "name": "VERTIV HOLDINGS CO",
+      "dr": [
+        "VRT01",
+        "VRT03",
+        "VRT23",
+        "VRT80"
+      ]
+    },
+    "VRTX": {
+      "name": "VERTEX PHARMACEUTICALS INCORPORATED",
+      "dr": [
+        "VRTX80"
+      ]
+    },
+    "VSH": {
+      "name": "VISHAY INTERTECHNOLOGY, INC.",
+      "dr": [
+        "VISHAY03"
+      ]
+    },
+    "VST": {
+      "name": "VISTRA CORP",
+      "dr": [
+        "VST03"
+      ]
+    },
+    "WDC": {
+      "name": "WESTERN DIGITAL CORPORATION",
+      "dr": [
+        "WDC03"
+      ]
+    },
+    "WMT": {
+      "name": "WALMART INC.",
+      "dr": [
+        "WMT06",
+        "WMT80"
+      ]
+    },
+    "ZS": {
+      "name": "ZSCALER, INC.",
+      "dr": [
+        "ZS03"
+      ]
+    }
+  }
+}
