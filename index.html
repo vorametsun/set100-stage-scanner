@@ -218,6 +218,9 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 .dr-company{font-size:13px;overflow-wrap:anywhere}
 .dr-lookup{margin:10px 0}
 .dr-lookup input{width:100%;min-height:42px}
+.dr-filters select{width:100%;min-height:38px;font-size:14px;border-radius:999px}
+.dr-filters{display:grid;gap:8px;margin:0 0 10px;min-width:0}
+.dr-filters .chips{margin:0}
 .dr-note{margin:0 0 8px}
 @media(min-width:900px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .stk{display:grid;grid-template-columns:6px 1fr auto auto;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px 10px 0;cursor:pointer;text-align:left;width:100%;min-height:68px;box-shadow:var(--sh);overflow:hidden}
@@ -433,6 +436,11 @@ details p{margin:4px 0 6px}
   <div class="secthead"><h2 id="dr-title" style="margin:0">DR หุ้นสหรัฐฯ</h2><span class="small mute" id="dr-count" role="status"></span></div>
   <p class="small mute dr-note">ค้นหา DR ที่ซื้อขายในไทย ราคาที่แสดงในการ์ดเป็นราคาหุ้นแม่ในสหรัฐฯ (USD) กดการ์ดเพื่อดู ORBIT และพื้นฐานของหุ้นแม่</p>
   <div class="dr-lookup"><input id="dr-query" type="search" placeholder="ค้นหาหุ้นแม่ ชื่อบริษัท หรือรหัส DR" aria-label="ค้นหาหุ้นแม่ ชื่อบริษัท หรือรหัส DR"></div>
+  <div class="dr-filters hide" id="dr-filters">
+   <select id="dr-sector" aria-label="กลุ่มอุตสาหกรรมของหุ้นแม่"></select>
+   <div class="chips hide" id="dr-subsectors" role="group" aria-label="กลุ่มอุตสาหกรรมย่อยของหุ้นแม่"></div>
+   <div class="chips hide" id="dr-themes" role="group" aria-label="ธีมของหุ้นแม่"></div>
+  </div>
   <p class="small mute dr-note" id="dr-source"></p>
   <div class="list" id="dr-list"></div>
  </section>
@@ -1614,30 +1622,67 @@ function exportCalendar(event){
 
 /* ---------- US stocks with Thai DRs ---------- */
 let drCatalog,drRequest;
+let drSector="all",drSubsector="all",drTheme="all";
 const drSymbol=symbol=>symbol.replace(/-/g,".");
 function drLinks(symbols){
   return '<ul class="dr-links" aria-label="รหัส DR ในตลาดหลักทรัพย์ไทย">'+symbols.map(symbol=>
     `<li><a href="https://www.set.or.th/th/market/product/dr/quote/${encodeURIComponent(symbol)}/price" target="_blank"
      rel="noopener noreferrer" aria-label="ดู ${esc(symbol)} บน SET">${esc(symbol)} ↗</a></li>`).join("")+"</ul>";
 }
+function drFilterChips(kind,allLabel,selected,groups){
+  return [["all",allLabel,null],...groups].map(([key,label,n])=>
+    `<button type="button" class="chip" data-dr-${kind}="${esc(key)}" aria-pressed="${selected===key}">${esc(label)}${n===null?"":`<span class="n">${n}</span>`}</button>`).join("");
+}
 function renderUsDr(){
   if(!drCatalog)return;
   const query=$("#dr-query").value.trim().toUpperCase();
   const parents=new Map((meta.market==="us"?rows:[]).map(row=>[drSymbol(row.sym),row]));
-  const matched=Object.entries(drCatalog.stocks).filter(([symbol,entry])=>
-    !query||[symbol,symbol.replaceAll(".","-"),entry.name,...entry.dr].some(value=>value.toUpperCase().includes(query)));
-  $("#dr-count").textContent=matched.length+" หุ้นแม่ · "+matched.reduce((sum,[,entry])=>sum+entry.dr.length,0)+" DR";
-  $("#dr-source").innerHTML="รายชื่อ ณ "+esc(drCatalog.asOf)+
-    ' · <a href="https://www.set.or.th/th/market/product/dr/marketdata" target="_blank" rel="noopener noreferrer">ตรวจสอบรายชื่อและราคา DR กับ SET ↗</a>';
-  $("#dr-list").innerHTML=matched.map(([symbol,entry])=>{
+  const themes=meta.market==="us"?meta.themes||{}:{};
+  const entries=Object.entries(drCatalog.stocks).map(([symbol,entry])=>{
     const row=parents.get(symbol);
+    return {symbol,entry,row,sector:row?.sec||entry.sector||"unclassified",subsector:row?.sub||entry.industry||""};
+  });
+  const sectorLabel=sector=>SEC_TH[sector]||(sector==="unclassified"?"ยังไม่จัดกลุ่ม":sector);
+  const inSector=entries.filter(item=>drSector==="all"||item.sector===drSector);
+  const inSubsector=inSector.filter(item=>drSubsector==="all"||item.subsector===drSubsector);
+  const themeSymbols=Object.fromEntries(Object.entries(themes).map(([key,members])=>[key,new Set(members.map(drSymbol))]));
+  const matched=inSubsector.filter(({symbol,entry})=>
+    (drTheme==="all"||themeSymbols[drTheme]?.has(symbol))&&
+    (!query||[symbol,symbol.replaceAll(".","-"),entry.name,...entry.dr].some(value=>value.toUpperCase().includes(query))));
+  const counts=(list,field)=>list.reduce((map,item)=>{
+    const value=item[field];
+    if(value)map.set(value,(map.get(value)||0)+1);
+    return map;
+  },new Map());
+  const groups=[...counts(entries,"sector")].sort(([a],[b])=>
+    Number(a==="unclassified")-Number(b==="unclassified")||sectorLabel(a).localeCompare(sectorLabel(b),"th"));
+  const sectorSelect=$("#dr-sector");
+  sectorSelect.innerHTML=`<option value="all">ทุกกลุ่มอุตสาหกรรม (${entries.length})</option>`+
+    groups.map(([key,n])=>`<option value="${esc(key)}">${esc(sectorLabel(key))} (${n})</option>`).join("");
+  sectorSelect.value=drSector;
+  $("#dr-filters").classList.remove("hide");
+
+  const subgroups=[...counts(inSector,"subsector")].sort((a,b)=>b[1]-a[1]);
+  const showSubgroups=drSector!=="all"&&subgroups.length>0;
+  $("#dr-subsectors").classList.toggle("hide",!showSubgroups);
+  $("#dr-subsectors").innerHTML=showSubgroups?drFilterChips("sub","ทุกกลุ่มย่อย",drSubsector,
+    subgroups.map(([key,n])=>[key,SUB_TH[key]||key,n])):"";
+
+  const themeGroups=Object.entries(themeSymbols).map(([key,members])=>
+    [key,"ธีม: "+key,inSubsector.filter(item=>members.has(item.symbol)).length]);
+  $("#dr-themes").classList.toggle("hide",!themeGroups.length);
+  $("#dr-themes").innerHTML=drFilterChips("theme","ทุกธีม",drTheme,themeGroups);
+  $("#dr-count").textContent=matched.length+" หุ้นแม่ · "+matched.reduce((sum,{entry})=>sum+entry.dr.length,0)+" DR";
+  $("#dr-source").innerHTML="รายชื่อ ณ "+esc(drCatalog.asOf)+
+    ' · <a href="https://www.set.or.th/th/market/product/dr/marketdata" target="_blank" rel="noopener noreferrer">ตรวจสอบรายชื่อและราคา DR กับ SET ↗</a> · <a href="https://www.nasdaq.com/market-activity/stocks/screener" target="_blank" rel="noopener noreferrer">แหล่งข้อมูลกลุ่มหุ้นนอก S&amp;P 500 ↗</a>';
+  $("#dr-list").innerHTML=matched.map(({symbol,entry,row,sector})=>{
     const stock=row?card(row,false,sortK==="mcap"):`<article class="card"><b>${esc(symbol)}</b>
       <p class="small mute dr-note">${meta.market==="us"?"อยู่นอกชุดข้อมูล S&amp;P 500 ของ STAGE":"รอข้อมูลหุ้นแม่"}</p>
       <a class="small" href="https://finance.yahoo.com/quote/${encodeURIComponent(symbol.replaceAll(".","-"))}/" target="_blank"
        rel="noopener noreferrer">ดูข้อมูลหุ้นแม่ ↗</a></article>`;
     return `<div class="dr-entry">${stock}<div class="dr-labels">
-      <div class="mute dr-company">${esc(entry.name)}</div>${drLinks(entry.dr)}</div></div>`;
-  }).join("")||'<p class="empty">ไม่พบหุ้นแม่หรือรหัส DR ที่ตรงกับคำค้น</p>';
+      <div class="mute dr-company">${esc(entry.name)}${row?"":" · "+esc(sectorLabel(sector))}</div>${drLinks(entry.dr)}</div></div>`;
+  }).join("")||'<p class="empty">ไม่พบหุ้นแม่หรือรหัส DR ที่ตรงกับคำค้นและตัวกรอง</p>';
 }
 async function openUsDr(force=false){
   if(drRequest)return;
@@ -1712,6 +1757,23 @@ $("#mk").onchange=e=>{
   render();
 };
 $("#dr-query").oninput=renderUsDr;
+$("#dr-sector").onchange=e=>{
+  drSector=e.target.value;
+  drSubsector="all";
+  renderUsDr();
+};
+for(const [group,attr,select] of [
+  ["#dr-subsectors","data-dr-sub",value=>{drSubsector=value}],
+  ["#dr-themes","data-dr-theme",value=>{drTheme=value}]
+]){
+  $(group).onclick=e=>{
+    const button=e.target.closest("["+attr+"]");
+    if(!button)return;
+    select(button.getAttribute(attr));
+    renderUsDr();
+    $(group).querySelector('[aria-pressed="true"]')?.focus();
+  };
+}
 $("#q").oninput=()=>{limit=60;scan()};
 $("#sec").onchange=e=>{fSec=e.target.value;fSub="all";limit=60;scan()};
 function applySort(){
