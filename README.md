@@ -64,6 +64,8 @@ GitHub Pages serves index.html → fetch("data/th.json") → display generated S
 
 ### Data format
 
+- `data/us.json` includes `sp500Monthly`, up to 24 pairs of `[YYYY-MM, closing price]` for completed months, using the last available S&P 500 close in each month. The overview can align a locally opened FRED `CFNAIMA3` CSV to these observation months. The CSV stays in the browser and is cleared on reload. FRED release dates are linked separately.
+
 - `data/<market>.json` rows have `trendTemplate`, seven booleans (or null) in ORBIT V2.0 order: close above SMA150 and SMA200, SMA150 above SMA200, SMA200 above its value 21 sessions earlier, SMA50 above SMA150 and SMA200, close above SMA50, close at least 30% above the 52-week low, and close within 25% of the 52-week high.
 - Each SEC fundamentals row may include `earnings`, with diluted EPS currency, a 10-Q standalone quarter and a like-period comparison when available, plus up to three distinct full-year observations. Filing dates and accessions are retained. These fields are shown as CAN SLIM C/A research inputs, separate from the rating.
 
