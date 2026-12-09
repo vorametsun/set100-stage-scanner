@@ -71,6 +71,12 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 .secthead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
 .link{background:none;border:0;padding:0 4px;min-height:36px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-weight:600}
 
+#sec-fund{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+#sec-fund h4{margin:0 0 5px}
+#sec-fund dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:4px 10px;margin:8px 0}
+#sec-fund dt{font-weight:600}
+#sec-fund dd{margin:0}
+@media(max-width:440px){#sec-fund dl{grid-template-columns:minmax(0,1fr);gap:2px}#sec-fund dd+dt{margin-top:6px}}
 /* market analysis */
 #v-analysis{--analysis-up:var(--s2);--analysis-down:var(--s4)}
 #v-analysis h2,#v-analysis h3{margin:0;line-height:1.25}
@@ -372,6 +378,13 @@ details p{margin:4px 0 6px}
     <div class="kgrid" id="fund-kv"></div>
     <p class="small mute" id="fund-asof"></p>
     <a id="fund-source" target="_blank" rel="noopener noreferrer">ดูข้อมูลต้นทาง ↗</a>
+    <section id="sec-fund" class="hide" aria-labelledby="sec-fund-title">
+     <h4 id="sec-fund-title">งบการเงิน · SEC EDGAR</h4>
+     <p id="sec-fund-period" class="small mute"></p>
+     <dl id="sec-fund-metrics"></dl>
+     <p id="sec-fund-summary"></p>
+     <a id="sec-fund-filing" class="hide" target="_blank" rel="noopener noreferrer">เปิดงบที่ยื่นต่อ SEC ↗</a>
+    </section>
    </section>
    <div>
     <div class="legend"><span><i style="background:var(--ink)"></i>ราคาปิดรายสัปดาห์</span><span><i style="background:var(--hot)"></i>เส้น 30 สัปดาห์</span><span>แท่งล่าง = วอลุ่ม</span></div>
@@ -703,6 +716,68 @@ function profileFor(row){
   return Object.hasOwn(fundamentalNotes[market],row.sym) ? fundamentalNotes[market][row.sym] : null;
 }
 function companyName(row){return profileFor(row)?.name || row.company || row.fund?.name || "";}
+const secMetrics={
+  revenue:"รายได้",
+  netIncome:"กำไรสุทธิ",
+  operatingCashFlow:"กระแสเงินสดจากการดำเนินงาน"
+};
+let secFundamentals;
+function getSecFundamentals(){
+  if(!secFundamentals){
+    secFundamentals=fetch("data/fundamentals-us.json").then(response=>{
+      if(!response.ok) throw Error("SEC snapshot unavailable");
+      return response.json();
+    }).catch(()=>{
+      secFundamentals=null;
+      return null;
+    });
+  }
+  return secFundamentals;
+}
+async function renderSecFundamentals(symbol){
+  const section=$("#sec-fund"), filing=$("#sec-fund-filing");
+  section.classList.toggle("hide",market!=="us");
+  if(market!=="us") return;
+  $("#sec-fund-period").textContent="";
+  $("#sec-fund-metrics").replaceChildren();
+  $("#sec-fund-summary").textContent="กำลังโหลดงบจาก SEC";
+  filing.classList.add("hide");
+  filing.removeAttribute("href");
+
+  const snapshot=await getSecFundamentals();
+  if(market!=="us" || selSym!==symbol) return;
+  const data=Object.hasOwn(snapshot?.rows??{},symbol)?snapshot.rows[symbol]:null;
+  if(!data){
+    $("#sec-fund-summary").textContent=snapshot
+      ? "ยังไม่มีงบที่เข้าเกณฑ์สำหรับหุ้นตัวนี้"
+      : "ยังไม่มีชุดข้อมูลงบ SEC สำหรับรอบนี้";
+    return;
+  }
+  $("#sec-fund-period").textContent=`${data.form} · งวด ${data.start} ถึง ${data.end} · ยื่น ${data.filed}`;
+  const metrics=Object.entries(secMetrics);
+  const directions=[];
+  $("#sec-fund-metrics").innerHTML=metrics.map(([key,label])=>{
+    const metric=data.metrics[key];
+    if(!metric) return `<dt>${esc(label)}</dt><dd>ไม่มีข้อมูลในงวดนี้</dd>`;
+    const {value,prior,currency}=metric;
+    const compared=Number.isFinite(prior);
+    const change=compared && prior>0 ? pc((value/prior-1)*100) : "";
+    if(compared && key!=="operatingCashFlow"){
+      directions.push(label+(value>prior?"เพิ่มขึ้น":value<prior?"ลดลง":"ทรงตัว"));
+    }
+    const previous=compared
+      ? ` · ปีก่อน ${f(prior/1e6,2)}${change?" ("+change+")":""}`
+      : " · ไม่มีงวดเทียบที่ตรงกัน";
+    return `<dt>${esc(label)}</dt><dd>${esc(f(value/1e6,2)+" ล้าน "+currency+previous)}</dd>`;
+  }).join("");
+  $("#sec-fund-summary").textContent=directions.length
+    ? directions.join(" · ")+" เทียบงวดเดียวกันปีก่อน"
+    : "ข้อมูลไม่พอสำหรับสรุปการเปลี่ยนแปลงจากปีก่อน";
+  if(/^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/\d+\/\d{18}\/\d{10}-\d{2}-\d{6}-index\.html$/.test(data.url)){
+    filing.href=data.url;
+    filing.classList.remove("hide");
+  }
+}
 function renderFundamentals(row){
   const profile=profileFor(row), name=companyName(row);
   const fd=row.fund||{}, big=v=>v==null?"–":v>=1e12?f(v/1e12,2)+" ล้านล้าน":v>=1e9?f(v/1e9,1)+" พันล้าน":f(v/1e6,0)+" ล้าน";
@@ -711,7 +786,7 @@ function renderFundamentals(row){
   $("#fund-kv").innerHTML=kv.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
   $("#fund-asof").textContent=row.fund?"ตัวเลขอัตโนมัติจาก TradingView"+(fd.yahoo?.length?" และ Yahoo Finance":"")+(fd.asof?" · ข้อมูลวันที่ "+fd.asof:"")+(fd.stale?" · ข้อมูลรอบก่อน":"")+" · ใช้ประกอบการตัดสินใจ ควรตรวจกับงบจริง":"";
   $("#fund-period").textContent=profile?.period || "";
-  $("#fund-result").textContent=profile?.result || (row.fund ? "" : "ยังไม่มีสรุปงบที่ตรวจต้นทางแล้ว");
+  $("#fund-result").textContent=profile?.result || (row.fund ? "" : "ยังไม่มีบทวิเคราะห์เฉพาะบริษัท");
   $("#fund-view").textContent=profile ? "มุมมอง · "+profile.view : "";
   $("#fund-source").textContent=profile ? "อ่านประกาศงบ ↗" : "เปิดโปรไฟล์บริษัท ↗";
   $("#fund-source").href=profile?.url || (market==="th"
@@ -722,6 +797,7 @@ function fillSheet(r){
   const w=watch.has(r.sym);
   renderNexus(r,w);
   renderFundamentals(r);
+  renderSecFundamentals(r.sym);
   $("#dn").textContent=r.n;
   $("#dstar").textContent=w?"★":"☆";$("#dstar").classList.toggle("on",w);$("#dstar").setAttribute("aria-pressed",w);
   $("#verdict").className="verdict k"+r.st;
