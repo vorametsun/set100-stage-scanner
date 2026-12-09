@@ -784,8 +784,8 @@ const MTX={1:"ตลาดสร้างฐาน เลือกเฉพา�
 const SEC_TH={"Information Technology":"เทคโนโลยี","Financials":"การเงิน","Energy":"พลังงาน","Health Care":"สุขภาพ","Industrials":"อุตสาหกรรม","Consumer Discretionary":"สินค้าฟุ่มเฟือย","Consumer Staples":"สินค้าจำเป็น","Utilities":"สาธารณูปโภค","Materials":"วัตถุดิบ","Real Estate":"อสังหาฯ","Communication Services":"สื่อสาร"};
 const SUB_TH={"Semiconductors":"ชิป (เซมิคอนดักเตอร์)","Semiconductor Materials & Equipment":"เครื่องจักรผลิตชิป","Application Software":"ซอฟต์แวร์แอปพลิเคชัน","Systems Software":"ซอฟต์แวร์ระบบ/คลาวด์","Technology Hardware, Storage & Peripherals":"ฮาร์ดแวร์และสตอเรจ","Communications Equipment":"อุปกรณ์เครือข่าย","Electronic Components":"ชิ้นส่วนอิเล็กทรอนิกส์","Electronic Equipment & Instruments":"เครื่องมืออิเล็กทรอนิกส์","Electronic Manufacturing Services":"รับจ้างผลิตอิเล็กทรอนิกส์","Technology Distributors":"ตัวแทนจำหน่ายไอที","IT Consulting & Other Services":"บริการไอที","Internet Services & Infrastructure":"โครงสร้างพื้นฐานอินเทอร์เน็ต"};
 const secLabel=r=>r.sec==="Information Technology"?(SUB_TH[r.sub]||r.sub||"เทคโนโลยี"):(SEC_TH[r.sec]||r.sec);
-const PRESETS=[["all","ทั้งหมด"],["pick","น่าสนใจ"],["bo","Breakout"],["nh","ใกล้ New High"],["hold","ถือต่อได้"],["warn","ระวัง/ออก"],["trend","Minervini 7/7"]];
-const presetFn={all:()=>true,pick:r=>r.pick,bo:r=>r.bo,nh:r=>r.nh,hold:r=>r.hd==="ถือต่อ",warn:r=>r.hd==="ระวัง"||r.st===3||r.st===4,trend:r=>!r.stale&&r.trendTemplate?.length===7&&r.trendTemplate.every(Boolean)};
+const PRESETS=[["all","ทั้งหมด"],["pick","น่าสนใจ"],["earlyMacd","เริ่ม S2 + MACD เพิ่งตัด 0 ขึ้น"],["bo","Breakout"],["nh","ใกล้ New High"],["hold","ถือต่อได้"],["warn","ระวัง/ออก"],["trend","Minervini 7/7"]];
+const presetFn={earlyMacd:r=>r.earlyMacd===true,all:()=>true,pick:r=>r.pick,bo:r=>r.bo,nh:r=>r.nh,hold:r=>r.hd==="ถือต่อ",warn:r=>r.hd==="ระวัง"||r.st===3||r.st===4,trend:r=>!r.stale&&r.trendTemplate?.length===7&&r.trendTemplate.every(Boolean)};
 
 
 /* ---------- data ---------- */
@@ -804,6 +804,7 @@ async function loadData(force){
     await attachFundamentals(request,force);
     if(request!==loadId)return;
     render();
+    loadEarlyMacdMatches(rows,market,request);
     // only report stocks that fell back to the previous day's row
     const miss=rows.filter(r=>r.stale).map(r=>r.n);
     if(miss.length)$("#err").textContent="วันนี้ดึงข้อมูลไม่ได้ ใช้ข้อมูลวันก่อน: "+miss.join(", ");
@@ -846,7 +847,7 @@ function formatMarketCap(value){
 }
 const weeklyMacdSignals={
   upBelow:["เริ่มฟื้น","ตัด Signal ขึ้นใต้ศูนย์","#DCFCE7","#14532D"],
-  upZero:["เข้าสู่แดนบวก","ผ่านเส้นศูนย์ขึ้น","#86EFAC","#14532D"],
+  upZero:["เพิ่งตัด 0 ขึ้น","ผ่านเส้นศูนย์ขึ้น","#86EFAC","#14532D"],
   upAbove:["กลับมาเร่งขึ้น","ตัด Signal ขึ้นเหนือศูนย์","#166534","#FFFFFF"],
   downAbove:["เริ่มอ่อนแรง","ตัด Signal ลงเหนือศูนย์","#FEE2E2","#7F1D1D"],
   downZero:["เข้าสู่แดนลบ","ผ่านเส้นศูนย์ลง","#FCA5A5","#7F1D1D"],
@@ -854,7 +855,7 @@ const weeklyMacdSignals={
 };
 function latestMacdSignal(bars,cutoff){
   let fast,slow,signal,previousMacd,previousGap,latest;
-  let count=0;
+  let count=0,lastTime,upZeroTime;
   for(const {t,c} of bars){
     if(t>cutoff)break;
     if(!Number.isFinite(c))return null;
@@ -870,17 +871,22 @@ function latestMacdSignal(bars,cutoff){
       else if(previousMacd>=0&&macd<0)key="downZero";
       else if(previousGap<=0&&gap>0&&macd!==0)key=macd>0?"upAbove":"upBelow";
       else if(previousGap>=0&&gap<0&&macd!==0)key=macd>0?"downAbove":"downBelow";
-      if(key)latest={key,week:new Date(t*1000).toISOString().slice(0,10)};
+      if(key==="upZero")upZeroTime=t;
+      if(key)latest={key,time:t,week:new Date(t*1000).toISOString().slice(0,10)};
     }
+    lastTime=t;
     previousMacd=macd;
     previousGap=gap;
     count++;
   }
-  return count<35?null:latest||{key:null};
+  if(count<35||cutoff-lastTime>=7*86400)return null;
+  const weekSeconds=7*86400;
+  return {...(latest||{key:null}),age:latest?(lastTime-latest.time)/weekSeconds:null,
+    aboveZero:previousMacd>0,recentZeroUp:previousMacd>0&&lastTime-upZeroTime<=weekSeconds};
 }
 const macdRequests=new Map();
 function getCardMacd(row,mkt){
-  const cacheKey=[mkt,row.sym,row.date,meta.at].join("|");
+  const cacheKey=[mkt,row.sym,row.date,meta.updated].join("|");
   if(!macdRequests.has(cacheKey)){
     const request=(async()=>{
       const res=await fetch(MARKETS[mkt].charts+encodeURIComponent(row.n)+".json");
@@ -899,6 +905,27 @@ function getCardMacd(row,mkt){
   }
   return macdRequests.get(cacheKey);
 }
+function isEarlyStageTwo(row){
+  const week=latestOrbitWeek(row);
+  return !row.stale&&week?.stage===2&&(week.age===1||week.age===2);
+}
+async function loadEarlyMacdMatches(list,mkt,request){
+  const candidates=list.filter(isEarlyStageTwo);
+  for(let start=0;start<candidates.length;start+=8){
+    if(request!==loadId)return;
+    await Promise.all(candidates.slice(start,start+8).map(async row=>{
+      const event=await getCardMacd(row,mkt);
+      row.earlyMacd=event?event.recentZeroUp:null;
+    }));
+  }
+  if(request===loadId&&candidates.length)scan();
+}
+function macdBadge(event){
+  if(event?.key==="upZero"&&!event.recentZeroUp){
+    return [event.aboveZero?"อยู่เหนือศูนย์":"อยู่ที่ศูนย์","ผ่านเส้นศูนย์ขึ้น","var(--card)","var(--s2)"];
+  }
+  return weeklyMacdSignals[event?.key];
+}
 const macdObserver=new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries){
     if(isIntersecting){macdObserver.unobserve(target);target.showSignal()}
@@ -911,14 +938,15 @@ customElements.define("orbit-macd",class extends HTMLElement{
     const row=stockRow(this.closest(".stk").dataset.s);
     const event=row&&!row.stale?await getCardMacd(row,market):null;
     if(!this.isConnected)return;
-    const state=weeklyMacdSignals[event?.key];
+    const state=macdBadge(event);
     const fallback=row?.stale?"ข้อมูลรอบก่อน":event?"ยังไม่มีสัญญาณ":"ข้อมูลไม่พอ";
     this.textContent="MACD Wk "+(state?.[0]||fallback);
     this.style.backgroundColor=state?.[2]||"var(--card)";
     this.style.color=state?.[3]||"var(--mute)";
     this.title=state?"สัญญาณล่าสุดเมื่อปิดสัปดาห์ "+event.week:fallback;
     const detail=this.closest(".stk").querySelector("[data-macd-detail]");
-    detail.textContent="MACD Wk "+(state?.[1]||fallback);
+    const ageLabel=event?.age===0?"สัปดาห์ล่าสุด":event?.age+" สัปดาห์ก่อน";
+    detail.textContent="MACD Wk "+(state?state[1]+" · "+ageLabel:fallback);
     detail.title=this.title;
   }
 });
@@ -1182,11 +1210,15 @@ function scan(){
   const subOk=r=>fSub==="all"?true:fSub.startsWith("t:")?(themes[fSub.slice(2)]||[]).includes(r.n):r.sub===fSub;
   const secOk=r=>fSub.startsWith("t:")||fSec==="all"||r.sec===fSec;
   const base=rows.filter(r=>secOk(r)&&subOk(r)&&presetFn[preset](r)&&(!q||r.n.toUpperCase().includes(q)));
-  $("#presets").innerHTML=PRESETS.map(([k,l])=>`<button class="chip" data-p="${k}" aria-pressed="${preset===k}">${l}<span class="n">${rows.filter(presetFn[k]).length}</span></button>`).join("");
+  const earlyRows=rows.filter(isEarlyStageTwo);
+  const pending=earlyRows.some(r=>r.earlyMacd===undefined);
+  const missing=earlyRows.filter(r=>r.earlyMacd===null).length;
+  $("#presets").innerHTML=PRESETS.map(([k,l])=>`<button class="chip" data-p="${k}" aria-pressed="${preset===k}">${l}<span class="n">${k==="earlyMacd"&&pending?"…":rows.filter(presetFn[k]).length}</span></button>`).join("");
   $("#stages").innerHTML=[["all","ทุก Stage"],[1,"S1 ฐาน"],[2,"S2 ขาขึ้น"],[3,"S3 ทำยอด"],[4,"S4 ขาลง"]].map(([k,l])=>`<button class="chip" data-st="${k}" aria-pressed="${String(fStage)===String(k)}">${l}<span class="n">${k==="all"?base.length:base.filter(r=>r.st===k).length}</span></button>`).join("");
   const L=base.filter(r=>fStage==="all"||r.st===+fStage).sort(sorter);
-  $("#cnt").textContent=`${L.length} ตัว`+"";
+  $("#cnt").textContent=`${L.length} ตัว`+(preset==="earlyMacd"&&missing?` · ข้อมูล MACD ไม่พอ ${missing} ตัว`:"");
   $("#scanlist").innerHTML=L.slice(0,limit).map(r=>card(r,false,sortK==="mcap")).join("")||'<div class="empty">ไม่มีหุ้นตรงเงื่อนไข ลองเปลี่ยนตัวกรอง</div>';
+  if(preset==="earlyMacd"&&pending){$("#cnt").textContent="กำลังตรวจ MACD รายสัปดาห์";$("#scanlist").textContent=""}
   $("#more").classList.toggle("hide",L.length<=limit);
 }
 function watchDelta(row, marketKey, today, items) {
