@@ -22,6 +22,8 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yfinance as yf
 
+from us_dr import additional_dr_stocks
+
 ROOT = Path(__file__).resolve().parent.parent
 CHART_WEEKS = 170  # about 3 years of weekly bars for the chart
 
@@ -241,10 +243,12 @@ def main():
     now = datetime.now(timezone.utc)
     cfg = json.loads((ROOT / "config/markets.json").read_text(encoding="utf-8"))[market]
     names = load_universe(cfg["universe_file"])
+    dr_stocks = additional_dr_stocks(names) if market == "us" else {}
+    symbols = [*names, *dr_stocks]
     suffix = cfg.get("yahoo_suffix", "")
     # Yahoo writes class shares with a dash (BRK.B -> BRK-B)
     conv = (lambda n: n.replace(".", "-")) if cfg.get("dot_to_dash") else (lambda n: n)
-    ysym = {n: conv(n) + suffix for n in names}
+    ysym = {n: conv(n) + suffix for n in symbols}
     idx = cfg.get("indices", [])
 
     frames = download(list(ysym.values()) + [e[0] for e in idx])
@@ -259,7 +263,8 @@ def main():
     prev = {}
     if prev_path.exists():
         try:
-            prev = {row["sym"]: row for row in json.loads(prev_path.read_text(encoding="utf-8"))["rows"]}
+            previous = json.loads(prev_path.read_text(encoding="utf-8"))
+            prev = {row["sym"]: row for row in [*previous["rows"], *previous.get("drRows", [])]}
         except (ValueError, KeyError):
             prev = {}
 
@@ -276,13 +281,16 @@ def main():
     if tp.exists():
         themes = json.loads(tp.read_text(encoding="utf-8")).get(market, {})
 
-    rows, missing = [], []
-    for n in names:
+    rows, missing, dr_rows, dr_missing = [], [], [], []
+    for n in symbols:
+        dr_stock = dr_stocks.get(n)
+        destination = dr_rows if dr_stock else rows
+        missing_list = dr_missing if dr_stock else missing
         d = frames.get(ysym[n])
         if d is None or len(d) < 30:
-            missing.append(n)
+            missing_list.append(n)
             if n in prev:
-                rows.append({**prev[n], "stale": True})
+                destination.append({**prev[n], "stale": True})
             continue
         s, ch = summarize(d, market, now)
         row = {"sym": n, "n": n, **s}
@@ -290,7 +298,9 @@ def main():
             row["sec"], row["sub"], company = sectors[n]
             if company:
                 row["company"] = company
-        rows.append(row)
+        if dr_stock:
+            row.update(company=dr_stock["name"], sec=dr_stock.get("sector", ""), sub=dr_stock.get("industry", ""))
+        destination.append(row)
         (chart_dir / f"{n}.json").write_text(json.dumps(ch, separators=(",", ":")), encoding="utf-8")
 
     indices = []
@@ -327,6 +337,9 @@ def main():
         "rows": rows,
     }
     if market == "us":
+        out["drRows"] = dr_rows
+        out["drMissing"] = dr_missing
+        print(f"US DR supplements: {len(dr_rows)}/{len(dr_stocks)} with price rows; missing fresh prices: {dr_missing}")
         out["sp500Monthly"] = closed_month_prices(frames.get("^GSPC"), now)
     (ROOT / "data" / f"{market}.json").write_text(
         json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
