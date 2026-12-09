@@ -99,6 +99,10 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 .cal-preview{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;border-inline-start:3px solid currentColor;padding-inline-start:3px}
 .cal-earnings{color:var(--s2)}.cal-policy{color:var(--s4)}.cal-macro{color:var(--s3)}.cal-holiday{color:var(--s1)}
 .cal-count{font-size:11px;color:var(--mute)}
+.cal-date-heading{display:flex;align-items:center;gap:2px}
+.cal-priority{color:var(--s3)}
+#v-calendar .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#v-calendar .cal-legend{margin:0 0 6px}
 .cal-list{display:grid;gap:10px}
 .cal-entry{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:4px}
 .cal-entry button{justify-self:start}
@@ -362,6 +366,7 @@ details p{margin:4px 0 6px}
      <label class="cal-watch"><input id="cal-watch" type="checkbox" checked> เฉพาะงบหุ้นที่จับตา</label>
     </div>
     <p class="small mute" id="cal-status" role="status"></p>
+    <p class="small cal-legend"><span class="cal-priority" aria-hidden="true">★</span> เหตุการณ์ที่ตลาดจับตา</p>
     <div id="cal-grid" class="cal-grid" aria-label="ปฏิทินรายเดือน"></div>
    </div>
    <div class="card cal-panel" id="cal-detail" aria-labelledby="cal-day-title">
@@ -1201,6 +1206,9 @@ const calendarOfficial=[
   ["nyse-mlk","us","holiday","NYSE ปิด · Martin Luther King Jr. Day","2027-01-18","nyse"],
   ["nyse-feb","us","holiday","NYSE ปิด · Washington’s Birthday","2027-02-15","nyse"]
 ];
+// Event series highlighted for their relevance to broad market expectations.
+const calPrioritySeries=new Set(["fed","mpc","cpi","pce","jobs"]);
+const calStar='<span class="cal-priority" aria-hidden="true">★</span>';
 const calKind={earnings:"งบบริษัท",policy:"นโยบายการเงิน",macro:"ตัวเลขเศรษฐกิจ",holiday:"วันหยุดตลาด"};
 const calDayFormat=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"});
 const calClock=new Intl.DateTimeFormat("th-TH",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
@@ -1217,7 +1225,8 @@ let calEvents=[];
 
 function macroEvents(){
   return calendarOfficial.map(([id,m,kind,title,starts,source,status])=>({
-    id,m,kind,title,day:starts.length===10?starts:calDay(new Date(starts)),
+    id,m,kind,title,priority:calPrioritySeries.has(id.split("-")[0]),
+    day:starts.length===10?starts:calDay(new Date(starts)),
     starts:starts.length===10?null:starts,url:calendarSources[source],status:status||"กำหนดการจากต้นทาง"
   }));
 }
@@ -1264,9 +1273,12 @@ function renderCalendar(){
     const list=byDay.get(key)||[];
     const previews=list.slice(0,2).map(event=>'<span class="cal-preview cal-'+event.kind+'">'+esc(event.title)+'</span>').join("");
     const count=list.length?'<span class="cal-count">'+list.length+' รายการ</span>':"";
-    const label=calLongDate.format(new Date(key))+" · "+list.length+" เหตุการณ์";
+    const priority=list.some(event=>event.priority);
+    const label=calLongDate.format(new Date(key))+" · "+list.length+" เหตุการณ์"+
+      (priority?" · มีเหตุการณ์ที่ตลาดจับตา":"");
     return '<button type="button" class="cal-date" data-cal-day="'+key+'" aria-pressed="'+(key===calSelected)+'"'+
-      (key===today?' aria-current="date"':"")+' aria-label="'+esc(label)+'"><span class="cal-number">'+day+'</span>'+previews+count+'</button>';
+      (key===today?' aria-current="date"':"")+' aria-label="'+esc(label)+'"><span class="cal-date-heading">'+
+      '<span class="cal-number">'+day+'</span>'+(priority?calStar:"")+'</span>'+previews+count+'</button>';
   }).join("");
   $("#cal-title").textContent=calMonthName.format(first);
   $("#cal-month").value=calMonth;
@@ -1274,7 +1286,8 @@ function renderCalendar(){
   $("#cal-day-title").textContent=calLongDate.format(new Date(calSelected));
   $("#cal-day-events").innerHTML=(byDay.get(calSelected)||[]).map(event=>
     '<article class="cal-entry"><span class="small cal-'+event.kind+'">'+esc(calKind[event.kind])+
-    ' · '+(event.m==="th"?"ไทย":"สหรัฐฯ")+'</span><b>'+esc(event.title)+'</b>'+
+    ' · '+(event.m==="th"?"ไทย":"สหรัฐฯ")+'</span><b>'+
+    (event.priority?calStar+' <span class="sr-only">เหตุการณ์ที่ตลาดจับตา · </span>':"")+esc(event.title)+'</b>'+
     (event.company?'<span class="small mute">'+esc(event.company)+'</span>':"")+
     '<span class="small">'+esc(eventTime(event))+' · '+esc(event.status)+
     (event.asof?' · ข้อมูล ณ '+esc(event.asof):"")+'</span>'+
@@ -1288,7 +1301,8 @@ function renderCalendar(){
   const alert=$("#cal-alerts");
   alert.classList.toggle("hide",!upcoming.length);
   alert.innerHTML=upcoming.length?'<b>เหตุการณ์ใน 3 วันข้างหน้า · '+upcoming.length+' รายการ</b><ul>'+
-    upcoming.slice(0,4).map(event=>'<li><button type="button" class="link" data-cal-day="'+esc(event.day)+'">'+esc(event.title)+' · '+
+    upcoming.slice(0,4).map(event=>'<li><button type="button" class="link" data-cal-day="'+esc(event.day)+'">'+
+      (event.priority?calStar+' <span class="sr-only">เหตุการณ์ที่ตลาดจับตา · </span>':"")+esc(event.title)+' · '+
       esc(event.day.slice(5))+' · '+esc(eventTime(event))+(event.kind==="earnings"?" · ประมาณการ":"")+'</button></li>').join("")+'</ul>':"";
 }
 async function openCalendar(){
