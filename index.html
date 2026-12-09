@@ -114,6 +114,23 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
  .cal-panel{padding:10px}
 }
 @media(max-width:430px){nav a{font-size:10px}}
+/* sector rotation */
+.rotation h2{margin:0;font-size:21px}
+.rotation .rotation-summary{margin:6px 0 0}
+.rotation-curve{display:block;width:100%;height:clamp(90px,12vw,135px);margin-top:8px}
+.rotation-phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rotation-phase{padding:9px;border:1px solid var(--line);background:var(--soft);border-radius:10px;min-width:0}
+.rotation-phase[data-active=true]{border-color:var(--ink)}
+.rotation-phase h3{margin:0 0 4px;font-size:14px}
+.rotation-phase ul{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:4px}
+.rotation-phase button{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 6px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 6px;width:100%;font-size:12px;min-height:34px;overflow-wrap:anywhere}
+.rotation-phase button:hover,.rotation-phase button:focus-visible{border-color:var(--ink)}
+.rotation-phase small{color:var(--mute)}
+.rotation-missing{margin:9px 0 0}
+@media(max-width:620px){
+ .rotation-phases{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rotation-curve{height:96px}
+}
 /* market analysis */
 #v-analysis{--analysis-up:var(--s2);--analysis-down:var(--s4)}
 #v-analysis h2,#v-analysis h3{margin:0;line-height:1.25}
@@ -292,6 +309,19 @@ details p{margin:4px 0 6px}
       <div class="sgrid" id="sgrid"></div>
     </div>
    </div>
+   <section class="card rotation" aria-labelledby="rotation-title">
+     <div class="secthead"><h2 id="rotation-title">วัฏจักรกลุ่มอุตสาหกรรม</h2><span class="small mute">S&amp;P 500 · ORBIT</span></div>
+     <div id="rotation-us" class="hide">
+      <p class="small rotation-summary" id="rotation-summary"></p>
+      <canvas class="rotation-curve" width="1200" height="135" id="rotation-curve" aria-hidden="true"></canvas>
+      <div class="rotation-phases" id="rotation-phases"></div>
+      <p class="small mute rotation-missing hide" id="rotation-missing"></p>
+      <p class="small mute rotation-summary">เส้นแสดงลำดับ Stage ตามแนวโน้มราคา เป็นภาพจำลองวัฏจักรตลาด</p>
+     </div>
+     <div id="rotation-th">
+      <button class="link" type="button" data-analysis-sector="">ดูวัฏจักรของ 11 กลุ่มใน S&amp;P 500 ›</button>
+     </div>
+   </section>
    <div class="card">
      <div class="secthead"><b>หุ้นน่าสนใจตอนนี้</b><button class="link" data-go="scan" data-preset="pick">ดูทั้งหมด</button></div>
      <div class="small mute" style="margin:-4px 0 10px">Stage 2 · RS 70 ขึ้นไป · ห่าง 52W High ไม่เกิน 10%</div>
@@ -700,6 +730,92 @@ function updateSortDirection(){
 }
 
 /* ---------- render ---------- */
+function drawRotationCurve(){
+  const canvas=$("#rotation-curve");
+  const width=canvas.clientWidth,height=canvas.clientHeight;
+  if(!width||!height)return;
+  const ctx=canvas.getContext("2d");
+  if(!ctx)return;
+  const scale=window.devicePixelRatio||1;
+  const activeStage=Number(canvas.dataset.stage);
+  canvas.width=Math.round(width*scale);
+  canvas.height=Math.round(height*scale);
+  ctx.setTransform(scale,0,0,scale,0,0);
+  const nodes=[[150,106],[450,70],[750,24],[1050,72]];
+  ctx.save();
+  ctx.scale(width/1200,height/135);
+  ctx.lineWidth=3;
+  ctx.strokeStyle="#8299a4";
+  ctx.setLineDash([6,7]);
+  nodes.forEach(([x,y])=>{
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,131);ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(18,95);
+  ctx.bezierCurveTo(63,103,100,106,150,106);
+  ctx.bezierCurveTo(280,106,352,91,450,70);
+  ctx.bezierCurveTo(552,46,643,24,750,24);
+  ctx.bezierCurveTo(870,24,953,49,1050,72);
+  ctx.bezierCurveTo(1110,88,1150,97,1182,100);
+  ctx.lineWidth=4;
+  ctx.strokeStyle="#438bad";
+  ctx.stroke();
+  ctx.restore();
+  ctx.font="bold 13px sans-serif";
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+  nodes.forEach(([px,py],i)=>{
+    const x=px*width/1200,y=py*height/135;
+    const active=i+1===activeStage;
+    ctx.beginPath();
+    ctx.arc(x,y,active?13:10,0,Math.PI*2);
+    ctx.fillStyle=active?"#825713":"#24576e";
+    ctx.fill();
+    ctx.fillStyle="#fff";
+    ctx.fillText(String(i+1),x,y+1);
+  });
+}
+function renderRotation(benchmark){
+  const visible=market==="us";
+  $("#rotation-us").classList.toggle("hide",!visible);
+  $("#rotation-th").classList.toggle("hide",visible);
+  if(!visible)return;
+
+  const benchWeek=benchmark&&!benchmark.stale&&latestOrbitWeek(benchmark);
+  const week=benchWeek?.week;
+  const sectors=new Map(idxRows.filter(row=>row.gics).map(row=>[row.gics,row]));
+  const phases=[[],[],[],[],[]];
+  const missing=[];
+  for(const [gics,name] of Object.entries(SEC_TH)){
+    const sector=sectors.get(gics);
+    const last=sector&&!sector.stale&&latestOrbitWeek(sector);
+    if(week&&last?.week===week&&last.stage>=1&&last.stage<=4){
+      phases[last.stage].push({gics,name,symbol:sector.sym});
+    }else missing.push(name);
+  }
+
+  const activeStage=benchWeek?.stage||0;
+  $("#rotation-summary").textContent=week
+    ? "สัปดาห์สิ้นสุด "+week+(activeStage?" · S&P 500 Stage "+activeStage+" "+STN[activeStage]:"")
+    : "รอข้อมูล ORBIT ของสัปดาห์ที่ปิดแล้ว";
+  $("#rotation-phases").innerHTML=phases.slice(1).map((items,i)=>{
+    const stage=i+1;
+    const active=stage===activeStage;
+    const entries=items.map(({gics,name,symbol})=>`<li><button type="button" data-analysis-sector="${esc(gics)}">
+      <span>${esc(name)}</span><small>${esc(symbol)} ›</small></button></li>`).join("");
+    return `<section class="rotation-phase" data-active="${active}">
+      <h3><span class="pill k${stage}">S${stage}</span> ${STN[stage]}</h3>
+      ${active?'<span class="small mute">S&amp;P 500</span>':""}
+      ${entries?`<ul>${entries}</ul>`:'<span class="small mute">–</span>'}
+    </section>`;
+  }).join("");
+  const pending=$("#rotation-missing");
+  pending.classList.toggle("hide",!week||!missing.length);
+  pending.textContent="รอข้อมูลสัปดาห์เดียวกัน · "+missing.join(", ");
+  $("#rotation-curve").dataset.stage=activeStage;
+  drawRotationCurve();
+}
 function render(){
   const M=MK[market];
   $("#title").textContent="Stage Scanner";
@@ -724,6 +840,7 @@ function render(){
   $("#picks").innerHTML=picks.slice(0,6).map(card).join("")||'<div class="empty">ตอนนี้ยังไม่มีหุ้นที่ผ่านเกณฑ์</div>';
   $("#secs").innerHTML=idxRows.filter(r=>r.sym!==M.bench).map(r=>{const n=r.gics?rows.filter(x=>x.sec===r.gics).length:0;
     return r.gics&&n?`<button class="sec" data-go="scan" data-sec="${esc(r.gics)}"><span>${esc(r.n)} <span class="mute small">${n} ตัว ›</span></span><span class="pill k${r.st}">S${r.st||"–"}</span></button>`:`<div class="sec"><span>${esc(r.n)}</span><span class="pill k${r.st}">S${r.st||"–"}</span></div>`}).join("")||'<span class="mute small">ไม่มีข้อมูล</span>';
+  renderRotation(bench);
   // status
   $("#dot").className="dot"+(srcInfo.live?" on":"");
   $("#src").textContent=srcInfo.live?"อัปเดต "+new Date(srcInfo.at).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"ยังไม่มีข้อมูล";
@@ -1470,6 +1587,7 @@ $("#dstar").onclick=()=>{if(selSym)toggleWatch(selSym)};
 $("#tosize").onclick=()=>{const r=rows.find(x=>x.sym===selSym);if(!r)return;$("#pe").value=r.c??"";const ma=latestOrbitWeek(r)?.s30;$("#ps").value=ma?+(ma*0.97).toFixed(2):"";$("#pfor").textContent="กำลังคำนวณให้ "+r.n+" · จุดตัดขาดทุนตั้งไว้ใต้เส้น 30 สัปดาห์ 3% แก้ได้";calc();closeSheet();go("sizing")};
 ["#pc","#pr","#pe","#ps","#pm","#pl"].forEach(id=>$(id).addEventListener("input",()=>{if(id==="#pl")$("#pl").dataset.touched=1;calc()}));
 if(Object.keys(MARKETS).length<2)$("#mk").classList.add("hide");
+new ResizeObserver(drawRotationCurve).observe($("#rotation-curve"));
 route();loadMarket();calc();
 }
 </script>
