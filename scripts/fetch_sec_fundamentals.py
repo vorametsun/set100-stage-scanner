@@ -11,6 +11,8 @@ from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from us_dr import additional_dr_stocks
+
 ROOT = Path(__file__).resolve().parent.parent
 TICKERS = "https://www.sec.gov/files/company_tickers.json"
 FACTS = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
@@ -151,6 +153,7 @@ def main():
                   for entry in download(TICKERS).values()}
     if sum(ticker_key(symbol) in issuer_map for symbol in symbols) < len(symbols) * 0.8:
         raise RuntimeError("Too few symbols matched the SEC issuer list")
+    symbols.extend(additional_dr_stocks(symbols))
     previous = json.loads(OUTPUT.read_text())["rows"] if OUTPUT.exists() else {}
     rows = {}
     issuers = {}
