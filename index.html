@@ -148,7 +148,13 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 .chip{flex:none;border-radius:999px;min-height:38px;padding:0 14px;font-size:14px;background:var(--card)}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip .n{opacity:.7;font-weight:500;margin-left:4px}
-#sort{min-height:38px;font-size:14px;padding:0 8px;border-radius:999px}
+.sort-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;max-width:64%}
+#sort,#sort-direction{min-height:40px;font-size:14px;padding:0 10px;border-radius:999px}
+#sort-direction{white-space:nowrap}
+@media(max-width:580px){
+  .scan-sort-row{display:grid;gap:6px}
+  .sort-controls{max-width:100%;width:100%}
+}
 .cnt{font-size:13px;color:var(--mute)}
 /* stock cards */
 .list{display:grid;gap:8px}
@@ -309,11 +315,22 @@ details p{margin:4px 0 6px}
 
  <section class="view" id="v-scan">
   <div class="tools">
-    <div class="row">
+    <div class="row scan-sort-row">
       <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><input id="q" type="search" placeholder="ค้นหาชื่อหุ้น" aria-label="ค้นหาชื่อหุ้น" autocomplete="off"></label>
-      <select id="sort" aria-label="เรียงตาม">
-        <option value="rs">RS สูงสุด</option><option value="investmentRating">เรตติ้ง Technical + Fundamental</option><option value="dh">ใกล้ 52W High</option><option value="d30">ห่างเส้น 30W มากสุด</option><option value="vr">วอลุ่มพุ่ง</option><option value="n">ชื่อ ก-ฮ / A-Z</option>
-      </select>
+      <div class="sort-controls">
+        <select id="sort" aria-label="เกณฑ์การเรียงหุ้น">
+          <option value="rs">RS</option>
+          <option value="investmentRating">เรตติ้ง Technical + Fundamental</option>
+          <option value="dh">ระยะจาก 52W High</option>
+          <option value="dl">ระยะจาก 52W Low</option>
+          <option value="distance30">ระยะจาก SMA30W</option>
+          <option value="d30">ส่วนต่างจาก SMA30W (+/−)</option>
+          <option value="vr">วอลุ่มเทียบเฉลี่ย</option>
+          <option value="c">ราคา</option>
+          <option value="n">ชื่อหุ้น</option>
+        </select>
+        <button type="button" id="sort-direction">สูงสุด</button>
+      </div>
     </div>
     <div class="chips" id="presets" role="group" aria-label="ตัวกรองสำเร็จรูป"></div>
     <div class="row hide" id="secrow"><select id="sec" aria-label="กลุ่มอุตสาหกรรม" style="flex:1;min-height:38px;font-size:14px;border-radius:999px"></select></div>
@@ -427,7 +444,7 @@ const px=v=>v==null||!isFinite(v)?"–":f(v,v>=1000?0:2);
 let market=ls.get("ss_mk","th"); if(!MARKETS[market])market="th";
 let rows=[], idxRows=[], meta={}, srcInfo={live:false,at:null};
 let fSec="all", fSub="all";
-let preset="all", fStage="all", sortK="rs", limit=60, selSym=null, view="market";
+let preset="all", fStage="all", sortK="rs", sortDirection="desc", limit=60, selSym=null, view="market";
 let watch=new Set();
 const MK={th:{bench:"TDEX.BK",cur:"บาท",lot:100},us:{bench:"^GSPC",cur:"USD",lot:1}}; // overwritten from the data file
 
@@ -497,6 +514,7 @@ function enrich(list,bench){
     const ma=latestOrbitWeek(r)?.s30;
     r.d30=ma?(r.c/ma-1)*100:null;
     r.dh=r.h52?(r.c/r.h52-1)*100:null;
+    r.dl=r.l52?(r.c/r.l52-1)*100:null;
     r.raw=0.4*(r.p3??0)+0.3*(r.p6??0)+0.3*(r.pY??0);
     r.vsB=bench&&r.p6!=null?r.p6-(bench.p6??0):null;
   });
@@ -575,15 +593,48 @@ function card(r,showWeekly=false){
   const rating=r.investmentRating;
   const trend=r.trendTemplate?.filter(Boolean).length;
   const ratingLine=[rating!=null?`เรตติ้ง ${ratingGrade(rating)} · ${rating}/100`:"",trend!=null?`Minervini ${trend}/7`:""].filter(Boolean).join(" · ");
+  const distanceText=sortK==="dl" ? "Low "+pc(r.dl,1)
+    : r.dh!=null&&r.dh>-0.5?"New High":"High "+pc(r.dh,0);
   const tag=r.bo?'<span class="tag c2">Breakout</span>':r.nh&&r.st===2?'<span class="tag c2">ใกล้ High</span>':"";
   return `<div class="stk" role="button" tabindex="0" data-s="${esc(r.sym)}" aria-label="${esc(r.n)} Stage ${r.st}">
 <span class="bar k${r.st}"></span>
 <div><div class="nm">${esc(r.n)} <span class="pill k${r.st}">S${r.st||"–"}</span> ${tag}</div>
 <div class="sub"><span class="c${r.st}">${r.hd}</span>${r.sec?" · "+esc(secLabel(r)):""} · 30W <span class="${r.d30>0?"pos":"neg"}">${pc(r.d30)}</span></div>${showWeekly===true?`<div class="sub">สัปดาห์ปิด · ${esc(weeklyChange(r))}</div>`:""}${ratingLine?`<div class="sub">${esc(ratingLine)}</div>`:""}</div>
-<div class="px"><b>${px(r.c)}</b><span class="mute">${r.dh!=null&&r.dh>-0.5?"New High":"High "+pc(r.dh,0)}</span></div>
+<div class="px"><b>${px(r.c)}</b><span class="mute">${esc(distanceText)}</span></div>
 <div style="display:flex;align-items:center"><div class="rs" title="RS">${r.rs??"–"}<small>RS</small></div><button class="star${w?" on":""}" data-w="${esc(r.sym)}" aria-label="${w?"เลิกจับตา":"จับตา"} ${esc(r.n)}" aria-pressed="${w}">${w?"★":"☆"}</button></div></div>`;
 }
-const sorter=(a,b)=>sortK==="n"?a.n.localeCompare(b.n):((b[sortK]??-1e9)-(a[sortK]??-1e9));
+const sortLabels={
+  rs:["ต่ำสุด","สูงสุด","desc"],
+  investmentRating:["ต่ำสุด","สูงสุด","desc"],
+  dh:["ใกล้สุด","ไกลสุด","asc"],
+  dl:["ใกล้สุด","ไกลสุด","asc"],
+  distance30:["ใกล้สุด","ไกลสุด","asc"],
+  d30:["ต่ำสุด","สูงสุด","desc"],
+  vr:["ต่ำสุด","สูงสุด","desc"],
+  c:["ต่ำสุด","สูงสุด","desc"],
+  n:["ก–ฮ / A–Z","ฮ–ก / Z–A","asc"]
+};
+function sortValue(row){
+  const value=row[sortK==="distance30"?"d30":sortK];
+  if(!Number.isFinite(value))return null;
+  return ["dh","dl","distance30"].includes(sortK)?Math.abs(value):value;
+}
+function sorter(a,b){
+  const sign=sortDirection==="asc"?1:-1;
+  if(sortK==="n")return sign*a.n.localeCompare(b.n);
+  const x=sortValue(a),y=sortValue(b);
+  if(x===null||y===null)return Number(x===null)-Number(y===null);
+  return sign*(x-y);
+}
+function updateSortDirection(){
+  const [low,high]=sortLabels[sortK];
+  const isAscending=sortDirection==="asc";
+  const current=isAscending?low:high;
+  const next=isAscending?high:low;
+  const button=$("#sort-direction");
+  button.textContent=current;
+  button.setAttribute("aria-label","เรียง "+current+" กดเพื่อสลับเป็น "+next);
+}
 
 /* ---------- render ---------- */
 function render(){
@@ -1098,7 +1149,22 @@ function openAnalysisSector(gics){
 $("#mk").onchange=e=>{fSec="all";fSub="all";selectMarket(e.target.value);render()};
 $("#q").oninput=()=>{limit=60;scan()};
 $("#sec").onchange=e=>{fSec=e.target.value;fSub="all";limit=60;scan()};
-$("#sort").onchange=e=>{sortK=e.target.value;scan();wl()};
+function applySort(){
+  limit=60;
+  updateSortDirection();
+  scan();
+  wl();
+}
+$("#sort").onchange=e=>{
+  sortK=e.target.value;
+  sortDirection=sortLabels[sortK][2];
+  applySort();
+};
+$("#sort-direction").onclick=()=>{
+  sortDirection=sortDirection==="asc"?"desc":"asc";
+  applySort();
+};
+updateSortDirection();
 $("#more").onclick=()=>{limit+=60;scan()};
 const toggleWatch=s=>{watch.has(s)?watch.delete(s):watch.add(s);ls.set("ss_watch_"+market,[...watch]);
   const seen=ls.get("ss_seen_"+market,{}),r=rows.find(x=>x.sym===s);const week=r&&!r.stale&&latestOrbitWeek(r);if(week){seen[s]={st:r.st,orbitWeek:week.week};ls.set("ss_seen_"+market,seen)}
