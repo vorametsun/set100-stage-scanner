@@ -80,7 +80,13 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 #investment-rating h3{margin:0 0 8px}
 #investment-rating p,#sec-earnings-history p{margin:6px 0}
 #investment-rating summary{cursor:pointer}
-.rating-breakdown{margin:5px 0 10px;padding-left:20px;font-size:13px}
+.rating-breakdown{margin:6px 0 12px;padding-inline-start:20px;font-size:13px}
+.rating-breakdown li{padding-block:2px}
+.rating-section + .rating-section{border-top:1px solid var(--line);padding-top:10px}
+.rating-section h4{font-size:16px;margin:4px 0 8px}
+.rating-section h5{font-size:14px;margin:6px 0}
+.rating-check{display:inline-block;min-width:1em;font-weight:800}
+.rating-reason{color:var(--mute)}
 .learn-score-summary{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 14px}
 .learn-score-summary p{margin:4px 0 0}
 .learn-scores{width:100%;border-collapse:collapse;text-align:left;margin:8px 0}
@@ -700,17 +706,41 @@ function renderRating(row){
   const p=ratingParts(row);
   const value=n=>n==null?"ข้อมูลไม่พอ":n+"/50";
   const grade=p.total==null?"ข้อมูลไม่พอสำหรับเรตติ้งรวม":`${ratingGrade(p.total)} · ${p.total}/100`;
-  const why=p.passed==null?"ข้อมูลราคาไม่พอ":p.passed+"/7";
+  const orbitPoints=p.stagePoints==null||p.technical==null?"ข้อมูลไม่พอ":p.stagePoints+"/25";
   const trend=row.trendTemplate?.length===7
-    ? `<ul class="rating-breakdown">${trendLabels.map((name,i)=>`<li>${row.trendTemplate[i]?"ผ่าน":"ไม่ผ่าน"} · ${esc(name)}</li>`).join("")}</ul>`:"";
-  const checks=p.checks.map(([name,points,max])=>`<li>${esc(name)} · ${points==null?"ข้อมูลไม่พอ":points+"/"+max}</li>`).join("");
+    ? `<ul class="rating-breakdown">${trendLabels.map((name,i)=>{
+      const passed=row.trendTemplate[i];
+      const label=passed===true?"ผ่าน":passed===false?"ไม่ผ่าน":"ข้อมูลไม่พอ";
+      const mark=passed===true?"✓":passed===false?"✗":"–";
+      const color=passed===true?"c2":passed===false?"c4":"mute";
+      return `<li><span class="rating-check ${color}" role="img" aria-label="${label}">${mark}</span> ${esc(name)}</li>`;
+    }).join("")}</ul>`
+    : '<p class="small mute">รอข้อมูลราคาสำหรับเกณฑ์ทั้ง 7 ข้อ</p>';
+  const fund=row.fund||{};
+  const [eps,revenue,roe,margin]=p.checks.map(([,points])=>points);
+  const reasons=[
+    eps==null?"ข้อมูล EPS ไม่ครบเกณฑ์":fund.eps<=0?"EPS ไม่เป็นบวก":"EPS เปลี่ยน "+pc(fund.epsG,2),
+    revenue==null?"ข้อมูลรายได้ไม่ครบเกณฑ์":"รายได้เปลี่ยน "+pc(fund.revG,2),
+    roe==null?"ข้อมูล ROE ไม่ครบเกณฑ์":!Number.isFinite(fund.eps)?"ข้อมูล EPS ไม่พอ":fund.eps<=0?"EPS ไม่เป็นบวก":"ROE "+pc(fund.roe,2),
+    margin==null?"ข้อมูลอัตรากำไรไม่ครบเกณฑ์":"อัตรากำไรสุทธิ "+pc(fund.margin,2)
+  ];
+  const checks=p.checks.map(([name,points,max],i)=>
+    `<li><b>${esc(name)} · ${points==null?"ข้อมูลไม่พอ":points+"/"+max}</b> <span class="rating-reason">· ${esc(reasons[i])}</span></li>`).join("");
   $("#rating-detail").innerHTML=`<strong>${grade}</strong>
     <div class="rating-grid"><div class="fact"><span>Technical</span><b>${value(p.technical)}</b></div>
       <div class="fact"><span>Fundamental</span><b>${value(p.fundamental)}</b></div></div>
     <details><summary>ดูเกณฑ์และคะแนนรายข้อ</summary>
-      <p class="small">ORBIT Stage ${row.st||"–"} · ${p.technical==null?"ข้อมูลไม่พอ":p.stagePoints+"/25"} · Minervini ${why}</p>
-      ${trend}<ul class="rating-breakdown">${checks}</ul>
-      <p class="small mute">ราคา ${esc(row.date||"–")} · ข้อมูลพื้นฐาน ${esc(row.fund?.asof||"–")}</p>
+      <section class="rating-section">
+        <h4>Technical · ${value(p.technical)}</h4>
+        <h5>ORBIT Stage ${row.st||"–"} · ${orbitPoints}</h5>
+        <h5>Minervini ${p.passed==null?"· ข้อมูลไม่พอ":p.passed+"/7"}</h5>
+        ${trend}
+      </section>
+      <section class="rating-section">
+        <h4>Fundamental · ${value(p.fundamental)}</h4>
+        <ul class="rating-breakdown">${checks}</ul>
+      </section>
+      <p class="small mute">ราคา ${esc(row.date||"–")} · ข้อมูลพื้นฐาน ${esc(fund.asof||"–")}</p>
     </details>
     <p class="small mute">คะแนนคัดกรองหุ้นเติบโต · ดู P/E และงบเพื่อประเมินมูลค่าเพิ่มเติม</p>`;
 }
