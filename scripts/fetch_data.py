@@ -74,6 +74,19 @@ def download(symbols):
     return frames
 
 
+def closed_month_prices(frame, now):
+    if frame is None:
+        return []
+    current_month = now.astimezone(ZoneInfo("America/New_York")).strftime("%Y-%m")
+    close = frame["Close"].dropna().sort_index()
+    monthly = close.groupby(close.index.strftime("%Y-%m")).last()
+    return [
+        [month, price]
+        for month, value in monthly.items()
+        if month < current_month and (price := r(value, 2)) is not None and price > 0
+    ][-24:]
+
+
 def completed_cutoff(last_trade, market, now):
     """Friday label for the latest eligible market week."""
     local = now.astimezone(ZoneInfo({"th": "Asia/Bangkok", "us": "America/New_York"}[market]))
@@ -313,6 +326,8 @@ def main():
         "themes": themes,
         "rows": rows,
     }
+    if market == "us":
+        out["sp500Monthly"] = closed_month_prices(frames.get("^GSPC"), now)
     (ROOT / "data" / f"{market}.json").write_text(
         json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{market}: {len(rows)} stocks, {len(indices)} indices, missing: {missing}")

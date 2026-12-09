@@ -117,11 +117,11 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 /* sector rotation */
 .rotation h2{margin:0;font-size:21px}
 .rotation .rotation-summary{margin:6px 0 0}
-.rotation-curve{display:block;width:100%;height:clamp(116px,15vw,166px);margin-top:8px}
-.rotation-legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 10px}
-.rotation-legend span{display:inline-flex;align-items:center;gap:5px}
-.rotation-legend i{width:16px;border-top:3px solid #bb533c}
-.rotation-legend .rotation-economy{border-top:3px dashed #3785ac}
+.rotation-curve{display:block;width:100%;height:210px;margin:7px 0 12px}
+.rotation-input{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:6px 0}
+.rotation-input input{max-width:100%;font:inherit}
+.rotation-timeline{margin-top:14px;border-top:1px solid var(--line)}
+.rotation-timeline h3{margin:12px 0 0;font-size:16px}
 .rotation-phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .rotation-phase{padding:9px;border:1px solid var(--line);background:var(--soft);border-radius:10px;min-width:0}
 .rotation-phase[data-active=true]{border-color:var(--ink)}
@@ -133,7 +133,6 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 .rotation-missing{margin:9px 0 0}
 @media(max-width:620px){
  .rotation-phases{grid-template-columns:repeat(2,minmax(0,1fr))}
- .rotation-curve{height:116px}
 }
 /* market analysis */
 #v-analysis{--analysis-up:var(--s2);--analysis-down:var(--s4)}
@@ -317,16 +316,21 @@ details p{margin:4px 0 6px}
      <div class="secthead"><h2 id="rotation-title">วัฏจักรกลุ่มอุตสาหกรรม</h2><span class="small mute">S&amp;P 500 · ORBIT</span></div>
      <div id="rotation-us" class="hide">
       <p class="small rotation-summary" id="rotation-summary"></p>
-      <canvas class="rotation-curve" width="1200" height="166" id="rotation-curve" role="img"
-       aria-label="ภาพจำลองสองเส้น จุดต่ำสุดและจุดสูงสุดของตลาดหุ้นมาก่อนเศรษฐกิจ ตัวเลข 1 ถึง 4 ตรงกับ Stage ด้านล่าง"></canvas>
-      <div class="rotation-legend small">
-       <span><i aria-hidden="true"></i>ตลาดหุ้น (Market)</span>
-       <span><i class="rotation-economy" aria-hidden="true"></i>เศรษฐกิจ (Economy)</span>
-      </div>
       <div class="rotation-phases" id="rotation-phases"></div>
       <p class="small mute rotation-missing hide" id="rotation-missing"></p>
-      <p class="small mute rotation-summary">เส้นทั้งสองเป็นภาพจำลองแนวคิดที่ตลาดหุ้นอาจนำเศรษฐกิจ ตำแหน่ง S&amp;P 500 และรายกลุ่มใช้ ORBIT จากราคาสัปดาห์ที่ปิดแล้ว</p>
-      <p class="small mute rotation-summary"><a href="https://seekingalpha.com/article/306254-market-vs-economic-cycles-and-sector-rotation" target="_blank" rel="noopener noreferrer">อ่านแนวคิดวัฏจักรตลาดและเศรษฐกิจ ↗</a></p>
+      <section class="rotation-timeline" aria-labelledby="rotation-timeline-title">
+       <h3 id="rotation-timeline-title">ตลาดหุ้นและเศรษฐกิจสหรัฐฯ</h3>
+       <div class="rotation-input small">
+        <a href="https://fred.stlouisfed.org/graph/fredgraph.csv?id=CFNAIMA3" target="_blank" rel="noopener noreferrer">ดาวน์โหลด CFNAI‑MA3 จาก FRED ↗</a>
+        <label>เปิด CSV บนเครื่อง <input id="rotation-csv" type="file" accept=".csv,text/csv"></label>
+       </div>
+       <p id="rotation-market-latest" class="small rotation-summary"></p>
+       <p id="rotation-economy-latest" class="small rotation-summary" role="status">เปิดไฟล์ CSV เพื่อแสดงเส้นเศรษฐกิจ</p>
+       <canvas class="rotation-curve hide" width="1200" height="210" id="rotation-curve" role="img"
+        aria-label="ราคาปิดรายเดือน S&amp;P 500 และ CFNAI-MA3 ตามเดือนของข้อมูล"></canvas>
+       <p class="small mute rotation-summary">S&amp;P 500 จาก Yahoo Finance · CFNAI‑MA3 จาก Chicago Fed ผ่าน FRED · กราฟเรียงตามเดือนของข้อมูล</p>
+       <a class="small" href="https://fred.stlouisfed.org/releases/calendar?rid=219" target="_blank" rel="noopener noreferrer">ดูวันประกาศ CFNAI ↗</a>
+      </section>
      </div>
      <div id="rotation-th">
       <button class="link" type="button" data-analysis-sector="">ดูวัฏจักรของ 11 กลุ่มใน S&amp;P 500 ›</button>
@@ -756,70 +760,120 @@ function updateSortDirection(){
 }
 
 /* ---------- render ---------- */
+let economyMonths=new Map();
+function parseEconomyCsv(csv){
+  const [header,...lines]=csv.trim().split(/\r?\n/);
+  const split=line=>line.split(",").map(cell=>cell.trim().replace(/^"|"$/g,""));
+  const columns=split(header.replace(/^\uFEFF/,""));
+  const date=columns.findIndex(column=>/^(observation_date|date)$/i.test(column));
+  const value=columns.indexOf("CFNAIMA3");
+  if(date<0||value<0)return new Map();
+  const points=new Map();
+  for(const line of lines){
+    const fields=split(line);
+    const month=fields[date]?.match(/^(\d{4}-(?:0[1-9]|1[0-2]))-01$/)?.[1];
+    if(month&&fields[value]&&Number.isFinite(Number(fields[value])))points.set(month,Number(fields[value]));
+  }
+  return points;
+}
 function drawRotationCurve(){
   const canvas=$("#rotation-curve");
+  const marketPoints=meta.market==="us"?meta.sp500Monthly||[]:[];
+  const exchange=marketPoints.at(-1);
+  canvas.classList.toggle("hide",!exchange);
+  $("#rotation-market-latest").textContent=exchange
+    ? "S&P 500 · "+exchange[0]+" · "+f(exchange[1],2)+" จุด"
+    : "รอราคาปิดรายเดือนจากรอบอัปเดตข้อมูล";
+  if(!exchange)return;
   const width=canvas.clientWidth,height=canvas.clientHeight;
   if(!width||!height)return;
   const ctx=canvas.getContext("2d");
   if(!ctx)return;
-  const scale=window.devicePixelRatio||1;
-  const activeStage=Number(canvas.dataset.stage);
-  canvas.width=Math.round(width*scale);
-  canvas.height=Math.round(height*scale);
-  ctx.setTransform(scale,0,0,scale,0,0);
-  const middle=height/2;
-  const stages=[0.125,0.375,0.625,0.875];
-  const marketTrough=stages[0],economyTrough=0.31;
-  const yAt=(phase,trough)=>middle+height*0.31*Math.cos((phase-trough)*Math.PI*2);
-
-  ctx.lineWidth=1;
-  ctx.strokeStyle="#8299a4";
-  ctx.globalAlpha=0.45;
-  ctx.beginPath();
-  ctx.moveTo(0,middle);
-  ctx.lineTo(width,middle);
-  ctx.stroke();
-  ctx.globalAlpha=1;
-
-  for(const [trough,color,fill,dash] of [
-    [economyTrough,"#3785ac","rgba(55,133,172,0.16)",[6,4]],
-    [marketTrough,"#bb533c","rgba(187,83,60,0.13)",[]]
-  ]){
-    ctx.beginPath();
-    ctx.moveTo(0,yAt(0,trough));
-    for(let step=1;step<=80;step++){
-      const phase=step/80;
-      ctx.lineTo(phase*width,yAt(phase,trough));
-    }
-    ctx.lineWidth=2.5;
-    ctx.strokeStyle=color;
-    ctx.setLineDash(dash);
-    ctx.stroke();
-    ctx.lineTo(width,middle);
-    ctx.lineTo(0,middle);
-    ctx.closePath();
-    ctx.fillStyle=fill;
-    ctx.fill();
+  const ratio=window.devicePixelRatio||1;
+  canvas.width=Math.round(width*ratio);
+  canvas.height=Math.round(height*ratio);
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  const axisColor=getComputedStyle(canvas).color;
+  const index=month=>Number(month.slice(0,4))*12+Number(month.slice(5))-1;
+  const start=index(marketPoints[0][0]),end=index(exchange[0]);
+  const x=month=>57+(index(month)-start)/Math.max(1,end-start)*(width-72);
+  const economyPoints=[...economyMonths].sort(([a],[b])=>a.localeCompare(b))
+    .filter(([month])=>index(month)>=start&&index(month)<=end);
+  if(economyMonths.size&&!economyPoints.length){
+    $("#rotation-economy-latest").textContent="ไฟล์ CFNAI‑MA3 ไม่มีเดือนที่ตรงกับช่วงราคาตลาด";
   }
-  ctx.setLineDash([]);
-  ctx.font="bold 13px sans-serif";
-  ctx.textAlign="center";
-  ctx.textBaseline="middle";
-  stages.forEach((phase,i)=>{
-    const x=phase*width,y=yAt(phase,marketTrough);
-    const active=i+1===activeStage;
-    ctx.beginPath();
-    ctx.arc(x,y,active?13:10,0,Math.PI*2);
-    ctx.fillStyle=active?"#74291e":"#a64736";
-    ctx.fill();
-    if(active){
-      ctx.lineWidth=2;
-      ctx.strokeStyle="#f2b553";
-      ctx.stroke();
+
+  function plot(points,top,bottom,color,includeZero,label){
+    const values=points.map(([,value])=>value);
+    if(includeZero)values.push(0);
+    if(!points.length){
+      ctx.font="11px system-ui";
+      ctx.textAlign="left";
+      ctx.fillStyle=axisColor;
+      ctx.fillText(label+" · รอข้อมูล",57,top-6);
+      return;
     }
-    ctx.fillStyle="#fff";
-    ctx.fillText(String(i+1),x,y+1);
+    const low=Math.min(...values),span=Math.max(0.1,Math.max(...values)-low);
+    const y=value=>bottom-(value-low)/span*(bottom-top);
+    ctx.font="11px system-ui";
+    ctx.textAlign="right";
+    ctx.fillStyle=axisColor;
+    for(const value of [low,low+span]){
+      ctx.fillText(f(value,includeZero?2:0),52,y(value)+4);
+    }
+    ctx.strokeStyle=axisColor;
+    ctx.globalAlpha=0.25;
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(57,includeZero?y(0):bottom);
+    ctx.lineTo(width-15,includeZero?y(0):bottom);
+    ctx.stroke();
+    ctx.globalAlpha=1;
+
+    ctx.fillStyle=axisColor;
+    ctx.textAlign="left";
+    ctx.fillText(label,57,top-6);
+    ctx.strokeStyle=color;
+    ctx.fillStyle=color;
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    let previous;
+    for(const [month,value] of points){
+      if(index(month)-1===previous)ctx.lineTo(x(month),y(value));
+      else ctx.moveTo(x(month),y(value));
+      previous=index(month);
+    }
+    ctx.stroke();
+    if(points.length===1){
+      const [month,value]=points[0];
+      ctx.fillRect(x(month)-2,y(value)-2,4,4);
+    }
+  }
+  plot(marketPoints,22,89,"#bb533c",false,"Market · S&P 500");
+  plot(economyPoints,125,height-31,"#3785ac",true,"Economy · CFNAI-MA3");
+  ctx.textAlign="center";
+  ctx.fillStyle=axisColor;
+  marketPoints.forEach(([month],i)=>{
+    if(i===0||(i===marketPoints.length-1&&end-start>0)||(width>=550&&i%6===0&&marketPoints.length-i>2)){
+      ctx.fillText(month,x(month),height-5);
+    }
   });
+}
+async function openEconomyCsv(input){
+  const file=input.files?.[0];
+  if(!file)return;
+  try{
+    const points=parseEconomyCsv(await file.text());
+    if(!points.size)throw Error("No CFNAI data");
+    economyMonths=points;
+    const latest=[...points.keys()].sort().at(-1);
+    $("#rotation-economy-latest").textContent="CFNAI‑MA3 · "+latest+" · "+f(points.get(latest),2);
+    drawRotationCurve();
+  }catch{
+    $("#rotation-economy-latest").textContent="อ่านไฟล์ไม่ได้ กรุณาเลือก CSV ของ CFNAI‑MA3 จาก FRED";
+  }finally{
+    input.value="";
+  }
 }
 function renderRotation(benchmark){
   const visible=market==="us";
@@ -858,7 +912,6 @@ function renderRotation(benchmark){
   const pending=$("#rotation-missing");
   pending.classList.toggle("hide",!week||!missing.length);
   pending.textContent="รอข้อมูลสัปดาห์เดียวกัน · "+missing.join(", ");
-  $("#rotation-curve").dataset.stage=activeStage;
   drawRotationCurve();
 }
 function render(){
@@ -1632,6 +1685,7 @@ $("#dstar").onclick=()=>{if(selSym)toggleWatch(selSym)};
 $("#tosize").onclick=()=>{const r=rows.find(x=>x.sym===selSym);if(!r)return;$("#pe").value=r.c??"";const ma=latestOrbitWeek(r)?.s30;$("#ps").value=ma?+(ma*0.97).toFixed(2):"";$("#pfor").textContent="กำลังคำนวณให้ "+r.n+" · จุดตัดขาดทุนตั้งไว้ใต้เส้น 30 สัปดาห์ 3% แก้ได้";calc();closeSheet();go("sizing")};
 ["#pc","#pr","#pe","#ps","#pm","#pl"].forEach(id=>$(id).addEventListener("input",()=>{if(id==="#pl")$("#pl").dataset.touched=1;calc()}));
 if(Object.keys(MARKETS).length<2)$("#mk").classList.add("hide");
+$("#rotation-csv").onchange=e=>openEconomyCsv(e.target);
 new ResizeObserver(drawRotationCurve).observe($("#rotation-curve"));
 route();loadMarket();calc();
 }
