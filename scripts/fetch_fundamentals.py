@@ -31,8 +31,11 @@ TV_COLS = {
     "mcap": "market_cap_basic", "pe": "price_earnings_ttm", "pb": "price_book_fq",
     "eps": "earnings_per_share_diluted_ttm", "epsG": "earnings_per_share_diluted_yoy_growth_ttm",
     "revG": "total_revenue_yoy_growth_ttm", "roe": "return_on_equity",
-    "margin": "net_margin_ttm", "dy": "dividend_yield_recent", "next": "earnings_release_next_date",
+    "margin": "net_margin_ttm", "dy": "dividends_yield_current", "next": "earnings_release_next_date",
+    # extra dividend columns: the first non-empty one becomes "dy"
+    "dy2": "dividends_yield", "dy3": "dividend_yield_recent",
 }
+DY_ALT = ["dy2", "dy3"]
 # our field -> (Yahoo .info key, multiply by). Yahoo gives ratios as fractions.
 YF_KEYS = {
     "name": ("longName", None), "sector": ("sector", None), "industry": ("industry", None),
@@ -83,6 +86,10 @@ def parse_tv(rows, cols, names, out):
                 v = r(val, 2 if field != "mcap" else 0)
                 if v is not None:
                     item[field] = v
+        for alt in DY_ALT:
+            val = item.pop(alt, None)
+            if "dy" not in item and val is not None:
+                item["dy"] = val
         if item:
             out[sym] = item
 
@@ -178,7 +185,7 @@ def main():
         elif n in prev:
             rows[n] = {**prev[n], "stale": True}
 
-    cover = {f: sum(1 for v in rows.values() if f in v) for f in TV_COLS}
+    cover = {f: sum(1 for v in rows.values() if f in v) for f in TV_COLS if f not in DY_ALT}
     data = {
         "market": market,
         "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
