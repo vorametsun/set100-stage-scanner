@@ -419,6 +419,7 @@ details p{margin:4px 0 6px}
           <option value="distance30">ระยะจาก SMA30W</option>
           <option value="d30">ส่วนต่างจาก SMA30W (+/−)</option>
           <option value="vr">วอลุ่มเทียบเฉลี่ย</option>
+          <option value="mcap">มูลค่าตลาด (Market Cap)</option>
           <option value="c">ราคา</option>
           <option value="n">ชื่อหุ้น</option>
         </select>
@@ -681,8 +682,21 @@ function weeklyComparison(row){
 }
 function weeklyChange(row){return weeklyComparison(row).text;
 }
-function card(r,showWeekly=false){
+function marketCap(row){
+  const value=row.fund?.mcap;
+  return Number.isFinite(value)&&value>0?value:null;
+}
+function formatMarketCap(value){
+  if(value==null)return "–";
+  const size=value>=1e12?f(value/1e12,2)+" ล้านล้าน":value>=1e9?f(value/1e9,1)+" พันล้าน":f(value/1e6,0)+" ล้าน";
+  return size+" "+MK[market].cur;
+}
+function card(r,showWeekly=false,showMarketCap=false){
   const w=watch.has(r.sym);
+  const cap=showMarketCap===true?marketCap(r):null;
+  const capLine=showMarketCap===true
+    ? `<div class="sub">มูลค่าตลาด ${esc(formatMarketCap(cap))}${cap!==null&&r.fund.stale?" · ข้อมูลรอบก่อน":""}</div>`
+    : "";
   const rating=r.investmentRating;
   const trend=r.trendTemplate?.filter(Boolean).length;
   const ratingLine=[rating!=null?`เรตติ้ง ${ratingGrade(rating)} · ${rating}/100`:"",trend!=null?`Minervini ${trend}/7`:""].filter(Boolean).join(" · ");
@@ -692,7 +706,7 @@ function card(r,showWeekly=false){
   return `<div class="stk" role="button" tabindex="0" data-s="${esc(r.sym)}" aria-label="${esc(r.n)} Stage ${r.st}">
 <span class="bar k${r.st}"></span>
 <div><div class="nm">${esc(r.n)} <span class="pill k${r.st}">S${r.st||"–"}</span> ${tag}</div>
-<div class="sub"><span class="c${r.st}">${r.hd}</span>${r.sec?" · "+esc(secLabel(r)):""} · 30W <span class="${r.d30>0?"pos":"neg"}">${pc(r.d30)}</span></div>${showWeekly===true?`<div class="sub">สัปดาห์ปิด · ${esc(weeklyChange(r))}</div>`:""}${ratingLine?`<div class="sub">${esc(ratingLine)}</div>`:""}</div>
+<div class="sub"><span class="c${r.st}">${r.hd}</span>${r.sec?" · "+esc(secLabel(r)):""} · 30W <span class="${r.d30>0?"pos":"neg"}">${pc(r.d30)}</span></div>${showWeekly===true?`<div class="sub">สัปดาห์ปิด · ${esc(weeklyChange(r))}</div>`:""}${ratingLine?`<div class="sub">${esc(ratingLine)}</div>`:""}${capLine}</div>
 <div class="px"><b>${px(r.c)}</b><span class="mute">${esc(distanceText)}</span></div>
 <div style="display:flex;align-items:center"><div class="rs" title="RS">${r.rs??"–"}<small>RS</small></div><button class="star${w?" on":""}" data-w="${esc(r.sym)}" aria-label="${w?"เลิกจับตา":"จับตา"} ${esc(r.n)}" aria-pressed="${w}">${w?"★":"☆"}</button></div></div>`;
 }
@@ -704,10 +718,12 @@ const sortLabels={
   distance30:["ใกล้สุด","ไกลสุด","asc"],
   d30:["ต่ำสุด","สูงสุด","desc"],
   vr:["ต่ำสุด","สูงสุด","desc"],
+  mcap:["ต่ำสุด","สูงสุด","desc"],
   c:["ต่ำสุด","สูงสุด","desc"],
   n:["ก–ฮ / A–Z","ฮ–ก / Z–A","asc"]
 };
 function sortValue(row){
+  if(sortK==="mcap")return marketCap(row);
   const value=row[sortK==="distance30"?"d30":sortK];
   if(!Number.isFinite(value))return null;
   return ["dh","dl","distance30"].includes(sortK)?Math.abs(value):value;
@@ -869,7 +885,7 @@ function scan(){
   $("#stages").innerHTML=[["all","ทุก Stage"],[1,"S1 ฐาน"],[2,"S2 ขาขึ้น"],[3,"S3 ทำยอด"],[4,"S4 ขาลง"]].map(([k,l])=>`<button class="chip" data-st="${k}" aria-pressed="${String(fStage)===String(k)}">${l}<span class="n">${k==="all"?base.length:base.filter(r=>r.st===k).length}</span></button>`).join("");
   const L=base.filter(r=>fStage==="all"||r.st===+fStage).sort(sorter);
   $("#cnt").textContent=`${L.length} ตัว`+"";
-  $("#scanlist").innerHTML=L.slice(0,limit).map(card).join("")||'<div class="empty">ไม่มีหุ้นตรงเงื่อนไข ลองเปลี่ยนตัวกรอง</div>';
+  $("#scanlist").innerHTML=L.slice(0,limit).map(r=>card(r,false,sortK==="mcap")).join("")||'<div class="empty">ไม่มีหุ้นตรงเงื่อนไข ลองเปลี่ยนตัวกรอง</div>';
   $("#more").classList.toggle("hide",L.length<=limit);
 }
 function watchDelta(row, marketKey, today, items) {
@@ -900,7 +916,7 @@ function wl(){
   const L=rows.filter(r=>watch.has(r.sym)).sort(sorter);
   renderWatchDelta(L);
   $("#wcnt").textContent=L.length?L.length+" ตัว":"";
-  $("#wlist").innerHTML=L.map(r=>card(r,true)).join("")||'<div class="empty card">ยังไม่มีหุ้นในรายการจับตา<br>ไปที่ “สแกนหุ้น” แล้วกด ☆ ที่หุ้นที่สนใจ</div>';
+  $("#wlist").innerHTML=L.map(r=>card(r,true,sortK==="mcap")).join("")||'<div class="empty card">ยังไม่มีหุ้นในรายการจับตา<br>ไปที่ “สแกนหุ้น” แล้วกด ☆ ที่หุ้นที่สนใจ</div>';
 }
 /* ---------- alerts ---------- */
 function checkAlerts(){
@@ -1089,9 +1105,9 @@ async function renderSecFundamentals(symbol){
 }
 function renderFundamentals(row){
   const profile=profileFor(row), name=companyName(row);
-  const fd=row.fund||{}, big=v=>v==null?"–":v>=1e12?f(v/1e12,2)+" ล้านล้าน":v>=1e9?f(v/1e9,1)+" พันล้าน":f(v/1e6,0)+" ล้าน";
+  const fd=row.fund||{};
   $("#fund-name").textContent=[name || "ยังไม่มีชื่อบริษัทในชุดข้อมูลนี้",profile?.business || row.sub || [fd.sector,fd.industry].filter(Boolean).join(" / ")].filter(Boolean).join(" · ");
-  const kv=row.fund?[["P/E",fd.pe==null?"–":f(fd.pe,1)+" เท่า"],["P/BV",fd.pb==null?"–":f(fd.pb,2)+" เท่า"],["ROE",pc(fd.roe)],["อัตรากำไรสุทธิ",pc(fd.margin)],["รายได้โต (TTM เทียบปีก่อน)",pc(fd.revG)],["EPS โต (TTM เทียบปีก่อน)",pc(fd.epsG)],["ปันผลย้อนหลัง",fd.dy==null?"–":f(fd.dy,2)+"%"],["มูลค่าตลาด",fd.mcap==null?"–":big(fd.mcap)+" "+(MK[market]?.cur||"")],["EPS (TTM)",f(fd.eps)],["ประกาศงบครั้งถัดไป",fd.next||"–"]]:[];
+  const kv=row.fund?[["P/E",fd.pe==null?"–":f(fd.pe,1)+" เท่า"],["P/BV",fd.pb==null?"–":f(fd.pb,2)+" เท่า"],["ROE",pc(fd.roe)],["อัตรากำไรสุทธิ",pc(fd.margin)],["รายได้โต (TTM เทียบปีก่อน)",pc(fd.revG)],["EPS โต (TTM เทียบปีก่อน)",pc(fd.epsG)],["ปันผลย้อนหลัง",fd.dy==null?"–":f(fd.dy,2)+"%"],["มูลค่าตลาด",formatMarketCap(marketCap(row))],["EPS (TTM)",f(fd.eps)],["ประกาศงบครั้งถัดไป",fd.next||"–"]]:[];
   $("#fund-kv").innerHTML=kv.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
   $("#fund-asof").textContent=row.fund?"ตัวเลขอัตโนมัติจาก TradingView"+(fd.yahoo?.length?" และ Yahoo Finance":"")+(fd.asof?" · ข้อมูลวันที่ "+fd.asof:"")+(fd.stale?" · ข้อมูลรอบก่อน":"")+" · ใช้ประกอบการตัดสินใจ ควรตรวจกับงบจริง":"";
   $("#fund-period").textContent=profile?.period || "";
