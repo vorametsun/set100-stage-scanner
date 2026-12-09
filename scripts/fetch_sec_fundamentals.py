@@ -54,6 +54,42 @@ def eligible(series):
             yield fact
 
 
+def earnings_history(facts):
+    """Return diluted EPS with periods explicitly kept on their reported basis."""
+    by_currency = {}
+    for taxonomy, tag in (("us-gaap", "EarningsPerShareDiluted"), ("ifrs-full", "DilutedEarningsLossPerShare")):
+        units = facts.get(taxonomy, {}).get(tag, {}).get("units", {})
+        for unit, values in units.items():
+            if re.fullmatch(r"[A-Z]{3}/shares", unit):
+                by_currency[unit[:3]] = list(eligible(values))
+    if not any(by_currency.values()):
+        return None
+    currency, data = max(by_currency.items(),
+                         key=lambda pair: max((fact["end"] for fact in pair[1]), default=""))
+    quarterly = [fact for fact in data if fact["form"].split("/")[0] == "10-Q"
+                 and 75 <= duration(fact) <= 105]
+    annual = [fact for fact in data if fact["form"].split("/")[0] != "10-Q"
+              and 350 <= duration(fact) <= 380]
+
+    def recent(records):
+        return sorted(records, key=lambda fact: (fact["end"], fact["filed"], fact["accn"]), reverse=True)
+
+    def public(fact):
+        return {k: fact[k] for k in ("start", "end", "filed", "val", "accn")}
+
+    yearly = {}
+    for fact in recent(annual):
+        yearly.setdefault(fact["end"], public(fact))
+    quarter = None
+    if quarterly:
+        latest = recent(quarterly)[0]
+        prior = next((fact for fact in quarterly if fact["accn"] == latest["accn"]
+                      and 357 <= (date.fromisoformat(latest["end"]) - date.fromisoformat(fact["end"])).days <= 374
+                      and abs(duration(latest) - duration(fact)) <= 8), None)
+        quarter = {**public(latest), "prior": prior["val"] if prior is not None else None}
+    return {"currency": currency, "quarter": quarter, "years": list(yearly.values())[:3]}
+
+
 def summarize(document, cik):
     facts = document.get("facts", {})
     series = {metric: [] for metric in METRICS}
@@ -95,7 +131,7 @@ def summarize(document, cik):
         return None
     return {"cik": cik, "start": start, "end": end, "filed": anchor["filed"], "form": anchor["form"],
             "url": f"https://www.sec.gov/Archives/edgar/data/{cik}/{accession.replace('-', '')}/{accession}-index.html",
-            "metrics": result}
+            "metrics": result, "earnings": earnings_history(facts)}
 
 
 def save_snapshot(rows):

@@ -154,6 +154,29 @@ def orbit_weeks(week_ends, closes, highs, lows, volumes, cutoff):
     return result
 
 
+def trend_template(d):
+    """Seven daily price checks used by ORBIT V2.0."""
+    close = d["Close"]
+    if len(close) < 252:
+        return None
+    last = close.iloc[-1]
+    s50, s150, s200 = (close.iloc[-n:].mean() for n in (50, 150, 200))
+    previous200 = close.iloc[-221:-21].mean()
+    high = d["High"].iloc[-252:].max()
+    low = d["Low"].iloc[-252:].min()
+    if not all(math.isfinite(x) and x > 0 for x in (last, s50, s150, s200, previous200, high, low)):
+        return None
+    return list(map(bool, (
+        last > s150 and last > s200,
+        s150 > s200,
+        s200 > previous200,
+        s50 > s150 and s50 > s200,
+        last > s50,
+        last >= low * 1.30,
+        last >= high * 0.75,
+    )))
+
+
 def summarize(d, market, now):
     """Compute the fields the page needs from a daily DataFrame."""
     close = d["Close"]
@@ -175,6 +198,7 @@ def summarize(d, market, now):
 
     summary = {
         "c": r(close.iloc[-1]),
+        "trendTemplate": trend_template(d),
         "orbitWeeks": orbit_weeks(weekly.index.date, wc.tolist(), weekly["High"].tolist(),
                                  weekly["Low"].tolist(), weekly["Volume"].tolist(),
                                  completed_cutoff(d.index[-1].date(), market, now)),

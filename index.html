@@ -77,6 +77,11 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 #sec-fund dt{font-weight:600}
 #sec-fund dd{margin:0}
 @media(max-width:440px){#sec-fund dl{grid-template-columns:minmax(0,1fr);gap:2px}#sec-fund dd+dt{margin-top:6px}}
+#investment-rating h3{margin:0 0 8px}
+#investment-rating p,#sec-earnings-history p{margin:6px 0}
+#investment-rating summary{cursor:pointer}
+.rating-breakdown{margin:5px 0 10px;padding-left:20px;font-size:13px}
+.rating-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
 /* market analysis */
 #v-analysis{--analysis-up:var(--s2);--analysis-down:var(--s4)}
 #v-analysis h2,#v-analysis h3{margin:0;line-height:1.25}
@@ -307,7 +312,7 @@ details p{margin:4px 0 6px}
     <div class="row">
       <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><input id="q" type="search" placeholder="ค้นหาชื่อหุ้น" aria-label="ค้นหาชื่อหุ้น" autocomplete="off"></label>
       <select id="sort" aria-label="เรียงตาม">
-        <option value="rs">RS สูงสุด</option><option value="dh">ใกล้ 52W High</option><option value="d30">ห่างเส้น 30W มากสุด</option><option value="vr">วอลุ่มพุ่ง</option><option value="n">ชื่อ ก-ฮ / A-Z</option>
+        <option value="rs">RS สูงสุด</option><option value="investmentRating">เรตติ้ง Technical + Fundamental</option><option value="dh">ใกล้ 52W High</option><option value="d30">ห่างเส้น 30W มากสุด</option><option value="vr">วอลุ่มพุ่ง</option><option value="n">ชื่อ ก-ฮ / A-Z</option>
       </select>
     </div>
     <div class="chips" id="presets" role="group" aria-label="ตัวกรองสำเร็จรูป"></div>
@@ -369,6 +374,10 @@ details p{margin:4px 0 6px}
   <div class="shd"><h2 id="dn">–</h2><button class="star" id="dstar" aria-label="จับตา">☆</button><button class="ic ghost" id="close" aria-label="ปิด"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sbody">
    <div class="verdict k0" id="verdict"></div>
+   <section id="investment-rating" class="card" aria-labelledby="rating-title">
+    <h3 id="rating-title">เรตติ้งหุ้นเติบโต</h3>
+    <div id="rating-detail"></div>
+   </section>
    <section id="fundamentals" class="card" aria-labelledby="fund-title">
     <h3 id="fund-title">บริษัทและพื้นฐาน</h3>
     <p id="fund-name"></p>
@@ -383,6 +392,7 @@ details p{margin:4px 0 6px}
      <p id="sec-fund-period" class="small mute"></p>
      <dl id="sec-fund-metrics"></dl>
      <p id="sec-fund-summary"></p>
+     <div id="sec-earnings-history"></div>
      <a id="sec-fund-filing" class="hide" target="_blank" rel="noopener noreferrer">เปิดงบที่ยื่นต่อ SEC ↗</a>
     </section>
    </section>
@@ -429,6 +439,58 @@ function classify(row){
   const week=latestOrbitWeek(row);
   return {st:week?.stage??0,sl:week?.slope??null};
 }
+const trendLabels=[
+  "ราคาปิดเหนือ SMA150 และ SMA200","SMA150 เหนือ SMA200",
+  "SMA200 สูงกว่า 21 วันซื้อขายก่อน","SMA50 เหนือ SMA150 และ SMA200",
+  "ราคาปิดเหนือ SMA50","ราคาสูงกว่าจุดต่ำสุด 52 สัปดาห์อย่างน้อย 30%",
+  "ราคาอยู่ในระยะ 25% จากจุดสูงสุด 52 สัปดาห์"
+];
+function ratingParts(row){
+  const techReady=!row.stale && row.st>0 && row.trendTemplate?.length===7;
+  const stagePoints=[0,15,25,8,0][row.st];
+  const passed=techReady?row.trendTemplate.filter(Boolean).length:null;
+  const technical=techReady?stagePoints+Math.round(25*passed/7):null;
+
+  const fund=row.fund;
+  const fundAge=(Date.parse(row.date)-Date.parse(fund?.asof))/86400000;
+  const hasFund=Boolean(fund&&!fund.stale&&Number.isFinite(fundAge)&&fundAge<=10);
+  const epsBasis=hasFund&&!fund.yahoo?.includes("epsG");
+  const revenueBasis=hasFund&&!fund.yahoo?.includes("revG");
+  const eps=hasFund&&Number.isFinite(fund.eps)&&epsBasis&&Number.isFinite(fund.epsG)
+    ? fund.eps>0 ? fund.epsG>=25?20:fund.epsG>0?14:fund.epsG===0?8:4 : 0 : null;
+  const revenue=revenueBasis&&Number.isFinite(fund.revG)
+    ? fund.revG>=15?15:fund.revG>0?10:fund.revG===0?5:0 : null;
+  const roe=hasFund&&Number.isFinite(fund.roe)
+    ? fund.eps>0 ? fund.roe>=15?10:fund.roe>0?5:0 : 0 : null;
+  const margin=hasFund&&Number.isFinite(fund.margin)?(fund.margin>0?5:0):null;
+  const checks=[["EPS และการเติบโต",eps,20],["การเติบโตของรายได้",revenue,15],
+    ["ROE",roe,10],["อัตรากำไรสุทธิเป็นบวก",margin,5]];
+  const fundamental=checks.every(([,points])=>points!=null)
+    ? checks.reduce((sum,[,points])=>sum+points,0):null;
+  return {technical,fundamental,checks,passed,stagePoints,
+    total:technical!=null&&fundamental!=null?technical+fundamental:null};
+}
+function ratingGrade(total){
+  return total>=80?"A":total>=65?"B":total>=50?"C":"D";
+}
+function renderRating(row){
+  const p=ratingParts(row);
+  const value=n=>n==null?"ข้อมูลไม่พอ":n+"/50";
+  const grade=p.total==null?"ข้อมูลไม่พอสำหรับเรตติ้งรวม":`${ratingGrade(p.total)} · ${p.total}/100`;
+  const why=p.passed==null?"ข้อมูลราคาไม่พอ":p.passed+"/7";
+  const trend=row.trendTemplate?.length===7
+    ? `<ul class="rating-breakdown">${trendLabels.map((name,i)=>`<li>${row.trendTemplate[i]?"ผ่าน":"ไม่ผ่าน"} · ${esc(name)}</li>`).join("")}</ul>`:"";
+  const checks=p.checks.map(([name,points,max])=>`<li>${esc(name)} · ${points==null?"ข้อมูลไม่พอ":points+"/"+max}</li>`).join("");
+  $("#rating-detail").innerHTML=`<strong>${grade}</strong>
+    <div class="rating-grid"><div class="fact"><span>Technical</span><b>${value(p.technical)}</b></div>
+      <div class="fact"><span>Fundamental</span><b>${value(p.fundamental)}</b></div></div>
+    <details><summary>ดูเกณฑ์และคะแนนรายข้อ</summary>
+      <p class="small">ORBIT Stage ${row.st||"–"} · ${p.technical==null?"ข้อมูลไม่พอ":p.stagePoints+"/25"} · Minervini ${why}</p>
+      ${trend}<ul class="rating-breakdown">${checks}</ul>
+      <p class="small mute">ราคา ${esc(row.date||"–")} · ข้อมูลพื้นฐาน ${esc(row.fund?.asof||"–")}</p>
+    </details>
+    <p class="small mute">คะแนนคัดกรองหุ้นเติบโต · ดู P/E และงบเพื่อประเมินมูลค่าเพิ่มเติม</p>`;
+}
 function enrich(list,bench){
   list.forEach(r=>{
     Object.assign(r,classify(r));
@@ -443,6 +505,7 @@ function enrich(list,bench){
     r.bo=!r.stale&&Boolean(latestOrbitWeek(r)?.breakout);
     r.nh=r.dh!=null&&r.dh>=-5;
     r.pick=r.st===2&&r.rs>=70&&r.dh!=null&&r.dh>=-10;
+    r.investmentRating=ratingParts(r).total;
     r.hd=r.st===2?(r.d30>=0?"ถือต่อ":"ระวัง"):r.st===3?"ลดน้ำหนัก":r.st===4?"ไม่ถือ":r.st===1?"รอ":"–";
   });
   return list;
@@ -456,8 +519,8 @@ const MTX={1:"ตลาดสร้างฐาน เลือกเฉพา�
 const SEC_TH={"Information Technology":"เทคโนโลยี","Financials":"การเงิน","Energy":"พลังงาน","Health Care":"สุขภาพ","Industrials":"อุตสาหกรรม","Consumer Discretionary":"สินค้าฟุ่มเฟือย","Consumer Staples":"สินค้าจำเป็น","Utilities":"สาธารณูปโภค","Materials":"วัตถุดิบ","Real Estate":"อสังหาฯ","Communication Services":"สื่อสาร"};
 const SUB_TH={"Semiconductors":"ชิป (เซมิคอนดักเตอร์)","Semiconductor Materials & Equipment":"เครื่องจักรผลิตชิป","Application Software":"ซอฟต์แวร์แอปพลิเคชัน","Systems Software":"ซอฟต์แวร์ระบบ/คลาวด์","Technology Hardware, Storage & Peripherals":"ฮาร์ดแวร์และสตอเรจ","Communications Equipment":"อุปกรณ์เครือข่าย","Electronic Components":"ชิ้นส่วนอิเล็กทรอนิกส์","Electronic Equipment & Instruments":"เครื่องมืออิเล็กทรอนิกส์","Electronic Manufacturing Services":"รับจ้างผลิตอิเล็กทรอนิกส์","Technology Distributors":"ตัวแทนจำหน่ายไอที","IT Consulting & Other Services":"บริการไอที","Internet Services & Infrastructure":"โครงสร้างพื้นฐานอินเทอร์เน็ต"};
 const secLabel=r=>r.sec==="Information Technology"?(SUB_TH[r.sub]||r.sub||"เทคโนโลยี"):(SEC_TH[r.sec]||r.sec);
-const PRESETS=[["all","ทั้งหมด"],["pick","น่าสนใจ"],["bo","Breakout"],["nh","ใกล้ New High"],["hold","ถือต่อได้"],["warn","ระวัง/ออก"]];
-const presetFn={all:()=>true,pick:r=>r.pick,bo:r=>r.bo,nh:r=>r.nh,hold:r=>r.hd==="ถือต่อ",warn:r=>r.hd==="ระวัง"||r.st===3||r.st===4};
+const PRESETS=[["all","ทั้งหมด"],["pick","น่าสนใจ"],["bo","Breakout"],["nh","ใกล้ New High"],["hold","ถือต่อได้"],["warn","ระวัง/ออก"],["trend","Minervini 7/7"]];
+const presetFn={all:()=>true,pick:r=>r.pick,bo:r=>r.bo,nh:r=>r.nh,hold:r=>r.hd==="ถือต่อ",warn:r=>r.hd==="ระวัง"||r.st===3||r.st===4,trend:r=>!r.stale&&r.trendTemplate?.length===7&&r.trendTemplate.every(Boolean)};
 
 
 /* ---------- data ---------- */
@@ -488,6 +551,7 @@ async function attachFundamentals(request,force){
     const res=await fetch(MARKETS[market].fund+(force?"?t="+Date.now():""),{cache:force?"no-store":"default"});
     if(!res.ok||request!==loadId)return;
     const fund=(await res.json()).rows||{};
+    if(request!==loadId)return;
     rows.forEach(r=>{if(Object.hasOwn(fund,r.sym))r.fund=fund[r.sym]});
   }catch(e){/* keep the page usable without fundamentals */}
 }
@@ -508,11 +572,14 @@ function weeklyChange(row){return weeklyComparison(row).text;
 }
 function card(r,showWeekly=false){
   const w=watch.has(r.sym);
+  const rating=r.investmentRating;
+  const trend=r.trendTemplate?.filter(Boolean).length;
+  const ratingLine=[rating!=null?`เรตติ้ง ${ratingGrade(rating)} · ${rating}/100`:"",trend!=null?`Minervini ${trend}/7`:""].filter(Boolean).join(" · ");
   const tag=r.bo?'<span class="tag c2">Breakout</span>':r.nh&&r.st===2?'<span class="tag c2">ใกล้ High</span>':"";
   return `<div class="stk" role="button" tabindex="0" data-s="${esc(r.sym)}" aria-label="${esc(r.n)} Stage ${r.st}">
 <span class="bar k${r.st}"></span>
 <div><div class="nm">${esc(r.n)} <span class="pill k${r.st}">S${r.st||"–"}</span> ${tag}</div>
-<div class="sub"><span class="c${r.st}">${r.hd}</span>${r.sec?" · "+esc(secLabel(r)):""} · 30W <span class="${r.d30>0?"pos":"neg"}">${pc(r.d30)}</span></div>${showWeekly===true?`<div class="sub">สัปดาห์ปิด · ${esc(weeklyChange(r))}</div>`:""}</div>
+<div class="sub"><span class="c${r.st}">${r.hd}</span>${r.sec?" · "+esc(secLabel(r)):""} · 30W <span class="${r.d30>0?"pos":"neg"}">${pc(r.d30)}</span></div>${showWeekly===true?`<div class="sub">สัปดาห์ปิด · ${esc(weeklyChange(r))}</div>`:""}${ratingLine?`<div class="sub">${esc(ratingLine)}</div>`:""}</div>
 <div class="px"><b>${px(r.c)}</b><span class="mute">${r.dh!=null&&r.dh>-0.5?"New High":"High "+pc(r.dh,0)}</span></div>
 <div style="display:flex;align-items:center"><div class="rs" title="RS">${r.rs??"–"}<small>RS</small></div><button class="star${w?" on":""}" data-w="${esc(r.sym)}" aria-label="${w?"เลิกจับตา":"จับตา"} ${esc(r.n)}" aria-pressed="${w}">${w?"★":"☆"}</button></div></div>`;
 }
@@ -741,6 +808,7 @@ async function renderSecFundamentals(symbol){
   $("#sec-fund-period").textContent="";
   $("#sec-fund-metrics").replaceChildren();
   $("#sec-fund-summary").textContent="กำลังโหลดงบจาก SEC";
+  $("#sec-earnings-history").replaceChildren();
   filing.classList.add("hide");
   filing.removeAttribute("href");
 
@@ -754,6 +822,16 @@ async function renderSecFundamentals(symbol){
     return;
   }
   $("#sec-fund-period").textContent=`${data.form} · งวด ${data.start} ถึง ${data.end} · ยื่น ${data.filed}`;
+  const earnings=data.earnings;
+  if(earnings){
+    const q=earnings.quarter;
+    const yoy=q&&Number.isFinite(q.prior)&&q.prior>0?pc((q.val/q.prior-1)*100):"";
+    const quarter=q?`${q.end} · ${f(q.val,2)}${Number.isFinite(q.prior)?" เทียบ "+f(q.prior,2)+" ปีก่อน":""}${yoy?" ("+yoy+")":""}`:"ข้อมูลไม่พอ";
+    const years=earnings.years.map(y=>`${y.end} · ${f(y.val,2)}`).join(" / ");
+    $("#sec-earnings-history").innerHTML=`<h4>CAN SLIM · ประวัติกำไรต่อหุ้นปรับลด</h4>
+      <p class="small">C · ไตรมาสล่าสุดใน 10-Q (${esc(earnings.currency)}) · ${esc(quarter)}</p>
+      <p class="small">A · รายปี (${esc(earnings.currency)}) · ${esc(years||"ข้อมูลไม่พอ")}</p>`;
+  }
   const metrics=Object.entries(secMetrics);
   const directions=[];
   $("#sec-fund-metrics").innerHTML=metrics.map(([key,label])=>{
@@ -796,6 +874,7 @@ function renderFundamentals(row){
 function fillSheet(r){
   const w=watch.has(r.sym);
   renderNexus(r,w);
+  renderRating(r);
   renderFundamentals(r);
   renderSecFundamentals(r.sym);
   $("#dn").textContent=r.n;
