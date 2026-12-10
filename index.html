@@ -846,12 +846,12 @@ function formatMarketCap(value){
   return size+" "+MK[market].cur;
 }
 const weeklyMacdSignals={
-  upBelow:["เริ่มฟื้น","ตัด Signal ขึ้นใต้ศูนย์","#DCFCE7","#14532D"],
-  upZero:["เพิ่งตัด 0 ขึ้น","ผ่านเส้นศูนย์ขึ้น","#86EFAC","#14532D"],
-  upAbove:["กลับมาเร่งขึ้น","ตัด Signal ขึ้นเหนือศูนย์","#166534","#FFFFFF"],
-  downAbove:["เริ่มอ่อนแรง","ตัด Signal ลงเหนือศูนย์","#FEE2E2","#7F1D1D"],
-  downZero:["เข้าสู่แดนลบ","ผ่านเส้นศูนย์ลง","#FCA5A5","#7F1D1D"],
-  downBelow:["อ่อนแรงต่อ","ตัด Signal ลงใต้ศูนย์","#991B1B","#FFFFFF"]
+  upBelow:["เริ่มฟื้น","ตัด Signal ↑ ใต้ 0","#DCFCE7","#14532D","#15803D"],
+  upZero:["เพิ่งตัด 0 ขึ้น","ตัด 0 ↑","#86EFAC","#14532D","#047857"],
+  upAbove:["กลับมาเร่งขึ้น","ตัด Signal ↑ เหนือ 0","#166534","#FFFFFF","#14532D"],
+  downAbove:["เริ่มอ่อนแรง","ตัด Signal ↓ เหนือ 0","#FEE2E2","#7F1D1D","#B91C1C"],
+  downZero:["เข้าสู่แดนลบ","ตัด 0 ↓","#FCA5A5","#7F1D1D","#C81E1E"],
+  downBelow:["อ่อนแรงต่อ","ตัด Signal ↓ ใต้ 0","#991B1B","#FFFFFF","#7F1D1D"]
 };
 function latestMacdSignal(bars,cutoff){
   let fast,slow,signal,previousMacd,previousGap,latest;
@@ -922,7 +922,7 @@ async function loadEarlyMacdMatches(list,mkt,request){
 }
 function macdBadge(event){
   if(event?.key==="upZero"&&!event.recentZeroUp){
-    return [event.aboveZero?"อยู่เหนือศูนย์":"อยู่ที่ศูนย์","ผ่านเส้นศูนย์ขึ้น","var(--card)","var(--s2)"];
+    return [event.aboveZero?"อยู่เหนือศูนย์":"อยู่ที่ศูนย์","ตัด 0 ↑","var(--card)","var(--s2)","#45685A"];
   }
   return weeklyMacdSignals[event?.key];
 }
@@ -945,8 +945,16 @@ customElements.define("orbit-macd",class extends HTMLElement{
     this.style.color=state?.[3]||"var(--mute)";
     this.title=state?"สัญญาณล่าสุดเมื่อปิดสัปดาห์ "+event.week:fallback;
     const detail=this.closest(".stk").querySelector("[data-macd-detail]");
-    const ageLabel=event?.age===0?"สัปดาห์ล่าสุด":event?.age+" สัปดาห์ก่อน";
-    detail.textContent="MACD Wk "+(state?state[1]+" · "+ageLabel:fallback);
+    if(state){
+      const signalText=document.createElement("span");
+      signalText.textContent=state[1];
+      signalText.style.color=state[4];
+      signalText.style.fontWeight="600";
+      const ageLabel=event.age===0?"แท่งล่าสุด":`${event.age}W ก่อน`;
+      detail.replaceChildren("MACD Wk · ",signalText," · "+ageLabel);
+    }else{
+      detail.textContent="MACD Wk "+fallback;
+    }
     detail.title=this.title;
   }
 });
@@ -965,7 +973,7 @@ function card(r,showWeekly=false,showMarketCap=false){
   return `<div class="stk" role="button" tabindex="0" data-s="${esc(r.sym)}" aria-label="${esc(r.n)} Stage ${r.st}">
 <span class="bar k${r.st}"></span>
 <div><div class="nm">${esc(r.n)} <span class="pill k${r.st}">S${r.st||"–"}</span> ${tag} <orbit-macd class="tag">MACD Wk …</orbit-macd></div>
-<div class="sub"><span class="c${r.st}">${r.hd}</span>${r.sec?" · "+esc(secLabel(r)):""} · 30W <span class="${r.d30>0?"pos":"neg"}">${pc(r.d30)}</span></div>${showWeekly===true?`<div class="sub">สัปดาห์ปิด · ${esc(weeklyChange(r))}</div>`:""}<div class="sub">${ratingLine?esc(ratingLine)+" · ":""}<span data-macd-detail>MACD Wk …</span></div>${capLine}</div>
+<div class="sub"><span class="c${r.st}">${r.hd}</span>${r.sec?" · "+esc(secLabel(r)):""} · 30W <span class="${r.d30>0?"pos":"neg"}">${pc(r.d30)}</span></div>${showWeekly===true?`<div class="sub">สัปดาห์ปิด · ${esc(weeklyChange(r))}</div>`:""}${ratingLine?`<div class="sub">${esc(ratingLine)}</div>`:""}<div class="sub" data-macd-detail>MACD Wk …</div>${capLine}</div>
 <div class="px"><b>${px(r.c)}</b><span class="mute">${esc(distanceText)}</span></div>
 <div style="display:flex;align-items:center"><div class="rs" title="RS">${r.rs??"–"}<small>RS</small></div><button class="star${w?" on":""}" data-w="${esc(r.sym)}" aria-label="${w?"เลิกจับตา":"จับตา"} ${esc(r.n)}" aria-pressed="${w}">${w?"★":"☆"}</button></div></div>`;
 }
