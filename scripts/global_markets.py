@@ -132,6 +132,10 @@ def refresh_global(root, now, download, orbit):
                     item["history"][-1][0] < prior["history"][-1][0] or
                     (not item.get("orbit") and prior.get("orbit"))):
                 data["indices"][i] = prior
+        if old["week"][:4] == data["week"][:4]:
+            for currency, rate in old.get("yearFx", {}).items():
+                if not data["yearFx"].get(currency):
+                    data["yearFx"][currency] = rate
         for group in ("fx", "benchmarks"):
             for key, series in data[group].items():
                 data[group][key] = dict(sorted({**old[group].get(key, {}), **series}.items())[-170:])
