@@ -284,6 +284,36 @@ details p{margin:4px 0 6px}
 .err{font-size:13px;color:var(--s4);padding:6px 0 0}
 .err:empty{display:none}
 @media(max-width:420px){.hero{grid-template-columns:1fr}.ring{width:100%;height:auto;padding:12px;grid-auto-flow:column;gap:10px;justify-content:start;font-size:32px}.ring small{text-align:left}.sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.stk{gap:8px}.live .t{display:none}}
+body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
+#v-global .card{margin-bottom:14px}
+.world-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.world-head,.world-controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.world-head{justify-content:space-between}
+.world-head h2{margin:0}
+.world-controls label{font-size:14px}
+#v-global select,#v-global input{max-width:100%;font-size:14px;padding:0 9px}
+#world-counts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+#world-counts button{padding:7px 4px;background:var(--soft);border-top:3px solid var(--tone);font-size:13px}
+#world-counts strong{display:block;font-size:21px}
+#v-global svg{display:block;width:100%;overflow:visible}
+#v-global svg [data-world]{cursor:pointer}
+#v-global svg [data-world]:hover{stroke:var(--ink);stroke-width:2}
+.world-scroll{overflow:auto;max-height:570px}
+#world-table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+#world-table :is(th,td){padding:7px 10px;border-bottom:1px solid var(--line);background:var(--card);text-align:right}
+#world-table :is(th,td):first-child{position:sticky;left:0;z-index:1;text-align:left}
+#world-table th{position:sticky;top:0;z-index:2}
+#world-table th:first-child{z-index:3}
+#world-table button{font-size:14px;background:none;padding:0;border:0;text-align:left;min-height:36px}
+#world-table tr.selected td{background:var(--soft)}
+#world-table small{display:block;color:var(--mute);font-weight:400}
+#world-detail{scroll-margin-top:54px}
+#world-detail p{margin:6px 0}
+#world-detail svg,#world-breadth svg{margin:8px 0}
+#world-rotation svg{max-height:330px}
+#world-map svg{margin:14px 0}
+#v-global summary{cursor:pointer}
+@media(max-width:800px){.world-grid{grid-template-columns:1fr;gap:0}#v-global .card{padding:12px}#world-counts{grid-template-columns:1fr 1fr}.world-controls>*{flex:1 1 125px}.world-controls select{width:100%}}
 </style>
 </head>
 <body>
@@ -300,7 +330,7 @@ details p{margin:4px 0 6px}
   <h1 id="title">Stage Scanner</h1>
   <span class="grow"></span>
   <span class="live" title="แหล่งข้อมูล"><span class="dot" id="dot"></span><span class="t" id="src">ข้อมูล</span></span>
-  <select id="mk" aria-label="เลือกตลาด"><option value="th">SET100</option><option value="us">S&amp;P 500</option><option value="dr">DR หุ้นสหรัฐฯ</option></select>
+  <select id="mk" aria-label="เลือกตลาด"><option value="global">Global Markets</option><option value="th">SET100</option><option value="us">S&amp;P 500</option><option value="dr">DR หุ้นสหรัฐฯ</option></select>
   <button class="ic ghost" id="rf" aria-label="โหลดข้อมูลใหม่" title="โหลดข้อมูลใหม่"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
  </div>
 </header>
@@ -316,6 +346,42 @@ details p{margin:4px 0 6px}
 </nav>
 
 <main class="wrap">
+ <section class="view" id="v-global">
+  <div class="world-head"><h2>Global Markets</h2><span class="small mute" id="world-status" role="status"></span></div>
+  <div id="world-content" class="hide">
+    <div class="world-controls">
+      <label>ผลตอบแทน <select id="world-currency"><option>USD</option><option>THB</option><option value="local">สกุลท้องถิ่น</option></select></label>
+      <label>เทียบกับ <select id="world-base"><option>ACWI</option><option>SPY</option><option>QQQ</option></select></label>
+    </div>
+    <section class="card"><h2>ภาพรวมตลาดโลก</h2><div id="world-counts"></div>
+      <div class="small mute" id="world-coverage"></div><div id="world-breadth"></div>
+    </section>
+    <div class="world-grid">
+      <section class="card"><div class="world-head"><h2>แผนที่ตลาด</h2>
+      <select id="world-heat" aria-label="สีบนแผนที่"><option value="stage">Stage</option><option value="m1">1M</option><option value="m3">3M</option><option value="m6">6M</option><option value="ytd">YTD</option><option value="rs">RS</option><option value="macd">MACD W</option></select></div>
+      <div id="world-map"></div><p id="world-legend" class="small mute"></p></section>
+      <section class="card"><div class="world-head"><h2>Country Rotation</h2>
+      <select id="world-tail" aria-label="ความยาวเส้นทาง"><option value="4">4 สัปดาห์</option><option value="8" selected>8 สัปดาห์</option><option value="12">12 สัปดาห์</option></select></div>
+      <div id="world-rotation"></div><p class="small mute" id="world-axes"></p></section>
+    </div>
+    <section class="card" id="world-detail" tabindex="-1"></section>
+    <section class="card"><h2>จัดอันดับดัชนี</h2>
+      <div class="world-controls">
+        <input id="world-query" type="search" placeholder="ค้นหาประเทศหรือดัชนี" aria-label="ค้นหาประเทศหรือดัชนี">
+        <select id="world-stage" aria-label="Stage"><option value="">ทุก Stage</option><option value="1">S1 ฐาน</option><option value="2">S2 ขาขึ้น</option><option value="3">S3 ทำยอด</option><option value="4">S4 ขาลง</option></select>
+        <select id="world-filter" aria-label="สัญญาณ"><option value="">ทุกสัญญาณ</option><option>Early Recovery</option><option>Early Stage 2</option><option>Global Leaders</option><option>Risk Alert</option></select>
+        <select id="world-zone" aria-label="กลุ่ม Rotation"><option value="">ทุกกลุ่ม Rotation</option><option>Improving</option><option>Leading</option><option>Weakening</option><option>Lagging</option></select>
+      </div>
+      <div class="world-scroll"><table id="world-table"></table></div>
+      <p id="world-missing" class="small mute"></p>
+      <details class="small"><summary>วิธีอ่านและเกณฑ์คำนวณ</summary>
+      <p>Stage ใช้ ORBIT รายสัปดาห์จากดัชนีท้องถิ่น ส่วน EMA ใช้ราคาปิดรายวัน ผลตอบแทน 1M / 3M / 6M ใช้ 4 / 13 / 26 สัปดาห์ YTD เทียบราคาปิดสุดท้ายเดือนธันวาคมปีก่อน ผลตอบแทนแปลงด้วย FX สิ้นสัปดาห์ ดัชนีแต่ละตัวอาจรวมเงินปันผลต่างกัน</p>
+      <p>RS คืออันดับเปอร์เซ็นไทล์ของ Mansfield RS ในกลุ่มดัชนีที่มีข้อมูลครบ ใช้อัตราส่วนดัชนีต่อ ETF ใน USD เทียบค่าเฉลี่ย 52 สัปดาห์ โมเมนตัมคือการเปลี่ยนของ Mansfield RS ใน 4 สัปดาห์ หน่วยเป็นจุดเปอร์เซ็นต์ หากราคาย้อนหลังขาดหนึ่งสัปดาห์ ใช้ราคาสัปดาห์ก่อนเฉพาะการคำนวณ RS</p>
+      <p>Early Recovery ใช้ S1, MACD ตัด Signal ขึ้นใต้ศูนย์ใน 4 สัปดาห์ และโมเมนตัมบวก · Early Stage 2 ใช้ S2 อายุไม่เกิน 4 สัปดาห์และ MACD ตัดศูนย์ขึ้นในช่วงเดียวกัน · Global Leaders ใช้ S2 และ RS ≥ 80 · Risk Alert ใช้ราคาต่ำกว่า SMA30W โมเมนตัมลบและ MACD ต่ำกว่า Signal</p>
+      <p>ข้อมูลรายสัปดาห์จาก Yahoo Finance · แผนที่โดยประมาณจาก Natural Earth ผ่าน johan/world.geo.json · สีเทาอ่อนหมายถึงไม่มีข้อมูล</p></details>
+    </section>
+  </div>
+ </section>
  <div class="err" id="err" role="status"></div>
 
  <section class="view" id="v-market">
@@ -1942,11 +2008,315 @@ async function openUsDr(force=false){
 }
 function loadMarket(){
   watch=new Set(ls.get("ss_watch_"+market,[]));
-  $("#mk").value=view==="dr"?"dr":market;
+  $("#mk").value=view==="global"?"global":view==="dr"?"dr":market;
   loadData(false);
 }
+/* Global markets: one common closed week, independent of the stock universe. */
+const worldPanel=(()=>{
+  const weekMs=604800000;
+  const byId=id=>$("#world-"+id);
+  const tone=stage=>stage?"var(--s"+Number(stage)+")":"var(--line)";
+  const valueText=(v,unit="")=>Number.isFinite(v)?f(v,2)+unit:"–";
+  const weekBack=(day,n)=>new Date(Date.parse(day)-weekMs*n).toISOString().slice(0,10);
+  let data,shapes,selected,rows=[],sortKey="rs",direction=-1,request=0;
+
+  function indicators(history){
+    let fast,slow,signal,macd,gain=0,loss=0,lastCross=-100,lastRecovery=-100;
+    const bars=[];
+    for(const [date,price] of history){
+      const i=bars.length;
+      const delta=i?price-history[i-1][1]:0;
+      const previous=macd,previousSignal=signal;
+      fast=i?fast+(price-fast)*2/13:price;
+      slow=i?slow+(price-slow)*2/27:price;
+      macd=fast-slow;
+      signal=i?signal+(macd-signal)*2/10:macd;
+      gain=(i>14?gain*13/14:gain)+Math.max(0,delta)/14;
+      loss=(i>14?loss*13/14:loss)+Math.max(0,-delta)/14;
+      if(i>=34){
+        if(previous<=0&&macd>0)lastCross=i;
+        if(previous<=previousSignal&&macd>signal&&macd<0)lastRecovery=i;
+      }
+      bars.push({date,price,macd,signal,rsi:i<14?null:gain+loss?100*gain/(gain+loss):50,
+        average:i<29?null:history.slice(i-29,i+1).reduce((sum,p)=>sum+p[1],0)/30});
+    }
+    return {bars,cross:bars.length-lastCross<=4&&macd>0,recovery:bars.length-lastRecovery<=4&&macd>signal};
+  }
+
+  function metrics(item){
+    const history=item.history;
+    const latest=history.at(-1);
+    const row={...item,current:latest?.[0]===data.week,trail:[],signals:[]};
+    if(!row.current)return row;
+    const base=data.benchmarks[byId("base").value]||{};
+    const currency=byId("currency").value;
+    const prices=new Map(history.map(([day,price])=>[day,price]));
+    function converted(day,target){
+      const price=prices.get(day);
+      if(!price)return null;
+      if(target==="local"||target===item.currency)return price;
+      const rate=code=>code==="USD"?1:data.fx[code]?.[day];
+      const from=rate(item.currency),to=rate(target);
+      return from&&to?price*to/from:null;
+    }
+    const now=converted(data.week,currency);
+    function change(day){
+      const before=converted(day,currency);
+      return now&&before?100*(now/before-1):null;
+    }
+    let yearPrice=item.yearClose;
+    if(currency!=="local"&&currency!==item.currency){
+      const from=data.yearFx[item.currency],to=data.yearFx[currency];
+      yearPrice=from&&to&&yearPrice?yearPrice*to/from:null;
+    }
+    const {bars,cross,recovery}=indicators(history);
+    const last=bars.at(-1);
+    Object.assign(row,{bars,stage:latest[2],price:latest[1],m1:change(weekBack(data.week,4)),
+      m3:change(weekBack(data.week,13)),m6:change(weekBack(data.week,26)),ytd:now&&yearPrice?100*(now/yearPrice-1):null,
+      rsi:last.rsi,macd:history.length>=35?last.macd:null,signal:history.length>=35?last.signal:null});
+    if(history.length>=52){
+      const recent=history.slice(-52);
+      row.highGap=100*(row.price/Math.max(...recent.map(p=>p[3]))-1);
+      row.drawdown=100*(row.price/Math.max(...recent.map(p=>p[1]))-1);
+    }
+    const ratios=Array.from({length:67},(_,i)=>{
+      const day=weekBack(data.week,i);
+      // A full holiday week has no local close. Carry one prior close only for historical RS.
+      const local=prices.get(day)??(i>0?prices.get(weekBack(day,1)):null);
+      const rate=item.currency==="USD"?1:data.fx[item.currency]?.[day];
+      return local&&rate&&base[day]?local/rate/base[day]:null;
+    });
+    const mansfield=Array.from({length:16},(_,i)=>{
+      const sample=ratios.slice(i,i+52);
+      return sample.every(Boolean)?100*(sample[0]*52/sample.reduce((a,b)=>a+b,0)-1):null;
+    });
+    for(let i=0;i<12;i++){
+      if(mansfield[i]==null||mansfield[i+4]==null)break;
+      row.trail.unshift([mansfield[i],mansfield[i]-mansfield[i+4]]);
+    }
+    row.relative=mansfield[0];
+    if(row.trail.length){
+      const [strength,momentum]=row.trail.at(-1);
+      row.momentum=momentum;
+      row.zone=strength>=0?(momentum>=0?"Leading":"Weakening"):(momentum>=0?"Improving":"Lagging");
+      if(row.stage===1&&recovery&&momentum>0)row.signals.push("Early Recovery");
+      if(row.price<last.average&&momentum<0&&row.macd<row.signal)row.signals.push("Risk Alert");
+    }
+    if(row.stage===2&&row.orbit?.age<=4&&cross)row.signals.push("Early Stage 2");
+    return row;
+  }
+
+  function rank(){
+    rows=data.indices.map(metrics);
+    const eligible=rows.filter(r=>Number.isFinite(r.relative));
+    if(eligible.length>1)for(const row of eligible){
+      const below=eligible.filter(r=>r.relative<row.relative).length;
+      const tied=eligible.filter(r=>r.relative===row.relative).length;
+      row.rs=Math.round(100*(below+(tied-1)/2)/(eligible.length-1));
+      if(row.stage===2&&row.rs>=80)row.signals.push("Global Leaders");
+    }
+  }
+
+  function chart(container,dates,lines,fixed){
+    const width=Math.max(240,container.clientWidth||600),height=145;
+    const values=lines.flatMap(line=>line.values).filter(Number.isFinite);
+    if(!values.length){container.textContent="รอข้อมูล";return}
+    const low=fixed?0:Math.min(...values),high=fixed?100:Math.max(...values);
+    const x=i=>12+(width-24)*i/Math.max(1,dates.length-1);
+    const y=v=>height-25-(height-43)*(v-low)/(high-low||1);
+    let svg='<svg viewBox="0 0 '+width+' '+height+'" fill="none">';
+    for(const line of lines){
+      let path="",start=true;
+      line.values.forEach((v,i)=>{
+        if(!Number.isFinite(v)){start=true;return}
+        path+=(start?"M":"L")+x(i).toFixed(1)+","+y(v).toFixed(1);
+        start=false;
+      });
+      svg+='<path stroke="'+line.color+'" stroke-width="2" d="'+path+'"/>';
+    }
+    svg+='<g fill="currentColor" font-size="11"><text x="8" y="12">'+f(high,2)+'</text><text x="8" y="141">'+esc(dates[0])+'</text><text x="'+(width/2)+'" text-anchor="middle" y="141">'+f(low,2)+'</text><text x="'+(width-8)+'" text-anchor="end" y="141">'+esc(dates.at(-1))+'</text></g></svg>';
+    container.innerHTML=svg;
+  }
+  function overview(){
+    const primary=rows.filter(r=>r.primary);
+    const valid=primary.filter(r=>r.stage);
+    byId("counts").innerHTML=["ฐาน","ขาขึ้น","ทำยอด","ขาลง"].map((name,i)=>{
+      const count=valid.filter(r=>r.stage===i+1).length;
+      return '<button data-phase="'+(i+1)+'" style="--tone:'+tone(i+1)+'">S'+(i+1)+' '+name+'<strong>'+count+' · '+(valid.length?Math.round(100*count/valid.length)+"%":"–")+'</strong></button>';
+    }).join("");
+    byId("coverage").textContent="สัดส่วน Stage 2 ย้อนหลัง 52 สัปดาห์ · สัปดาห์นี้มีข้อมูล "+valid.length+"/"+primary.length+" ตลาด · ตลาดละหนึ่งดัชนีหลัก";
+    const dates=Array.from({length:52},(_,i)=>weekBack(data.week,51-i));
+    const stages=primary.map(r=>new Map(r.history.map(p=>[p[0],p[2]])));
+    const values=dates.map(day=>{
+      const available=stages.map(m=>m.get(day)).filter(Boolean);
+      return available.length?100*available.filter(s=>s===2).length/available.length:null;
+    });
+    chart(byId("breadth"),dates,[{values,color:tone(2)}],true);
+  }
+  function heatmap(){
+    const key=byId("heat").value;
+    const primary=rows.filter(r=>r.primary);
+    function color(r){
+      if(!r||!Number.isFinite(r[key]))return "var(--line)";
+      if(key==="stage")return tone(r.stage);
+      const val=key==="rs"?r.rs-50:r[key];
+      if(!val)return tone(1);
+      const intensity=key==="macd"?90:Math.min(100,35+Math.abs(val)*(key==="rs"?1.3:5));
+      return "color-mix(in srgb,"+tone(val>0?2:4)+" "+intensity+"%, var(--line))";
+    }
+    function region(r,shape){
+      const suffix=key==="stage"?"S"+r?.stage:valueText(r?.[key],["rs","macd"].includes(key)?"":"%");
+      return "<"+shape+' fill="'+color(r)+'" stroke="var(--card)" stroke-width=".7"'+(r?' data-world="'+esc(r.symbol)+'"':"")+'><title>'+esc(r?r.country+" · "+(r[key]==null?"–":suffix):"")+"</title></"+shape.split(" ")[0]+">";
+    }
+    let svg='<svg viewBox="0 0 720 295">';
+    for(const [code,path] of Object.entries(shapes||{})){
+      svg+=region(primary.find(r=>r.code===code),'path d="'+esc(path)+'"');
+    }
+    for(const [code,x,y] of [["HKG",588,125],["SGP",568,168],["TWN",602,123],["KOR",616,98]]){
+      svg+=region(primary.find(r=>r.code===code),'circle cx="'+x+'" cy="'+y+'" r="6"');
+    }
+    byId("map").innerHTML=shapes?svg+"</svg>":"โหลดแผนที่ไม่สำเร็จ";
+    byId("legend").textContent=key==="stage"?"สีตาม Stage ด้านบน · เลือกประเทศเพื่อดูดัชนีหลัก":key==="rs"?"เขียวสูงกว่า 50 · ชมพูต่ำกว่า 50":"เขียวค่าบวก · ชมพูค่าลบ";
+  }
+  function rotation(){
+    const count=Number(byId("tail").value);
+    const list=rows.filter(r=>r.primary&&r.trail.length);
+    const points=list.flatMap(r=>r.trail.slice(-count));
+    const scaleX=Math.max(1,...points.map(p=>Math.abs(p[0])));
+    const scaleY=Math.max(1,...points.map(p=>Math.abs(p[1])));
+    const x=v=>215+v/scaleX*177,y=v=>134-v/scaleY*101;
+    let svg='<svg viewBox="0 0 430 268">';
+    for(const [name,left,top,color] of [["Improving",0,0,"#329bd4"],["Leading",215,0,tone(2)],["Lagging",0,134,tone(4)],["Weakening",215,134,tone(3)]]){
+      svg+='<rect x="'+left+'" y="'+top+'" width="215" height="134" fill="'+color+'" opacity=".11"/><text x="'+(left+8)+'" y="'+(top?260:16)+'" font-size="13" fill="currentColor">'+name+'</text>';
+    }
+    const labels=[];
+    for(const r of list){
+      const path=r.trail.slice(-count).map(([a,b])=>x(a)+","+y(b)).join(" ");
+      const cx=x(r.relative),cy=y(r.momentum),color=r.symbol===selected?"var(--hot)":tone(r.stage);
+      let ty=cy-6;
+      for(const offset of [-6,14,-20,28,-34,42,-48,56]){
+        const candidate=cy+offset;
+        if(candidate>20&&candidate<248&&!labels.some(([a,b])=>Math.abs(a-cx)<30&&Math.abs(b-candidate)<13)){ty=candidate;break}
+      }
+      labels.push([cx,ty]);
+      svg+='<g data-world="'+esc(r.symbol)+'"><title>'+esc(r.name+" · "+r.zone+" · "+f(r.relative)+" / "+f(r.momentum))+'</title><polyline points="'+path+'" fill="none" stroke="'+color+'" stroke-width="1.6" opacity=".65"/><circle cx="'+cx+'" cy="'+cy+'" r="4" fill="'+color+'"/><path d="M'+cx+','+cy+' V'+ty+'" stroke="'+color+'" opacity=".45"/><text text-anchor="middle" x="'+cx+'" y="'+ty+'" font-size="11" fill="currentColor">'+esc(r.code)+'</text></g>';
+    }
+    byId("rotation").innerHTML=list.length?svg+"</svg>":"รอข้อมูลดัชนีและ benchmark ที่ตรงกัน";
+    byId("axes").textContent="แนวนอน Mansfield RS ±"+f(scaleX)+"% เทียบ "+byId("base").value+" ใน USD · แนวตั้ง การเปลี่ยนแปลง 4 สัปดาห์ ±"+f(scaleY)+" จุด · จุดแสดงสัปดาห์ล่าสุด";
+  }
+  const columns=[["name","ดัชนี"],["stage","Stage"],["rs","RS"],["m1","1M"],["m3","3M"],["m6","6M"],["ytd","YTD"],["rsi","RSI W"],["macd","MACD W"],["relative","Mansfield %"],["momentum","Δ RS 4W"],["zone","Rotation"],["highGap","ห่าง High 52W"],["drawdown","Drawdown 52W"],["signals","สัญญาณ"]];
+  function table(){
+    const query=byId("query").value.trim().toLowerCase();
+    const stage=byId("stage").value,filter=byId("filter").value,zone=byId("zone").value;
+    const list=rows.filter(r=>(!stage||r.stage===Number(stage))&&(!filter||r.signals.includes(filter))&&(!zone||r.zone===zone)&&
+      [r.country,r.name,r.code,r.symbol].join(" ").toLowerCase().includes(query));
+    list.sort((a,b)=>{
+      const x=a[sortKey],y=b[sortKey];
+      if(x==null||y==null)return Number(x==null)-Number(y==null);
+      return direction*(typeof x==="number"?x-y:String(x).localeCompare(String(y)));
+    });
+    function cell(r,key){
+      if(key==="name")return '<button data-world="'+esc(r.symbol)+'">'+esc(r.name)+'<small>'+esc(r.country)+(r.current?"":" · ข้อมูลไม่ครบ")+'</small></button>';
+      if(key==="signals")return esc(r.signals.join(" · ")||"–");
+      if(r[key]==null)return "–";
+      if(key==="stage")return '<b style="color:'+tone(r.stage)+'">S'+Number(r.stage)+'</b>';
+      if(key==="zone")return esc(r.zone);
+      if(key==="rs")return f(r.rs,0);
+      if(key==="macd")return f(r.macd)+(r.macd>r.signal?" ↑":r.macd<r.signal?" ↓":"");
+      return valueText(r[key],["m1","m3","m6","ytd","highGap","drawdown"].includes(key)?"%":"");
+    }
+    const headers=columns.map(([key,title])=>'<th><button data-sort-world="'+key+'">'+title+(key===sortKey?(direction<0?" ↓":" ↑"):"")+'</button></th>').join("");
+    const body=list.map(r=>'<tr class="'+(r.symbol===selected?"selected":"")+'">'+columns.map(([key])=>"<td>"+cell(r,key)+"</td>").join("")+"</tr>").join("");
+    byId("table").innerHTML="<thead><tr>"+headers+"</tr></thead><tbody>"+body+"</tbody>";
+    const missing=rows.filter(r=>!r.current).map(r=>r.name);
+    byId("missing").textContent="แสดง "+list.length+"/"+rows.length+" ดัชนี · RS คำนวณได้ "+rows.filter(r=>r.rs!=null).length+" ดัชนี"+(missing.length?" · รอราคาสัปดาห์ล่าสุด "+missing.join(", "):"");
+  }
+  function detail(){
+    const r=rows.find(r=>r.symbol===selected);
+    if(!r)return;
+    const box=byId("detail");
+    box.innerHTML="<h2>"+esc(r.name+" · "+r.country)+"</h2>";
+    if(!r.current){
+      box.insertAdjacentHTML("beforeend","<p>รอข้อมูลสัปดาห์นี้ · ข้อมูลล่าสุด "+esc(r.history.at(-1)?.[0]||"–")+"</p>");
+      return;
+    }
+    const bars=r.bars.slice(-52);
+    const avg=r.orbit;
+    const event=latestMacdSignal(r.bars.map(b=>({t:Date.parse(b.date)/1000,c:b.price})),Date.parse(data.week)/1000);
+    const signal=event?.key?weeklyMacdSignals[event.key][1]+" · "+event.week:"–";
+    const stats=[
+      f(r.price)+" "+r.currency+" · "+(r.stage?"Stage "+r.stage+" ("+avg.age+" สัปดาห์)":"รอ Stage")+" · "+(r.zone||"–")+(r.signals.length?" · "+r.signals.join(" · "):""),
+      "ราคาปิด 52 สัปดาห์ (เขียว) · SMA30W (ส้ม) "+f(avg?.s30)+" · ความชัน 4 สัปดาห์ "+valueText(avg?.slope,"%"),
+      "MACD W "+f(r.macd)+" · Signal "+f(r.signal)+" · "+signal+" · RSI W "+f(r.rsi),
+      "RS "+f(r.rs,0)+" · Mansfield "+valueText(r.relative,"%")+" · โมเมนตัม "+f(r.momentum)+" จุด",
+      "ห่าง High 52W "+valueText(r.highGap,"%")+" · จากราคาปิดสูงสุด 52W "+valueText(r.drawdown,"%")+" · RVOL "+valueText(avg?.rvol),
+      "EMA รายวัน · "+Object.entries(r.ema).map(([n,v])=>n+" วัน "+f(v)).join(" · ")
+    ];
+    box.insertAdjacentHTML("beforeend",stats.map((text,i)=>'<p class="'+(i?"small":"")+'">'+esc(text)+'</p>'+(i===1?'<div id="world-price"></div>':"")).join(""));
+    chart(byId("price"),bars.map(b=>b.date),[{values:bars.map(b=>b.price),color:tone(2)},{values:bars.map(b=>b.average),color:tone(3)}]);
+  }
+  function render(){
+    if(!data||view!=="global")return;
+    byId("content").classList.remove("hide");
+    rank();
+    if(!selected)selected=rows.find(r=>r.current)?.symbol||rows[0].symbol;
+    overview();
+    heatmap();
+    rotation();
+    detail();
+    table();
+  }
+  async function open(force=false){
+    if(data&&!force){render();return}
+    const id=++request;
+    byId("status").textContent="กำลังโหลดข้อมูลตลาดโลก";
+    try{
+      const get=async path=>{
+        const response=await fetch(path,{cache:force?"no-store":"no-cache"});
+        if(!response.ok)throw Error(path);
+        return response.json();
+      };
+      const [snapshot,geometry]=await Promise.all([get("data/global.json"),get("config/world-map.json").catch(()=>null)]);
+      if(id!==request)return;
+      if(!snapshot.indices?.length||!snapshot.week)throw Error("empty");
+      data=snapshot;
+      shapes=geometry;
+      byId("status").textContent="สัปดาห์สิ้นสุด "+data.week+" · "+data.indices.filter(r=>r.history.at(-1)?.[0]===data.week).length+"/"+data.indices.length+" ดัชนี";
+    }catch{
+      if(id===request)byId("status").textContent=data?"โหลดไม่สำเร็จ · แสดงข้อมูล "+data.week:"รอข้อมูลตลาดโลกจากรอบอัปเดต · กดรีเฟรชเพื่อลองอีกครั้ง";
+      return;
+    }
+    render();
+  }
+  $("#v-global").addEventListener("click",event=>{
+    const element=event.target.closest("[data-world],[data-sort-world],[data-phase]");
+    if(!element||!data)return;
+    const {world,sortWorld,phase}=element.dataset;
+    if(world){
+      selected=world;
+      detail();
+      rotation();
+      byId("detail").focus({preventScroll:true});
+      byId("detail").scrollIntoView({block:"start"});
+    }else if(sortWorld){
+      direction=sortWorld===sortKey?-direction:sortWorld==="name"?1:-1;
+      sortKey=sortWorld;
+    }else{
+      byId("stage").value=phase;
+      byId("table").parentElement.scrollIntoView({block:"center"});
+    }
+    table();
+  });
+  for(const id of ["currency","base","tail","heat"])byId(id).onchange=render;
+  for(const id of ["query","stage","filter","zone"])byId(id).oninput=table;
+  new ResizeObserver(()=>{
+    if(view==="global"&&data){overview();detail()}
+  }).observe(byId("breadth").parentElement);
+  return {open};
+})();
+
 /* ---------- routing ---------- */
-const VIEWS=["market","analysis","calendar","scan","dr","watchlist","sizing","learn"];
+const VIEWS=["global","market","analysis","calendar","scan","dr","watchlist","sizing","learn"];
 function route(){
   const h=location.hash.slice(1);view=VIEWS.includes(h)?h:"market";
   VIEWS.forEach(v=>$("#v-"+v).classList.toggle("on",v===view));
@@ -1956,7 +2326,8 @@ function route(){
     if(a.dataset.v===routeView)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
   if(view==="dr"&&market!=="us"){selectMarket("us");render()}
-  $("#mk").value=view==="dr"?"dr":market;
+  $("#mk").value=view==="global"?"global":view==="dr"?"dr":market;
+  if(view==="global")worldPanel.open();
   if(view==="dr")openUsDr();
   if(view==="analysis"){renderAnalysis();renderMarketBreadth()}
   if(view==="calendar")openCalendar();
@@ -1968,6 +2339,7 @@ addEventListener("hashchange",route);
 if(ls.get("ss_ok",false))$("#gate").classList.add("hide");
 $("#gok").onclick=()=>{ls.set("ss_ok",true);$("#gate").classList.add("hide")};
 $("#rf").onclick=()=>{
+  if(view==="global"){worldPanel.open(true);return}
   if(view==="dr")openUsDr(true);
   loadData(true);
 };
@@ -1987,9 +2359,10 @@ function openAnalysisSector(gics){
 }
 $("#mk").onchange=e=>{
   const selected=e.target.value;
+  if(selected==="global"){go("global");return}
   if(selected==="dr"){go("dr");return}
   fSec="all";fSub="all";
-  if(view==="dr")go("market");
+  if(view==="dr"||view==="global")go("market");
   selectMarket(selected);
   render();
 };
