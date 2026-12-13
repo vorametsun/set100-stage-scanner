@@ -73,6 +73,9 @@ Each refresh checks the index first. The 25 ETF mappings in `scripts/global_mark
 
 ### Data format
 
+- `data/<market>.json` adds universeSize and breadth for up to 52 closed weeks with >=80% current constituent coverage (survivorship bias, excluding stale rows and supplementary DRs). Each week has total, benchmark price, above50/n50 and above200/n200 using daily closes, s2 and s4 / staged from ORBIT, positive weekly EMA12 minus EMA26 (macd/nMacd), inclusive 52-week high and low touches / n52, up and down / compared versus the preceding week, and ad (cumulative net advances over displayed observations). Missing benchmark prices remain null. Analysis compares the selected series and benchmark over four calendar weeks on separate axes.
+- Global uses existing USD Mansfield values to reconstruct 12 weekly ranks across available instruments before filtering. Equal values share the best tied position. Changes are previous rank minus current rank at 1 and 4 weeks. History uses the currently selected data source for each instrument.
+
 - `data/global.json` contains the completed Friday `week` (18:00 New York cutoff), `indices` with local [week, close, ORBIT stage, high] history, latest ORBIT record, daily EMAs and last December close, plus weekly USD ETF benchmarks, FX in local units per USD and year-end FX. Missing current observations are excluded. The scanner retains prior observations on partial failure and rejects refreshes missing more than half the indices. Relative strength uses the USD ratio to ACWI, SPY or QQQ vs its 52-week mean. The 4-week change is plotted vertically. Local price carry-forward is limited to one missing historical week for RS. Returns use 4/13/26 weeks and prior year-end. These are price series with differing index dividend conventions.
 
 

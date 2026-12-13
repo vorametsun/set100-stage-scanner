@@ -314,6 +314,12 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
 #world-map svg{margin:14px 0}
 #v-global summary{cursor:pointer}
 @media(max-width:800px){.world-grid{grid-template-columns:1fr;gap:0}#v-global .card{padding:12px}#world-counts{grid-template-columns:1fr 1fr}.world-controls>*{flex:1 1 125px}.world-controls select{width:100%}}
+.breadth-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.breadth-tiles button{text-align:left;font-size:13px;padding:10px;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+.breadth-tiles button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--s2)}
+.breadth-tiles strong{display:block;font-size:22px;margin:4px 0}
+#breadth-history svg{display:block;max-width:900px;margin:auto}
+@media(max-width:650px){.breadth-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -366,6 +372,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
     </div>
     <section class="card" id="world-detail" tabindex="-1"></section>
     <section class="card"><h2>จัดอันดับดัชนี</h2>
+      <p class="small mute">เรียงตาม Mansfield RS ใน USD เทียบตัวอ้างอิงที่เลือก · ↑ อันดับดีขึ้นจาก 1 หรือ 4 สัปดาห์ก่อน · คิดอันดับจากทุกรายการที่มีข้อมูลในสัปดาห์นั้นก่อนกรอง</p>
       <div class="world-controls">
         <input id="world-query" type="search" placeholder="ค้นหาประเทศหรือดัชนี" aria-label="ค้นหาประเทศหรือดัชนี">
         <select id="world-stage" aria-label="Stage"><option value="">ทุก Stage</option><option value="1">S1 ฐาน</option><option value="2">S2 ขาขึ้น</option><option value="3">S3 ทำยอด</option><option value="4">S4 ขาลง</option></select>
@@ -454,6 +461,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
      <div id="analysis-returns" class="analysis-returns"></div>
     </div>
    </div>
+   <article class="card analysis-panel" id="breadth-history"></article>
    <div class="analysis-columns">
     <article class="card analysis-panel" aria-labelledby="analysis-brief-title">
      <h3 id="analysis-brief-title">มุมมองตลาดจาก NEXUS</h3>
@@ -1694,22 +1702,76 @@ function marketBreadth(list){
     entered:compared.filter(x=>x.from!==2&&x.to===2).map(x=>x.row),
     exited:compared.filter(x=>x.from===2&&x.to!==2).length};
 }
+function drawBreadth(){
+  const host=$("#breadth-history"), series=meta.market===market?meta.breadth:null;
+  const title=market==="us"?"S&P 500":"SET100";
+  $("#analysis-breadth-title").textContent=title+" · หุ้นแต่ละ Stage";
+  if(!series?.length){host.textContent="รอข้อมูลรายสัปดาห์ของ "+title;return}
+  const last=series.at(-1);
+  const measures=[
+    ["above200","เหนือ SMA200 วัน","n200"],["above50","เหนือ SMA50 วัน","n50"],
+    ["s2","Stage 2","staged"],["s4","Stage 4","staged"],["macd","MACD W > 0","nMacd"],
+    ["high","High 52 สัปดาห์"],["low","Low 52 สัปดาห์"],["ad","A/D สะสม"]
+  ];
+  const chosen=host.querySelector("[aria-pressed=true]")?.dataset.metric||"above200";
+  const get=(b,[key,,n])=>n?(b[n]?100*b[key]/b[n]:null):key!=="ad"&&!b.n52?null:b[key];
+  const fmt=(v,m)=>Number.isFinite(v)?f(v,m[2]?1:0)+(m[2]?"%":""):"–";
+  const m=measures.find(x=>x[0]===chosen)||measures[0];
+  const prior=series.find(b=>Date.parse(last.week)-Date.parse(b.week)===4*604800000);
+  function tile(metric){
+    const [k,label,n]=metric,v=get(last,metric),old=prior?get(prior,metric):null;
+    const delta=v==null||old==null?"–":(v>old?"+":"")+f(v-old,n?1:0)+(n?" จุด %":"");
+    return `<button type="button" data-metric="${k}" aria-pressed="${k===chosen}">${label}<strong>${fmt(v,metric)}</strong><small>4W ${delta}</small></button>`;
+  }
+  function plot(values,color,percent){
+    const good=values.filter(Number.isFinite);
+    if(!good.length)return "<p>ไม่มีข้อมูลช่วงนี้</p>";
+    const lo=percent?0:Math.min(...good),hi=percent?100:Math.max(...good);
+    const parts=values.map((v,i)=>{
+      if(!Number.isFinite(v))return "";
+      const x=66+620*i/Math.max(1,values.length-1),y=111-95*(v-lo)/(hi-lo||1);
+      const join=Number.isFinite(values[i-1])&&Date.parse(series[i].week)-Date.parse(series[i-1].week)===604800000;
+      return (join?"L":"M")+x+","+y;
+    });
+    return `<svg viewBox="0 0 700 126" width="100%" role="img" aria-label="กราฟรายสัปดาห์ ${esc(series[0].week)} ถึง ${esc(last.week)}">
+      ${[hi,(hi+lo)/2,lo].map((v,i)=>`<text x="60" y="${21+i*47.5}" fill="currentColor" text-anchor="end" font-size="14">${f(v,hi-lo<10?2:0)}</text><path stroke="var(--line)" d="M66 ${16+i*47.5}h620"/>`).join("")}
+      <path fill="none" stroke="${color}" stroke-width="2.6" stroke-linejoin="round" d="${parts.join(" ")}"/>
+      ${parts.map((p,i)=>p?`<circle cx="${p.slice(1).split(",")[0]}" cy="${p.split(",")[1]}" r="4" fill="${color}" opacity="${i===values.length-1?1:0.12}"><title>${esc(series[i].week)} · ${f(values[i],2)}</title></circle>`:"").join("")}</svg>`;
+  }
+  const prices=series.map(x=>x.price),values=series.map(x=>get(x,m));
+  const opposite=prior&&last.price&&prior.price&&get(prior,m)!=null&&get(last,m)!=null&&
+    (last.price-prior.price)*(get(last,m)-get(prior,m))<0;
+  host.innerHTML=`<div class="analysis-sector-head"><h3>Market Breadth · ${title}</h3><span class="small mute">${esc(last.week)} · ${+last.total}/${+meta.universeSize} หลักทรัพย์</span></div>
+    <div class="breadth-tiles">${measures.map(tile).join("")}</div>
+    <div class="small">เลือกตัวชี้วัดเพื่อเทียบกับราคา · 4W คือการเปลี่ยนแปลงใน 4 สัปดาห์</div>
+    <div><b>${esc(meta.benchmark)} · ${Number.isFinite(last.price)?f(last.price,2):"–"}</b>
+    ${plot(prices,"#548be5",false)}
+    <b>${m[1]} · ${fmt(values.at(-1),m)}</b> <span class="small mute">จาก ${+last[m[2]||(chosen==="ad"?"compared":"n52")]} หลักทรัพย์</span>
+    ${plot(values,"var(--s2)",!!m[2])}
+    <div class="analysis-sector-head small mute"><span>${esc(series[0].week)}</span><span>${series.length} สัปดาห์</span><span>${esc(last.week)}</span></div></div>
+    ${opposite?`<div class="fact">4 สัปดาห์ที่ผ่านมา ราคา${last.price>prior.price?"ขึ้น":"ลง"} แต่ ${m[1]} ${last.price>prior.price?"ลดลง":"เพิ่มขึ้น"}</div>`:""}
+    <div class="small mute">สัปดาห์ล่าสุด ขึ้น ${+last.up} · ลง ${+last.down} · ทรงตัว ${last.compared-last.up-last.down} จาก ${+last.compared} หลักทรัพย์ที่เทียบได้</div>
+    <details class="small"><summary>วิธีอ่านและข้อจำกัด</summary>ใช้สมาชิกปัจจุบันย้อนหลัง จึงอาจต่างจากสมาชิกจริงในอดีต นับเฉพาะหุ้นที่มีข้อมูลพอในแต่ละเกณฑ์ ใช้สัปดาห์ที่ปิดแล้วและมีข้อมูลอย่างน้อย 80% ของรายชื่อ ราคาอ้างอิงตามสัญลักษณ์ที่แสดง ซึ่งอาจเป็น ETF และมีแกนแยกจากตัวชี้วัด<br>High / Low นับหุ้นที่แตะหรือผ่านจุดสูงสุด / ต่ำสุดใน 52 สัปดาห์ รวมสัปดาห์ล่าสุด ส่วน A/D สะสมผลต่างจำนวนหุ้นขึ้นและลงรายสัปดาห์จากต้นกราฟ MACD ใช้ EMA 12 ลบ EMA 26 สัปดาห์</details>`;
+  host.querySelectorAll("button[data-metric]").forEach(btn=>btn.onclick=()=>{
+    host.querySelector("[aria-pressed=true]")?.setAttribute("aria-pressed","false");
+    btn.setAttribute("aria-pressed","true");
+    drawBreadth();
+    host.querySelector("[aria-pressed=true]")?.focus({preventScroll:true});
+  });
+}
 function renderMarketBreadth(){
   const target=$("#analysis-breadth");
-  if(market!=="us"){
-    target.innerHTML='<button type="button" class="link" data-analysis-sector="">ดูความกว้างตลาดจาก S&amp;P 500 ›</button>';
-    return;
-  }
-  const b=meta.market==="us"?marketBreadth(rows):null;
+  drawBreadth();
+  const b=meta.market===market?marketBreadth(rows):null;
   if(!b){
-    target.textContent="รอข้อมูล ORBIT ของ S&P 500 จากแท่งสัปดาห์ที่ปิดแล้ว";
+    target.textContent="รอข้อมูล ORBIT จากแท่งสัปดาห์ที่ปิดแล้ว";
     return;
   }
   const stages=b.counts.map((count,i)=>{
     const pct=count/b.current*100;
     return {width:pct,label:`Stage ${i+1} · ${count} ตัว (${f(pct,1)}%)`};
   });
-  const benchmark=idxRows.find(row=>row.sym===MK.us.bench);
+  const benchmark=idxRows.find(row=>row.sym===MK[market].bench);
   const benchWeek=benchmark&&latestOrbitWeek(benchmark);
   const regime=benchWeek?.week===b.week&&benchWeek.stage
     ? `<p><b>${esc(benchmark.n)} · ORBIT Stage ${benchWeek.stage} ${STN[benchWeek.stage]}</b></p>`
@@ -2019,7 +2081,7 @@ const worldPanel=(()=>{
   const valueText=(v,unit="")=>Number.isFinite(v)?f(v,2)+unit:"–";
   const weekBack=(day,n)=>new Date(Date.parse(day)-weekMs*n).toISOString().slice(0,10);
   let loadFailed=false;
-  let data,shapes,selected,rows=[],sortKey="rs",direction=-1,request=0;
+  let data,shapes,selected,rows=[],sortKey="position",direction=1,request=0;
 
   function indicators(history){
     let fast,slow,signal,macd,gain=0,loss=0,lastCross=-100,lastRecovery=-100;
@@ -2096,6 +2158,7 @@ const worldPanel=(()=>{
       if(mansfield[i]==null||mansfield[i+4]==null)break;
       row.trail.unshift([mansfield[i],mansfield[i]-mansfield[i+4]]);
     }
+    row.strengths=mansfield.slice(0,12);
     row.relative=mansfield[0];
     if(row.trail.length){
       const [strength,momentum]=row.trail.at(-1);
@@ -2110,6 +2173,17 @@ const worldPanel=(()=>{
 
   function rank(){
     rows=data.indices.map(metrics);
+    for(const r of rows)r.ranks=[];
+    for(let i=0;i<12;i++){
+      const group=rows.filter(r=>Number.isFinite(r.strengths?.[i]));
+      for(const r of group)r.ranks[i]=1+group.filter(x=>x.strengths[i]>r.strengths[i]).length;
+    }
+    for(const r of rows){
+      r.position=r.ranks[0];
+      for(const n of [1,4]){
+        if(r.position&&r.ranks[n])r["move"+n]=r.ranks[n]-r.position;
+      }
+    }
     const eligible=rows.filter(r=>Number.isFinite(r.relative));
     if(eligible.length>1)for(const row of eligible){
       const below=eligible.filter(r=>r.relative<row.relative).length;
@@ -2209,7 +2283,7 @@ const worldPanel=(()=>{
     byId("rotation").innerHTML=list.length?svg+"</svg>":"รอข้อมูลดัชนีและ benchmark ที่ตรงกัน";
     byId("axes").textContent="แนวนอน Mansfield RS ±"+f(scaleX)+"% เทียบ "+byId("base").value+" ใน USD · แนวตั้ง การเปลี่ยนแปลง 4 สัปดาห์ ±"+f(scaleY)+" จุด · จุดแสดงสัปดาห์ล่าสุด";
   }
-  const columns=[["name","ดัชนี"],["stage","Stage"],["rs","RS"],["m1","1M"],["m3","3M"],["m6","6M"],["ytd","YTD"],["rsi","RSI W"],["macd","MACD W"],["relative","Mansfield %"],["momentum","Δ RS 4W"],["zone","Rotation"],["highGap","ห่าง High 52W"],["drawdown","Drawdown 52W"],["signals","สัญญาณ"]];
+  const columns=[["name","ดัชนี"],["position","อันดับ RS"],["move1","Δ 1W"],["move4","Δ 4W"],["stage","Stage"],["rs","RS"],["m1","1M"],["m3","3M"],["m6","6M"],["ytd","YTD"],["rsi","RSI W"],["macd","MACD W"],["relative","Mansfield %"],["momentum","Δ RS 4W"],["zone","Rotation"],["highGap","ห่าง High 52W"],["drawdown","Drawdown 52W"],["signals","สัญญาณ"]];
   function table(){
     const query=byId("query").value.trim().toLowerCase();
     const stage=byId("stage").value,filter=byId("filter").value,zone=byId("zone").value;
@@ -2226,6 +2300,11 @@ const worldPanel=(()=>{
       if(r[key]==null)return "–";
       if(key==="stage")return '<b style="color:'+tone(r.stage)+'">S'+Number(r.stage)+'</b>';
       if(key==="zone")return esc(r.zone);
+      if(key==="position")return "<b>#"+r.position+"</b>";
+      if(key==="move1"||key==="move4"){
+        const v=r[key];
+        return v?'<b style="color:'+tone(v>0?2:4)+'">'+(v>0?"↑ ":"↓ ")+Math.abs(v)+'</b>':"คงที่";
+      }
       if(key==="rs")return f(r.rs,0);
       if(key==="macd")return f(r.macd)+(r.macd>r.signal?" ↑":r.macd<r.signal?" ↓":"");
       return valueText(r[key],["m1","m3","m6","ytd","highGap","drawdown"].includes(key)?"%":"");
@@ -2243,6 +2322,10 @@ const worldPanel=(()=>{
     if(!r)return;
     const box=byId("detail");
     box.innerHTML="<h2>"+esc(r.name+" · "+r.country)+"</h2>";
+    if(r.position){
+      const trail=Array.from({length:12},(_,i)=>r.ranks[11-i]?"#"+r.ranks[11-i]:"–");
+      box.insertAdjacentHTML("beforeend",'<p class="small">อันดับ RS รายสัปดาห์ · '+esc(weekBack(data.week,11))+' ถึง '+esc(data.week)+'<br><b>'+esc(trail.join(" → "))+'</b></p>');
+    }
     if(r.etf){
       const note=source(r)+" · "+r.exposure+" · ใช้ราคา ETF ตลอดช่วงที่แสดง";
       box.insertAdjacentHTML("beforeend",'<p class="small">'+esc(note)+'</p>');
@@ -2319,7 +2402,7 @@ const worldPanel=(()=>{
       byId("detail").focus({preventScroll:true});
       byId("detail").scrollIntoView({block:"start"});
     }else if(sortWorld){
-      direction=sortWorld===sortKey?-direction:sortWorld==="name"?1:-1;
+      direction=sortWorld===sortKey?-direction:["name","position"].includes(sortWorld)?1:-1;
       sortKey=sortWorld;
     }else{
       byId("stage").value=phase;
