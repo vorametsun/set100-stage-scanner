@@ -2018,6 +2018,7 @@ const worldPanel=(()=>{
   const tone=stage=>stage?"var(--s"+Number(stage)+")":"var(--line)";
   const valueText=(v,unit="")=>Number.isFinite(v)?f(v,2)+unit:"–";
   const weekBack=(day,n)=>new Date(Date.parse(day)-weekMs*n).toISOString().slice(0,10);
+  let loadFailed=false;
   let data,shapes,selected,rows=[],sortKey="rs",direction=-1,request=0;
 
   function indicators(history){
@@ -2229,7 +2230,9 @@ const worldPanel=(()=>{
     const body=list.map(r=>'<tr class="'+(r.symbol===selected?"selected":"")+'">'+columns.map(([key])=>"<td>"+cell(r,key)+"</td>").join("")+"</tr>").join("");
     byId("table").innerHTML="<thead><tr>"+headers+"</tr></thead><tbody>"+body+"</tbody>";
     const missing=rows.filter(r=>!r.current).map(r=>r.name);
-    byId("missing").textContent="แสดง "+list.length+"/"+rows.length+" ดัชนี · RS คำนวณได้ "+rows.filter(r=>r.rs!=null).length+" ดัชนี"+(missing.length?" · รอราคาสัปดาห์ล่าสุด "+missing.join(", "):"");
+    const limited=rows.filter(r=>r.current&&!r.stage).map(r=>r.name);
+    byId("missing").textContent="แสดง "+list.length+"/"+rows.length+" ดัชนี · RS คำนวณได้ "+rows.filter(r=>r.rs!=null).length+" ดัชนี"+(missing.length?" · รอราคาสัปดาห์ล่าสุด "+missing.join(", "):"")
+      +(limited.length?" · ประวัติไม่พอจัด Stage สำหรับ "+limited.join(", "):"");
   }
   function detail(){
     const r=rows.find(r=>r.symbol===selected);
@@ -2238,6 +2241,10 @@ const worldPanel=(()=>{
     box.innerHTML="<h2>"+esc(r.name+" · "+r.country)+"</h2>";
     if(!r.current){
       box.insertAdjacentHTML("beforeend","<p>รอข้อมูลสัปดาห์นี้ · ข้อมูลล่าสุด "+esc(r.history.at(-1)?.[0]||"–")+"</p>");
+      return;
+    }
+    if(r.history.length===1){
+      box.insertAdjacentHTML("beforeend","<p>"+esc(f(r.price)+" จุด · "+data.week)+"</p><p>มีราคาเพียง 1 สัปดาห์ จึงยังคำนวณ Stage, MACD, RSI และ RS ไม่ได้</p>");
       return;
     }
     const bars=r.bars.slice(-52);
@@ -2259,6 +2266,9 @@ const worldPanel=(()=>{
     if(!data||view!=="global")return;
     byId("content").classList.remove("hide");
     rank();
+    const count=rows.length;
+    byId("status").textContent=(loadFailed?"โหลดไม่สำเร็จ · ข้อมูลเดิม ":"สัปดาห์สิ้นสุด ")+data.week+" · มีราคา "+rows.filter(r=>r.current).length+"/"+count
+      +" · Stage "+rows.filter(r=>r.stage).length+"/"+count+" · RS "+rows.filter(r=>r.rs!=null).length+"/"+count;
     if(!selected)selected=rows.find(r=>r.current)?.symbol||rows[0].symbol;
     overview();
     heatmap();
@@ -2279,10 +2289,12 @@ const worldPanel=(()=>{
       const [snapshot,geometry]=await Promise.all([get("data/global.json"),get("config/world-map.json").catch(()=>null)]);
       if(id!==request)return;
       if(!snapshot.indices?.length||!snapshot.week)throw Error("empty");
+      loadFailed=false;
       data=snapshot;
       shapes=geometry;
-      byId("status").textContent="สัปดาห์สิ้นสุด "+data.week+" · "+data.indices.filter(r=>r.history.at(-1)?.[0]===data.week).length+"/"+data.indices.length+" ดัชนี";
+
     }catch{
+      if(id===request)loadFailed=true;
       if(id===request)byId("status").textContent=data?"โหลดไม่สำเร็จ · แสดงข้อมูล "+data.week:"รอข้อมูลตลาดโลกจากรอบอัปเดต · กดรีเฟรชเพื่อลองอีกครั้ง";
       return;
     }
