@@ -9,6 +9,7 @@ Output (see README "Data format"):
 
 The weekly Stage engine follows the default settings in ORBIT V2.0.
 """
+from phase4 import radar, risk_snapshot, stats
 from bisect import bisect_right
 import csv
 import json
@@ -281,7 +282,7 @@ def breadth_series(bucket, frame, size):
     return result
 
 
-def summarize(d, market, now, breadth=None):
+def summarize(d, market, now, breadth=None, outcomes=None):
     """Compute the fields the page needs from a daily DataFrame."""
     close = d["Close"]
     weekly = d.resample("W-FRI").agg({"Close": "last", "High": "max", "Low": "min", "Volume": "sum"}).dropna(subset=["Close"])
@@ -326,6 +327,8 @@ def summarize(d, market, now, breadth=None):
         "c": [r(x) for x in w["Close"]],
         "v": [int(x) if not math.isnan(x) else 0 for x in w["Volume"]],
     }
+    if outcomes is not None:
+        summary["radar"] = radar(weekly, completed_cutoff(d.index[-1].date(), market, now), orbit_weeks, outcomes)
     return summary, chart
 
 
@@ -385,6 +388,7 @@ def main():
 
     rows, missing, dr_rows, dr_missing = [], [], [], []
     breadth = {}
+    outcomes = []
     for n in symbols:
         dr_stock = dr_stocks.get(n)
         destination = dr_rows if dr_stock else rows
@@ -395,7 +399,7 @@ def main():
             if n in prev:
                 destination.append({**prev[n], "stale": True})
             continue
-        s, ch = summarize(d, market, now, None if dr_stock else breadth)
+        s, ch = summarize(d, market, now, None if dr_stock else breadth, [] if dr_stock else outcomes)
         row = {"sym": n, "n": n, **s}
         if n in sectors:
             row["sec"], row["sub"], company = sectors[n]
@@ -434,6 +438,7 @@ def main():
         "benchmark": benchmark,
         "breadth": breadth_series(breadth, frames.get(benchmark), len(names)),
         "universeSize": len(names),
+        "earlyForward": stats(outcomes),
         "currency": cfg.get("currency", ""),
         "lot": cfg.get("lot", 1),
         "missing": missing,
@@ -442,6 +447,16 @@ def main():
         "rows": rows,
     }
     if market == "us":
+        try:
+            from global_markets import closed_friday
+            risk = risk_snapshot(download, closed_friday(now))
+            if risk["history"][-1]["score"] is None:
+                raise ValueError("Insufficient risk coverage")
+            out["risk"] = risk
+        except Exception as exc:
+            print(f"::warning::Risk refresh failed: {exc}")
+            out["risk"] = previous.get("risk")
+            out["riskStale"] = True
         out["drRows"] = dr_rows
         out["drMissing"] = dr_missing
         print(f"US DR supplements: {len(dr_rows)}/{len(dr_stocks)} with price rows; missing fresh prices: {dr_missing}")
