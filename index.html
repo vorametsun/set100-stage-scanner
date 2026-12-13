@@ -320,6 +320,14 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
 .breadth-tiles strong{display:block;font-size:22px;margin:4px 0}
 #breadth-history svg{display:block;max-width:900px;margin:auto}
 @media(max-width:650px){.breadth-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.risk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.risk-grid>div{padding:10px;border-radius:10px;background:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.radar-results{max-height:310px;overflow:auto}
+.radar-item{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:6px;align-items:center;width:100%;text-align:left;font-size:14px;background:transparent;border:0;border-bottom:1px solid var(--line);padding:10px 5px;color:var(--ink)}
+.radar-item:hover{background:var(--soft)}
+#scan-radar,#dr-radar,#world-risk{margin-bottom:16px}
+#world-risk svg,#analysis-risk svg{max-width:850px;margin:auto}
+@media(max-width:650px){.risk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.radar-item{grid-template-columns:1fr 1fr}.radar-item span:last-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -354,6 +362,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
 <main class="wrap">
  <section class="view" id="v-global">
   <div class="world-head"><h2>Global Markets</h2><span class="small mute" id="world-status" role="status"></span></div>
+  <section id="world-risk" class="card analysis-panel"></section>
   <div id="world-content" class="hide">
     <div class="world-controls">
       <label>ผลตอบแทน <select id="world-currency"><option>USD</option><option>THB</option><option value="local">สกุลท้องถิ่น</option></select></label>
@@ -461,6 +470,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
      <div id="analysis-returns" class="analysis-returns"></div>
     </div>
    </div>
+   <article class="card analysis-panel" id="analysis-risk"></article>
    <article class="card analysis-panel" id="breadth-history"></article>
    <div class="analysis-columns">
     <article class="card analysis-panel" aria-labelledby="analysis-brief-title">
@@ -524,6 +534,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
  <section class="view" id="v-dr" aria-labelledby="dr-title">
   <div class="secthead"><h2 id="dr-title" style="margin:0">DR หุ้นสหรัฐฯ</h2><span class="small mute" id="dr-count" role="status"></span></div>
   <p class="small mute dr-note">ค้นหา DR ที่ซื้อขายในไทย ราคาที่แสดงในการ์ดเป็นราคาหุ้นแม่ในสหรัฐฯ (USD) กดการ์ดเพื่อดู ORBIT และพื้นฐานของหุ้นแม่ · RS ของหุ้นนอกดัชนีเทียบกับหุ้น S&amp;P 500 ที่มีข้อมูลครบในวันเดียวกัน</p>
+  <section id="dr-radar" class="card analysis-panel"></section>
   <div class="dr-lookup"><input id="dr-query" type="search" placeholder="ค้นหาหุ้นแม่ ชื่อบริษัท หรือรหัส DR" aria-label="ค้นหาหุ้นแม่ ชื่อบริษัท หรือรหัส DR"></div>
   <div class="dr-filters hide" id="dr-filters">
    <select id="dr-sector" aria-label="กลุ่มอุตสาหกรรมของหุ้นแม่"></select>
@@ -535,6 +546,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
  </section>
 
  <section class="view" id="v-scan">
+  <section id="scan-radar" class="card analysis-panel"></section>
   <div class="tools">
     <div class="row scan-sort-row">
       <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><input id="q" type="search" placeholder="ค้นหาชื่อหุ้น" aria-label="ค้นหาชื่อหุ้น" autocomplete="off"></label>
@@ -1280,7 +1292,8 @@ function render(){
   $("#dot").className="dot"+(srcInfo.live?" on":"");
   $("#src").textContent=srcInfo.live?"อัปเดต "+new Date(srcInfo.at).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"ยังไม่มีข้อมูล";
   checkAlerts();scan();wl();
-  if(view==="analysis") renderMarketBreadth();
+  if(view==="scan")drawRadar();
+  if(view==="analysis"){renderMarketBreadth();if(meta.market==="us")showRisk()}
   if(view==="dr")renderUsDr();
   if(selSym){const r=stockRow(selSym);if(r)fillSheet(r)}
 }
@@ -1702,6 +1715,83 @@ function marketBreadth(list){
     entered:compared.filter(x=>x.from!==2&&x.to===2).map(x=>x.row),
     exited:compared.filter(x=>x.from===2&&x.to!==2).length};
 }
+function sample4(x){
+  return x?.n?`${+x.n} ตัวอย่าง · เฉลี่ย ${f(x.mean)}% · เป็นบวก ${f(100*x.positive/x.n,1)}%`:"ยังไม่มีตัวอย่างครบ 4 สัปดาห์";
+}
+function drawRadar(dr=false){
+  const host=$(dr?"#dr-radar":"#scan-radar"),week=meta.breadth?.at(-1)?.week;
+  if(!week||market!==meta.market||!meta.earlyForward||(dr&&!drCatalog)){host.textContent="รอข้อมูล Radar";return}
+  const code=host.dataset.group||"2A";
+  const list=(dr?stockRows():rows).filter(r=>!r.stale&&r.radar?.week===week&&(!dr||drCatalog.stocks[drSymbol(r.sym)]));
+  const groups=["1B","2A","2B","2C"];
+  const labels=["เริ่มฟื้น","เริ่มขาขึ้น","ขาขึ้นต่อเนื่อง","นานหรือยืดตัว"];
+  const chosen=list.filter(r=>r.radar.label===code).sort((a,b)=>a.radar.age-b.radar.age||(b.radar.rvol??0)-(a.radar.rvol??0));
+  const cards=chosen.map(r=>{
+    const q=r.radar;
+    return `<button type="button" class="delta-stock radar-item" data-s="${esc(r.sym)}"><span><b>${esc(r.sym)}</b> · S${code[0]} สัปดาห์ที่ ${+q.age}${dr?"<br>"+esc(drCatalog.stocks[drSymbol(r.sym)].dr.join(" · ")):""}</span>
+    <span>${code==="1B"?"แนวต้าน":"จุดทะลุ"} ${f(q.level)} ${q.gap==null?"–":"("+(q.gap>0?"+":"")+f(q.gap)+"%)"}</span>
+    <span>ห่าง SMA30W ${f(q.distance,1)}% · Vol ${q.rvol==null?"–":f(q.rvol,1)+"×"}</span></button>`;
+  });
+  host.innerHTML=`<div class="analysis-sector-head"><h3>Early Stage 2 Radar</h3><span class="small mute">${dr?"หุ้นแม่ DR · USD":market==="th"?"SET100 · THB":"S&P 500 · USD"} · ${esc(week)}</span></div>
+  <div class="breadth-tiles">${groups.map((g,i)=>`<button type="button" data-radar="${g}" aria-pressed="${g===code}">${g} · ${labels[i]}<strong>${list.filter(r=>r.radar.label===g).length}</strong></button>`).join("")}</div>
+  <div class="small mute">เรียงตามอายุ Stage จากน้อยไปมาก แล้วตามวอลุ่มสัมพัทธ์ · แยกจากตัวกรองด้านล่าง</div>
+  <div class="radar-results">${cards.join("")||"ไม่พบหุ้นกลุ่มนี้ในสัปดาห์ล่าสุด"}</div>
+  <details class="small"><summary>เกณฑ์ทดลองและผลย้อนหลัง</summary>
+  1B คือ Stage 1 ที่ปิดตั้งแต่ SMA30W ถึงเหนือเส้น 5% ความชันไม่ติดลบและราคาสูงกว่า 4 สัปดาห์ก่อน<br>
+  2A คือ Stage 2 อายุ 1–4 สัปดาห์ ยังปิดเหนือแนวต้านสูงสุด 13 สัปดาห์ก่อนทะลุ โดยทะลุในสัปดาห์เข้า Stage 2 หรือ 3 สัปดาห์ก่อนหน้า<br>
+  2C คือ Stage 2 ที่ไม่เข้า 2A และมีอายุอย่างน้อย 26 สัปดาห์หรือสูงกว่า SMA30W ตั้งแต่ 25% ส่วน 2B คือ Stage 2 ที่เหลือ อายุวัดจาก Stage หลัก เครื่องหมาย – คือไม่มีข้อมูลยืนยันจุดทะลุ<br>
+  ${dr?"ใช้สัญญาณหุ้นแม่ ไม่รวมผลค่าเงินและอัตราแปลง DR":`ผลตอบแทนราคา 4 สัปดาห์หลังเข้า 2A ในสัปดาห์แรกของ Stage 2 · ${sample4(meta.earlyForward)} · ใช้สมาชิกปัจจุบันย้อนหลังจากข้อมูลประมาณ 3 ปี ตัวอย่างอาจทับซ้อน ไม่รวมต้นทุนและเงินปันผล`}</details>`;
+  host.querySelectorAll("[data-radar]").forEach(b=>b.onclick=()=>{
+    host.dataset.group=b.dataset.radar;
+    drawRadar(dr);
+    host.querySelector("[aria-pressed=true]")?.focus({preventScroll:true});
+  });
+}
+function paintRisk(host,risk,stale){
+  if(!risk?.history?.length){host.textContent="ยังไม่มีข้อมูล Global Risk";return}
+  const h=risk.history,last=h.at(-1),prev=h.at(-5);
+  const names=["ต่ำ","กลาง","สูง"],level=v=>v<35?0:v<65?1:2;
+  const diff=last.score!=null&&prev?.score!=null?last.score-prev.score:null;
+  const color=["var(--s2)","#cd8a21","var(--s4)"][level(last.score)];
+  const points=h.map((x,i)=>x.score==null?"":(h[i-1]?.score!=null?"L":"M")+(8+624*i/Math.max(1,h.length-1))+","+(108-x.score)).join(" ");
+  const labels=["VIX","ดอลลาร์สหรัฐ","ผลตอบแทนพันธบัตร 10 ปี (%)","ทองคำ","Bitcoin","น้ำมัน WTI","เครดิต HYG / IEF","ทองแดง / ทองคำ","10 ปี − 13 สัปดาห์ (จุด %)"];
+  host.innerHTML=`<div class="analysis-sector-head"><h3>Global Risk · ภาวะเสี่ยง</h3><span class="small">${stale?"ข้อมูลเดิม · ":""}${esc(last.week)} · น้ำหนักที่มีข้อมูล ${+last.coverage}%</span></div>
+  <div><strong style="font-size:26px;color:${color}">${last.score==null?"ข้อมูลไม่พอ":+last.score+"/100 · "+names[level(last.score)]}</strong> <span class="small">4W ${diff==null?"–":(diff>0?"+":"")+diff+" คะแนน"}</span></div>
+  <svg width="100%" viewBox="0 0 640 116" role="img" aria-label="คะแนนความเสี่ยง 0 ถึง 100 รายสัปดาห์">
+  <rect x="8" y="8" width="624" height="35" fill="var(--s4)" opacity=".09"/><rect x="8" y="73" width="624" height="35" fill="var(--s2)" opacity=".09"/>
+  <path d="M8 43H632 M8 73H632" stroke="var(--mute)" stroke-dasharray="4 5"/><path d="${points}" stroke="var(--ink)" stroke-width="2" fill="none"/>
+  ${h.map((x,i)=>x.score==null?"":`<circle cx="${8+624*i/Math.max(1,h.length-1)}" cy="${108-x.score}" r="3" fill="${color}" opacity="${i===h.length-1?1:.18}"><title>${esc(x.week)} · ${+x.score}</title></circle>`).join("")}</svg>
+  <div class="analysis-sector-head small mute"><span>${esc(h[0].week)}</span><span>เส้นแบ่ง 35 และ 65 คะแนน</span><span>${esc(last.week)}</span></div>
+  <div class="risk-grid">${risk.factors.map((x,i)=>{
+    const digits=x.name==="Copper/Gold"?6:x.name==="HYG/IEF"?4:2;
+    return `<div><b>${esc(labels[i]||x.name)}</b><br>${f(x.value,digits)} <small>· เกณฑ์ ${x.rule==="above"?"&gt;":"&lt;"} ${f(x.ref,digits)}</small><br><strong style="color:${x.hit?"var(--s4)":"inherit"}">${x.hit==null?"ไม่มีข้อมูล":x.hit?"+"+Number(x.weight):"0"} / ${+x.weight}</strong></div>`;
+  }).join("")}</div>
+  <details class="small"><summary>สูตรคะแนนและผลย้อนหลัง 4 สัปดาห์</summary>
+  เปรียบเทียบราคาปิดกับค่าเฉลี่ย 13 สัปดาห์รวมสัปดาห์นั้น ยกเว้นส่วนต่างผลตอบแทน 10 ปีลบตั๋วเงิน 13 สัปดาห์ที่เทียบกับศูนย์ เมื่อเข้าเกณฑ์จะบวกเต็มน้ำหนัก คะแนนรวมหารด้วยน้ำหนักที่มีข้อมูลแล้วคูณ 100 ถ้าข้อมูลต่ำกว่า 80% จะงดคะแนนใหม่<br>
+  ต่ำ 0–34 · กลาง 35–64 · สูง 65–100 เป็นเกณฑ์ทดลอง สินทรัพย์อาจเคลื่อนไหวด้วยเหตุผลอื่น เช่น ทองคำหรือน้ำมันขึ้นได้หลายสภาวะ คะแนนไม่ใช่โอกาสขาดทุน และยังไม่มีหลักฐานเพียงพอให้ใช้เป็นสัญญาณขาย<br>
+  ผลตอบแทนราคา S&amp;P 500 ใน 4 สัปดาห์ถัดไป แยกตามคะแนนต้นช่วง จากข้อมูล 104 สัปดาห์ ตัวอย่างรายสัปดาห์ทับซ้อนกัน ไม่รวมเงินปันผลและต้นทุน
+  ${risk.forward.map((x,i)=>`<p>${names[i]} · ${sample4(x)}</p>`).join("")}
+  Yahoo Finance · ^VIX, DX-Y.NYB, ^TNX, GC=F, BTC-USD, CL=F, HYG, IEF, HG=F, ^IRX · ใช้วันจันทร์ถึงศุกร์</details>`;
+}
+let riskCache, riskRequest=0;
+async function showRisk(force=false){
+  const host=view==="global"?$("#world-risk"):$("#analysis-risk");
+  const id=++riskRequest;
+  try{
+    if(!force&&meta.market==="us"&&meta.risk&&(!riskCache||meta.updated>=riskCache.updated))riskCache=meta;
+    if(force||!riskCache){
+      host.textContent="กำลังโหลด Global Risk";
+      const res=await fetch("data/us.json",{cache:force?"no-store":"default"});
+      if(!res.ok)throw Error("risk");
+      const d=await res.json();
+      if(id!==riskRequest)return;
+      riskCache={risk:d.risk,riskStale:d.riskStale,updated:d.updated};
+    }
+    paintRisk(host,riskCache.risk,riskCache.riskStale);
+  }catch{
+    if(id===riskRequest)paintRisk(host,riskCache?.risk,true);
+  }
+}
 function drawBreadth(){
   const host=$("#breadth-history"), series=meta.market===market?meta.breadth:null;
   const title=market==="us"?"S&P 500":"SET100";
@@ -1999,6 +2089,7 @@ function drFilterChips(kind,allLabel,selected,groups){
     `<button type="button" class="chip" data-dr-${kind}="${esc(key)}" aria-pressed="${selected===key}">${esc(label)}${n===null?"":`<span class="n">${n}</span>`}</button>`).join("");
 }
 function renderUsDr(){
+  drawRadar(true);
   if(!drCatalog)return;
   const query=$("#dr-query").value.trim().toUpperCase();
   const parents=new Map((meta.market==="us"?stockRows():[]).map(row=>[drSymbol(row.sym),row]));
@@ -2430,6 +2521,8 @@ function route(){
   });
   if(view==="dr"&&market!=="us"){selectMarket("us");render()}
   $("#mk").value=view==="global"?"global":view==="dr"?"dr":market;
+  if(view==="scan")drawRadar();
+  if(view==="global"||view==="analysis")showRisk();
   if(view==="global")worldPanel.open();
   if(view==="dr")openUsDr();
   if(view==="analysis"){renderAnalysis();renderMarketBreadth()}
@@ -2442,6 +2535,7 @@ addEventListener("hashchange",route);
 if(ls.get("ss_ok",false))$("#gate").classList.add("hide");
 $("#gok").onclick=()=>{ls.set("ss_ok",true);$("#gate").classList.add("hide")};
 $("#rf").onclick=()=>{
+  if(view==="global"||view==="analysis")showRisk(true);
   if(view==="global"){worldPanel.open(true);return}
   if(view==="dr")openUsDr(true);
   loadData(true);
