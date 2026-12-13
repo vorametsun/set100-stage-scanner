@@ -13,6 +13,7 @@ from bisect import bisect_right
 import csv
 import json
 import math
+import re
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -20,6 +21,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
+import requests
 import yfinance as yf
 
 from us_dr import additional_dr_stocks
@@ -74,6 +76,32 @@ def download(symbols):
             except KeyError:
                 pass
     return frames
+
+
+def fetch_cfnai_monthly(previous):
+    """Fetch monthly CFNAI-MA3 observations from Chicago Fed via FRED."""
+    try:
+        response = requests.get(
+            "https://fred.stlouisfed.org/graph/fredgraph.csv",
+            params={"id": "CFNAIMA3"},
+            timeout=15,
+        )
+        response.raise_for_status()
+        reader = csv.DictReader(response.content.decode("utf-8-sig").splitlines())
+        points = {}
+        for row in reader:
+            date = row.get("observation_date") or row.get("DATE") or ""
+            match = re.fullmatch(r"(\d{4}-(?:0[1-9]|1[0-2]))-01", date)
+            value = r(row.get("CFNAIMA3"))
+            if match and value is not None:
+                points[match.group(1)] = value
+        observations = sorted(points.items())[-30:]
+        if not observations or (previous and observations[-1][0] < previous[-1][0]):
+            raise ValueError("empty or older CFNAI-MA3 observations")
+        return observations, False
+    except (requests.RequestException, ValueError) as exc:
+        print(f"CFNAI-MA3 refresh unavailable ({type(exc).__name__}); keeping prior observations")
+        return previous, bool(previous)
 
 
 def closed_month_prices(frame, now):
@@ -261,6 +289,7 @@ def main():
     # previous file: keep yesterday's row for a stock that still fails today
     prev_path = ROOT / "data" / f"{market}.json"
     prev = {}
+    previous = {}
     if prev_path.exists():
         try:
             previous = json.loads(prev_path.read_text(encoding="utf-8"))
@@ -341,6 +370,9 @@ def main():
         out["drMissing"] = dr_missing
         print(f"US DR supplements: {len(dr_rows)}/{len(dr_stocks)} with price rows; missing fresh prices: {dr_missing}")
         out["sp500Monthly"] = closed_month_prices(frames.get("^GSPC"), now)
+        out["cfnaiMonthly"], out["cfnaiMonthlyStale"] = fetch_cfnai_monthly(
+            previous.get("cfnaiMonthly", [])
+        )
     (ROOT / "data" / f"{market}.json").write_text(
         json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{market}: {len(rows)} stocks, {len(indices)} indices, missing: {missing}")
