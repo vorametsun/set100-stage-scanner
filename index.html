@@ -349,13 +349,13 @@ details p{margin:4px 0 6px}
        <h3 id="rotation-timeline-title">ตลาดหุ้นและเศรษฐกิจสหรัฐฯ</h3>
        <div class="rotation-input small">
         <a href="https://fred.stlouisfed.org/graph/fredgraph.csv?id=CFNAIMA3" target="_blank" rel="noopener noreferrer">ดาวน์โหลด CFNAI‑MA3 จาก FRED ↗</a>
-        <label>เปิด CSV บนเครื่อง <input id="rotation-csv" type="file" accept=".csv,text/csv"></label>
+        <label>ใช้ CSV บนเครื่องแทน <input id="rotation-csv" type="file" accept=".csv,text/csv"></label>
        </div>
        <p id="rotation-market-latest" class="small rotation-summary"></p>
-       <p id="rotation-economy-latest" class="small rotation-summary" role="status">เปิดไฟล์ CSV เพื่อแสดงเส้นเศรษฐกิจ</p>
+       <p id="rotation-economy-latest" class="small rotation-summary" role="status">รอข้อมูล CFNAI‑MA3 จากรอบอัปเดต</p>
        <canvas class="rotation-curve hide" width="1200" height="210" id="rotation-curve" role="img"
         aria-label="ราคาปิดรายเดือน S&amp;P 500 และ CFNAI-MA3 ตามเดือนของข้อมูล"></canvas>
-       <p class="small mute rotation-summary">S&amp;P 500 จาก Yahoo Finance · CFNAI‑MA3 จาก Chicago Fed ผ่าน FRED · กราฟเรียงตามเดือนของข้อมูล</p>
+       <p class="small mute rotation-summary">S&amp;P 500 จาก Yahoo Finance · CFNAI‑MA3 จาก Federal Reserve Bank of Chicago ผ่าน <a href="https://fred.stlouisfed.org/series/CFNAIMA3" target="_blank" rel="noopener noreferrer">FRED</a> · กราฟเรียงตามเดือนของข้อมูล</p>
        <a class="small" href="https://fred.stlouisfed.org/releases/calendar?rid=219" target="_blank" rel="noopener noreferrer">ดูวันประกาศ CFNAI ↗</a>
       </section>
      </div>
@@ -1014,7 +1014,8 @@ function updateSortDirection(){
 }
 
 /* ---------- render ---------- */
-let economyMonths=new Map();
+let economyOverride=null;
+let economyCsvError=false;
 function parseEconomyCsv(csv){
   const [header,...lines]=csv.trim().split(/\r?\n/);
   const split=line=>line.split(",").map(cell=>cell.trim().replace(/^"|"$/g,""));
@@ -1041,8 +1042,20 @@ function drawRotationCurve(){
   if(!exchange)return;
   const index=month=>Number(month.slice(0,4))*12+Number(month.slice(5))-1;
   const start=index(marketPoints[0][0]),end=index(exchange[0]);
-  const economyPoints=[...economyMonths].sort(([a],[b])=>a.localeCompare(b))
-    .filter(([month])=>index(month)>=start&&index(month)<=end);
+  const economyMonths=[...(economyOverride??meta.cfnaiMonthly??[])]
+    .sort(([a],[b])=>a.localeCompare(b));
+  const economyPoints=economyMonths.filter(([month])=>index(month)>=start&&index(month)<=end);
+  const latest=economyPoints.at(-1);
+  let economyStatus="รอข้อมูล CFNAI‑MA3 จากรอบอัปเดต";
+  if(latest){
+    const source=economyOverride?"CSV บนเครื่อง":meta.cfnaiMonthlyStale?"ข้อมูลล่าสุดที่บันทึกไว้":"อัปเดตจาก FRED";
+    economyStatus="CFNAI‑MA3 · "+latest[0]+" · "+f(latest[1],2)+" · "+source;
+  }else if(economyMonths.length){
+    economyStatus="CFNAI‑MA3 ไม่มีเดือนที่ตรงกับช่วงราคาตลาด";
+  }
+  $("#rotation-economy-latest").textContent=economyCsvError
+    ? "อ่าน CSV ไม่ได้ · "+economyStatus
+    : economyStatus;
   canvas.classList.toggle("market-only",!economyPoints.length);
   canvas.setAttribute("aria-label",economyPoints.length
     ? "ราคาปิดรายเดือน S&P 500 และ CFNAI-MA3 ตามเดือนของข้อมูล"
@@ -1057,9 +1070,6 @@ function drawRotationCurve(){
   ctx.setTransform(ratio,0,0,ratio,0,0);
   const axisColor=getComputedStyle(canvas).color;
   const x=month=>57+(index(month)-start)/Math.max(1,end-start)*(width-72);
-  if(economyMonths.size&&!economyPoints.length){
-    $("#rotation-economy-latest").textContent="ไฟล์ CFNAI‑MA3 ไม่มีเดือนที่ตรงกับช่วงราคาตลาด";
-  }
 
   function plot(points,top,bottom,color,includeZero,label){
     const values=points.map(([,value])=>value);
@@ -1118,15 +1128,14 @@ async function openEconomyCsv(input){
   try{
     const points=parseEconomyCsv(await file.text());
     if(!points.size)throw Error("No CFNAI data");
-    economyMonths=points;
-    const latest=[...points.keys()].sort().at(-1);
-    $("#rotation-economy-latest").textContent="CFNAI‑MA3 · "+latest+" · "+f(points.get(latest),2);
-    drawRotationCurve();
+    economyOverride=points;
+    economyCsvError=false;
   }catch{
-    $("#rotation-economy-latest").textContent="อ่านไฟล์ไม่ได้ กรุณาเลือก CSV ของ CFNAI‑MA3 จาก FRED";
+    economyCsvError=true;
   }finally{
     input.value="";
   }
+  drawRotationCurve();
 }
 function renderRotation(benchmark){
   const visible=market==="us";
