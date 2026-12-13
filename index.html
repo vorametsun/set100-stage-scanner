@@ -132,6 +132,7 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 .rotation h2{margin:0;font-size:21px}
 .rotation .rotation-summary{margin:6px 0 0}
 .rotation-curve{display:block;width:100%;height:210px;margin:7px 0 12px}
+.rotation-curve.market-only{height:120px}
 .rotation-input{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:6px 0}
 .rotation-input input{max-width:100%;font:inherit}
 .rotation-timeline{margin-top:14px;border-top:1px solid var(--line)}
@@ -1038,6 +1039,14 @@ function drawRotationCurve(){
     ? "S&P 500 · "+exchange[0]+" · "+f(exchange[1],2)+" จุด"
     : "รอราคาปิดรายเดือนจากรอบอัปเดตข้อมูล";
   if(!exchange)return;
+  const index=month=>Number(month.slice(0,4))*12+Number(month.slice(5))-1;
+  const start=index(marketPoints[0][0]),end=index(exchange[0]);
+  const economyPoints=[...economyMonths].sort(([a],[b])=>a.localeCompare(b))
+    .filter(([month])=>index(month)>=start&&index(month)<=end);
+  canvas.classList.toggle("market-only",!economyPoints.length);
+  canvas.setAttribute("aria-label",economyPoints.length
+    ? "ราคาปิดรายเดือน S&P 500 และ CFNAI-MA3 ตามเดือนของข้อมูล"
+    : "ราคาปิดรายเดือน S&P 500");
   const width=canvas.clientWidth,height=canvas.clientHeight;
   if(!width||!height)return;
   const ctx=canvas.getContext("2d");
@@ -1047,11 +1056,7 @@ function drawRotationCurve(){
   canvas.height=Math.round(height*ratio);
   ctx.setTransform(ratio,0,0,ratio,0,0);
   const axisColor=getComputedStyle(canvas).color;
-  const index=month=>Number(month.slice(0,4))*12+Number(month.slice(5))-1;
-  const start=index(marketPoints[0][0]),end=index(exchange[0]);
   const x=month=>57+(index(month)-start)/Math.max(1,end-start)*(width-72);
-  const economyPoints=[...economyMonths].sort(([a],[b])=>a.localeCompare(b))
-    .filter(([month])=>index(month)>=start&&index(month)<=end);
   if(economyMonths.size&&!economyPoints.length){
     $("#rotation-economy-latest").textContent="ไฟล์ CFNAI‑MA3 ไม่มีเดือนที่ตรงกับช่วงราคาตลาด";
   }
@@ -1059,13 +1064,6 @@ function drawRotationCurve(){
   function plot(points,top,bottom,color,includeZero,label){
     const values=points.map(([,value])=>value);
     if(includeZero)values.push(0);
-    if(!points.length){
-      ctx.font="11px system-ui";
-      ctx.textAlign="left";
-      ctx.fillStyle=axisColor;
-      ctx.fillText(label+" · รอข้อมูล",57,top-6);
-      return;
-    }
     const low=Math.min(...values),span=Math.max(0.1,Math.max(...values)-low);
     const y=value=>bottom-(value-low)/span*(bottom-top);
     ctx.font="11px system-ui";
@@ -1103,12 +1101,14 @@ function drawRotationCurve(){
     }
   }
   plot(marketPoints,22,89,"#bb533c",false,"Market · S&P 500");
-  plot(economyPoints,125,height-31,"#3785ac",true,"Economy · CFNAI-MA3");
+  if(economyPoints.length)plot(economyPoints,125,height-31,"#3785ac",true,"Economy · CFNAI-MA3");
   ctx.textAlign="center";
   ctx.fillStyle=axisColor;
   marketPoints.forEach(([month],i)=>{
     if(i===0||(i===marketPoints.length-1&&end-start>0)||(width>=550&&i%6===0&&marketPoints.length-i>2)){
-      ctx.fillText(month,x(month),height-5);
+      const halfLabel=ctx.measureText(month).width/2;
+      const labelX=Math.min(width-halfLabel-2,Math.max(halfLabel+2,x(month)));
+      ctx.fillText(month,labelX,height-5);
     }
   });
 }
