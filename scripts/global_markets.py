@@ -35,6 +35,36 @@ INDICES = [
 BENCHMARKS = ["ACWI", "SPY", "QQQ"]
 
 
+# Yahoo symbol, trading currency and exposure. Country funds can follow a different basket.
+ETF_BACKUPS = {
+    "^GSPC": ("SPY", "USD", "S&P 500"),
+    "^NDX": ("QQQ", "USD", "Nasdaq 100"),
+    "^RUT": ("IWM", "USD", "Russell 2000"),
+    "000300.SS": ("3188.HK", "HKD", "CSI 300"),
+    "000001.SS": ("510210.SS", "CNY", "Shanghai Composite"),
+    "^HSI": ("2800.HK", "HKD", "Hang Seng"),
+    "HSTECH.HK": ("3067.HK", "HKD", "Hang Seng TECH"),
+    "^N225": ("1321.T", "JPY", "Nikkei 225"),
+    "^KS11": ("EWY", "USD", "หุ้นเกาหลีใต้"),
+    "^TWII": ("EWT", "USD", "หุ้นไต้หวัน"),
+    "^NSEI": ("NIFTYBEES.NS", "INR", "Nifty 50"),
+    "^SET.BK": ("TDEX.BK", "THB", "SET50"),
+    "^VNINDEX.VN": ("VNM", "USD", "MarketVector Vietnam Local"),
+    "^STI": ("ES3.SI", "SGD", "STI"),
+    "^JKSE": ("EIDO", "USD", "หุ้นอินโดนีเซีย"),
+    "^KLSE": ("EWM", "USD", "หุ้นมาเลเซีย"),
+    "^STOXX": ("EXSA.DE", "EUR", "STOXX Europe 600"),
+    "^GDAXI": ("EXS1.DE", "EUR", "DAX"),
+    "^FTSE": ("ISF.L", "GBp", "FTSE 100"),
+    "^FCHI": ("CAC.PA", "EUR", "CAC 40"),
+    "^AXJO": ("STW.AX", "AUD", "ASX 200"),
+    "^GSPTSE": ("XIC.TO", "CAD", "S&P/TSX Capped Composite"),
+    "^BVSP": ("BOVA11.SA", "BRL", "Ibovespa"),
+    "^MXX": ("EWW", "USD", "หุ้นเม็กซิโก"),
+    "^J203.JO": ("EZA", "USD", "หุ้นแอฟริกาใต้"),
+}
+
+
 def closed_friday(now):
     local = now.astimezone(ZoneInfo("America/New_York"))
     friday = local.date() - timedelta(days=(local.weekday() - 4) % 7)
@@ -77,6 +107,17 @@ def year_close(frame, year):
     return None
 
 
+def sufficient(bars, cutoff):
+    # 52 weeks for Mansfield plus 4 for momentum and 11 for the longest trail.
+    if cutoff not in bars or len(bars) < 67:
+        return False
+    for offset in range(67):
+        day = cutoff - timedelta(weeks=offset)
+        if day not in bars and day - timedelta(weeks=1) not in bars:
+            return False
+    return True
+
+
 def build_global(frames, cutoff, orbit):
     result = {"week": cutoff.isoformat(), "indices": [], "fx": {}, "benchmarks": {}, "yearFx": {"USD": 1}}
     seen = {"EUR"}
@@ -87,6 +128,18 @@ def build_global(frames, cutoff, orbit):
         result["indices"].append(item)
         frame = frames.get(symbol)
         bars = weekly(frame, cutoff)
+        if not sufficient(bars, cutoff):
+            ticker, quote, exposure = ETF_BACKUPS[symbol]
+            fund = frames.get(ticker)
+            if quote == "GBp" and fund is not None:
+                fund = fund.copy()
+                for field in ("High", "Low", "Close"):
+                    fund[field] = fund[field] / 100
+                quote = "GBP"
+            alternative = weekly(fund, cutoff)
+            if sufficient(alternative, cutoff):
+                frame, bars = fund, alternative
+                item.update(etf=ticker, exposure=exposure, localCurrency=currency, currency=quote)
         if not bars:
             continue
         item["yearClose"] = year_close(frame, cutoff.year - 1)
@@ -119,6 +172,10 @@ def refresh_global(root, now, download, orbit):
     missing = [s for s in symbols if cutoff not in weekly(frames.get(s), cutoff)]
     if missing:
         frames.update(download(missing))
+    needed = [ticker for symbol, (ticker, _, _) in ETF_BACKUPS.items()
+              if not sufficient(weekly(frames.get(symbol), cutoff), cutoff) and ticker not in frames]
+    if needed:
+        frames.update(download(needed))
     data = build_global(frames, cutoff, orbit)
     path = root / "data/global.json"
     if path.exists():
@@ -140,6 +197,7 @@ def refresh_global(root, now, download, orbit):
             for key, series in data[group].items():
                 data[group][key] = dict(sorted({**old[group].get(key, {}), **series}.items())[-170:])
     absent = [i["symbol"] for i in data["indices"] if not i["history"] or i["history"][-1][0] != data["week"]]
+    print("ETF sources:", [(i["symbol"], i["etf"]) for i in data["indices"] if i.get("etf")])
     print("Global markets", data["week"], "unavailable:", absent)
     if len(absent) > len(INDICES) // 2:
         raise ValueError("Insufficient global index coverage")
