@@ -127,7 +127,7 @@ def completed_cutoff(last_trade, market, now):
     return min(last_trade, friday)
 
 
-def orbit_weeks(week_ends, closes, highs, lows, volumes, cutoff):
+def orbit_weeks(week_ends, closes, highs, lows, volumes, cutoff, history=2):
     """Replay ORBIT V2.0's f_weekly state transitions on closed bars."""
     end = bisect_right(week_ends, cutoff)
     stage, age = 0, 0
@@ -182,7 +182,7 @@ def orbit_weeks(week_ends, closes, highs, lows, volumes, cutoff):
             stage = 1
 
         age = age + 1 if stage == previous_stage else 1
-        if i >= end - 2:
+        if i >= end - history:
             avg_volume = sum(volumes[i - 10:i]) / 10
             rvol = volumes[i] / avg_volume if avg_volume > 0 else None
             result.append({
@@ -269,6 +269,16 @@ def summarize(d, market, now):
 def main():
     market = sys.argv[1] if len(sys.argv) > 1 else "th"
     now = datetime.now(timezone.utc)
+    if market in ("us", "global"):
+        from global_markets import refresh_global
+        try:
+            refresh_global(ROOT, now, download, orbit_weeks)
+        except Exception as exc:
+            if market == "global":
+                raise
+            print(f"::warning::Global refresh failed: {exc}")
+        if market == "global":
+            return
     cfg = json.loads((ROOT / "config/markets.json").read_text(encoding="utf-8"))[market]
     names = load_universe(cfg["universe_file"])
     dr_stocks = additional_dr_stocks(names) if market == "us" else {}
