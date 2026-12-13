@@ -67,6 +67,10 @@ GitHub Pages serves index.html → fetch("data/th.json") → display generated S
 
 Choose Global Markets or open `#global`. The US refresh runs the global pipeline before the stock download. Run `python scripts/fetch_data.py global` for just the global snapshot. The first listed index per market contributes to the 20-market breadth and rotation panels. The pan-European index and four secondary indices are included in the 25-index ranking only. The map uses simplified [world.geo.json](https://github.com/johan/world.geo.json) shapes stored as projected SVG paths in `config/world-map.json`.
 
+### Index fallback
+
+Each refresh checks the index first. The 25 ETF mappings in `scripts/global_markets.py` are used only for a missing current week or insufficient weekly history (67 bars and no consecutive gaps across the rotation window). A substitute must pass the same checks. Each snapshot uses one complete source for all price indicators, including breadth. The index symbol identifies the row. Optional `etf`, `exposure` and `localCurrency` describe the substitute, its basket and the original market currency. `currency` is the source quote currency, with London pence converted to GBP. Local returns convert to the original currency, while Stage uses prices as traded. ETF holdings, distributions, currency and closing times can differ from the target index.
+
 ### Data format
 
 - `data/global.json` contains the completed Friday `week` (18:00 New York cutoff), `indices` with local [week, close, ORBIT stage, high] history, latest ORBIT record, daily EMAs and last December close, plus weekly USD ETF benchmarks, FX in local units per USD and year-end FX. Missing current observations are excluded. The scanner retains prior observations on partial failure and rejects refreshes missing more than half the indices. Relative strength uses the USD ratio to ACWI, SPY or QQQ vs its 52-week mean. The 4-week change is plotted vertically. Local price carry-forward is limited to one missing historical week for RS. Returns use 4/13/26 weeks and prior year-end. These are price series with differing index dividend conventions.

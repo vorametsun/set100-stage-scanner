@@ -375,7 +375,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
       <div class="world-scroll"><table id="world-table"></table></div>
       <p id="world-missing" class="small mute"></p>
       <details class="small"><summary>วิธีอ่านและเกณฑ์คำนวณ</summary>
-      <p>Stage ใช้ ORBIT รายสัปดาห์จากดัชนีท้องถิ่น ส่วน EMA ใช้ราคาปิดรายวัน ผลตอบแทน 1M / 3M / 6M ใช้ 4 / 13 / 26 สัปดาห์ YTD เทียบราคาปิดสุดท้ายเดือนธันวาคมปีก่อน ผลตอบแทนแปลงด้วย FX สิ้นสัปดาห์ ดัชนีแต่ละตัวอาจรวมเงินปันผลต่างกัน</p>
+      <p>หากประวัติดัชนีไม่พอ ระบบใช้ ETF สำรองทั้งชุดและกลับไปใช้ดัชนีเมื่อข้อมูลครบ ETF อาจอ้างอิงหุ้นคนละกลุ่ม เช่น TDEX ติดตาม SET50 และ VNM ติดตาม MarketVector Vietnam Local โดย Stage ใช้ ORBIT รายสัปดาห์ตามสกุลที่ซื้อขาย ส่วน EMA ใช้ราคาปิดรายวัน ผลตอบแทน 1M / 3M / 6M ใช้ 4 / 13 / 26 สัปดาห์ YTD เทียบราคาปิดสุดท้ายเดือนธันวาคมปีก่อน ผลตอบแทนแปลงด้วย FX สิ้นสัปดาห์ ดัชนีแต่ละตัวอาจรวมเงินปันผลต่างกัน</p>
       <p>RS คืออันดับเปอร์เซ็นไทล์ของ Mansfield RS ในกลุ่มดัชนีที่มีข้อมูลครบ ใช้อัตราส่วนดัชนีต่อ ETF ใน USD เทียบค่าเฉลี่ย 52 สัปดาห์ โมเมนตัมคือการเปลี่ยนของ Mansfield RS ใน 4 สัปดาห์ หน่วยเป็นจุดเปอร์เซ็นต์ หากราคาย้อนหลังขาดหนึ่งสัปดาห์ ใช้ราคาสัปดาห์ก่อนเฉพาะการคำนวณ RS</p>
       <p>Early Recovery ใช้ S1, MACD ตัด Signal ขึ้นใต้ศูนย์ใน 4 สัปดาห์ และโมเมนตัมบวก · Early Stage 2 ใช้ S2 อายุไม่เกิน 4 สัปดาห์และ MACD ตัดศูนย์ขึ้นในช่วงเดียวกัน · Global Leaders ใช้ S2 และ RS ≥ 80 · Risk Alert ใช้ราคาต่ำกว่า SMA30W โมเมนตัมลบและ MACD ต่ำกว่า Signal</p>
       <p>ข้อมูลรายสัปดาห์จาก Yahoo Finance · แผนที่โดยประมาณจาก Natural Earth ผ่าน johan/world.geo.json · สีเทาอ่อนหมายถึงไม่มีข้อมูล</p></details>
@@ -2050,7 +2050,8 @@ const worldPanel=(()=>{
     const row={...item,current:latest?.[0]===data.week,trail:[],signals:[]};
     if(!row.current)return row;
     const base=data.benchmarks[byId("base").value]||{};
-    const currency=byId("currency").value;
+    const choice=byId("currency").value;
+    const currency=choice==="local"?(item.localCurrency||item.currency):choice;
     const prices=new Map(history.map(([day,price])=>[day,price]));
     function converted(day,target){
       const price=prices.get(day);
@@ -2154,6 +2155,9 @@ const worldPanel=(()=>{
     });
     chart(byId("breadth"),dates,[{values,color:tone(2)}],true);
   }
+  function source(r){
+    return r.etf?"ETF "+r.etf+" · "+r.currency:"Index";
+  }
   function heatmap(){
     const key=byId("heat").value;
     const primary=rows.filter(r=>r.primary);
@@ -2167,7 +2171,7 @@ const worldPanel=(()=>{
     }
     function region(r,shape){
       const suffix=key==="stage"?"S"+r?.stage:valueText(r?.[key],["rs","macd"].includes(key)?"":"%");
-      return "<"+shape+' fill="'+color(r)+'" stroke="var(--card)" stroke-width=".7"'+(r?' data-world="'+esc(r.symbol)+'"':"")+'><title>'+esc(r?r.country+" · "+(r[key]==null?"–":suffix):"")+"</title></"+shape.split(" ")[0]+">";
+      return "<"+shape+' fill="'+color(r)+'" stroke="var(--card)" stroke-width=".7"'+(r?' data-world="'+esc(r.symbol)+'"':"")+'><title>'+esc(r?r.country+" · "+source(r)+" · "+(r[key]==null?"–":suffix):"")+"</title></"+shape.split(" ")[0]+">";
     }
     let svg='<svg viewBox="0 0 720 295">';
     for(const [code,path] of Object.entries(shapes||{})){
@@ -2200,7 +2204,7 @@ const worldPanel=(()=>{
         if(candidate>20&&candidate<248&&!labels.some(([a,b])=>Math.abs(a-cx)<30&&Math.abs(b-candidate)<13)){ty=candidate;break}
       }
       labels.push([cx,ty]);
-      svg+='<g data-world="'+esc(r.symbol)+'"><title>'+esc(r.name+" · "+r.zone+" · "+f(r.relative)+" / "+f(r.momentum))+'</title><polyline points="'+path+'" fill="none" stroke="'+color+'" stroke-width="1.6" opacity=".65"/><circle cx="'+cx+'" cy="'+cy+'" r="4" fill="'+color+'"/><path d="M'+cx+','+cy+' V'+ty+'" stroke="'+color+'" opacity=".45"/><text text-anchor="middle" x="'+cx+'" y="'+ty+'" font-size="11" fill="currentColor">'+esc(r.code)+'</text></g>';
+      svg+='<g data-world="'+esc(r.symbol)+'"><title>'+esc(r.name+" · "+source(r)+" · "+r.zone+" · "+f(r.relative)+" / "+f(r.momentum))+'</title><polyline points="'+path+'" fill="none" stroke="'+color+'" stroke-width="1.6" opacity=".65"/><circle cx="'+cx+'" cy="'+cy+'" r="4" fill="'+color+'"/><path d="M'+cx+','+cy+' V'+ty+'" stroke="'+color+'" opacity=".45"/><text text-anchor="middle" x="'+cx+'" y="'+ty+'" font-size="11" fill="currentColor">'+esc(r.code)+'</text></g>';
     }
     byId("rotation").innerHTML=list.length?svg+"</svg>":"รอข้อมูลดัชนีและ benchmark ที่ตรงกัน";
     byId("axes").textContent="แนวนอน Mansfield RS ±"+f(scaleX)+"% เทียบ "+byId("base").value+" ใน USD · แนวตั้ง การเปลี่ยนแปลง 4 สัปดาห์ ±"+f(scaleY)+" จุด · จุดแสดงสัปดาห์ล่าสุด";
@@ -2210,14 +2214,14 @@ const worldPanel=(()=>{
     const query=byId("query").value.trim().toLowerCase();
     const stage=byId("stage").value,filter=byId("filter").value,zone=byId("zone").value;
     const list=rows.filter(r=>(!stage||r.stage===Number(stage))&&(!filter||r.signals.includes(filter))&&(!zone||r.zone===zone)&&
-      [r.country,r.name,r.code,r.symbol].join(" ").toLowerCase().includes(query));
+      [r.country,r.name,r.code,r.symbol,r.etf,r.exposure].join(" ").toLowerCase().includes(query));
     list.sort((a,b)=>{
       const x=a[sortKey],y=b[sortKey];
       if(x==null||y==null)return Number(x==null)-Number(y==null);
       return direction*(typeof x==="number"?x-y:String(x).localeCompare(String(y)));
     });
     function cell(r,key){
-      if(key==="name")return '<button data-world="'+esc(r.symbol)+'">'+esc(r.name)+'<small>'+esc(r.country)+(r.current?"":" · ข้อมูลไม่ครบ")+'</small></button>';
+      if(key==="name")return '<button data-world="'+esc(r.symbol)+'">'+esc(r.name)+'<small>'+esc(r.country+" · "+source(r))+(r.current?"":" · ข้อมูลไม่ครบ")+'</small></button>';
       if(key==="signals")return esc(r.signals.join(" · ")||"–");
       if(r[key]==null)return "–";
       if(key==="stage")return '<b style="color:'+tone(r.stage)+'">S'+Number(r.stage)+'</b>';
@@ -2239,6 +2243,10 @@ const worldPanel=(()=>{
     if(!r)return;
     const box=byId("detail");
     box.innerHTML="<h2>"+esc(r.name+" · "+r.country)+"</h2>";
+    if(r.etf){
+      const note=source(r)+" · "+r.exposure+" · ใช้ราคา ETF ตลอดช่วงที่แสดง";
+      box.insertAdjacentHTML("beforeend",'<p class="small">'+esc(note)+'</p>');
+    }
     if(!r.current){
       box.insertAdjacentHTML("beforeend","<p>รอข้อมูลสัปดาห์นี้ · ข้อมูลล่าสุด "+esc(r.history.at(-1)?.[0]||"–")+"</p>");
       return;
@@ -2268,7 +2276,7 @@ const worldPanel=(()=>{
     rank();
     const count=rows.length;
     byId("status").textContent=(loadFailed?"โหลดไม่สำเร็จ · ข้อมูลเดิม ":"สัปดาห์สิ้นสุด ")+data.week+" · มีราคา "+rows.filter(r=>r.current).length+"/"+count
-      +" · Stage "+rows.filter(r=>r.stage).length+"/"+count+" · RS "+rows.filter(r=>r.rs!=null).length+"/"+count;
+      +" (ETF "+rows.filter(r=>r.current&&r.etf).length+") · Stage "+rows.filter(r=>r.stage).length+"/"+count+" · RS "+rows.filter(r=>r.rs!=null).length+"/"+count;
     if(!selected)selected=rows.find(r=>r.current)?.symbol||rows[0].symbol;
     overview();
     heatmap();
