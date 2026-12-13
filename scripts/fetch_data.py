@@ -220,10 +220,73 @@ def trend_template(d):
     )))
 
 
-def summarize(d, market, now):
+def collect_breadth(bucket, d, weekly, cutoff):
+    """Aggregate one fresh constituent. Only closed weekly bars enter the totals."""
+    dates = list(weekly.index.date)
+    closes = weekly["Close"].tolist()
+    highs, lows = weekly["High"].tolist(), weekly["Low"].tolist()
+    stages = {x["week"]: x["stage"] for x in orbit_weeks(
+        dates, closes, highs, lows, weekly["Volume"].tolist(), cutoff, history=53)}
+    days = list(d.index.date)
+    daily = d["Close"].tolist()
+    fast = slow = closes[0]
+    end = bisect_right(dates, cutoff)
+    for i in range(end):
+        c = closes[i]
+        fast += (c - fast) * 2 / 13
+        slow += (c - slow) * 2 / 27
+        if i < end - 53:
+            continue
+        day = dates[i]
+        key = day.isoformat()
+        b = bucket.setdefault(key, dict(total=0, n50=0, n200=0, above50=0, above200=0,
+            staged=0, s2=0, s4=0, macd=0, nMacd=0, high=0, low=0, n52=0, up=0, down=0, compared=0))
+        b["total"] += 1
+        j = bisect_right(days, day)
+        for period in (50, 200):
+            if j >= period:
+                avg = sum(daily[j-period:j]) / period
+                if math.isfinite(avg):
+                    b[f"n{period}"] += 1
+                    b[f"above{period}"] += int(c > avg)
+        if key in stages:
+            b["staged"] += 1
+            for stage in (2, 4):
+                b[f"s{stage}"] += int(stages[key] == stage)
+        if i >= 25:
+            b["nMacd"] += 1
+            b["macd"] += int(fast > slow)
+        if i >= 51 and (day - dates[i-51]).days == 357:
+            b["n52"] += 1
+            b["high"] += int(highs[i] >= max(highs[i-51:i]))
+            b["low"] += int(lows[i] <= min(lows[i-51:i]))
+        if i and (day - dates[i-1]).days == 7:
+            b["compared"] += 1
+            b["up"] += int(c > closes[i-1])
+            b["down"] += int(c < closes[i-1])
+
+
+def breadth_series(bucket, frame, size):
+    prices = {}
+    if frame is not None:
+        weekly = frame["Close"].resample("W-FRI").last().dropna()
+        prices = {day.date().isoformat(): r(price, 4) for day, price in weekly.items()}
+    result, line = [], 0
+    for week in sorted(bucket)[-52:]:
+        b = bucket[week]
+        if b["total"] < size * .8:
+            continue
+        line += b["up"] - b["down"]
+        result.append(dict(b, week=week, price=prices.get(week), ad=line if b["compared"] else None))
+    return result
+
+
+def summarize(d, market, now, breadth=None):
     """Compute the fields the page needs from a daily DataFrame."""
     close = d["Close"]
     weekly = d.resample("W-FRI").agg({"Close": "last", "High": "max", "Low": "min", "Volume": "sum"}).dropna(subset=["Close"])
+    if breadth is not None:
+        collect_breadth(breadth, d, weekly, completed_cutoff(d.index[-1].date(), market, now))
     wc = weekly["Close"]
 
     def sma(n, back=0):
@@ -321,6 +384,7 @@ def main():
         themes = json.loads(tp.read_text(encoding="utf-8")).get(market, {})
 
     rows, missing, dr_rows, dr_missing = [], [], [], []
+    breadth = {}
     for n in symbols:
         dr_stock = dr_stocks.get(n)
         destination = dr_rows if dr_stock else rows
@@ -331,7 +395,7 @@ def main():
             if n in prev:
                 destination.append({**prev[n], "stale": True})
             continue
-        s, ch = summarize(d, market, now)
+        s, ch = summarize(d, market, now, None if dr_stock else breadth)
         row = {"sym": n, "n": n, **s}
         if n in sectors:
             row["sec"], row["sub"], company = sectors[n]
@@ -368,6 +432,8 @@ def main():
         "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source": "Yahoo Finance via yfinance",
         "benchmark": benchmark,
+        "breadth": breadth_series(breadth, frames.get(benchmark), len(names)),
+        "universeSize": len(names),
         "currency": cfg.get("currency", ""),
         "lot": cfg.get("lot", 1),
         "missing": missing,
