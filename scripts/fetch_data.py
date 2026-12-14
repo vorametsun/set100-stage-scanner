@@ -422,6 +422,68 @@ def write_replay(market, now, names, ysym, frames, benchmarks):
     (dest / f"{market}.json").write_text(json.dumps(summary, separators=(",", ":")), encoding="utf-8")
 
 
+def portfolio_snapshot(market, now, frames, ysym, names, benchmarks):
+    """Public quotes and indicators only. No holdings are sent to the data job."""
+    cutoff = completed_cutoff(now.date(), market, now)
+    days = [cutoff - timedelta(weeks=1), cutoff]
+    raw = [{}, {}]
+    assets = {}
+    for symbol, key in ysym.items():
+        df = frames.get(key)
+        if df is None or len(df) < 30:
+            continue
+        w = df.resample("W-FRI").agg({"Close":"last","High":"max","Low":"min"}).dropna(subset=["Close"])
+        end = completed_cutoff(df.index[-1].date(), market, now)
+        w = w[w.index.date <= end]
+        if len(w) < 15:
+            continue
+        for i, day in enumerate(days):
+            if day > end or day not in w.index.date:
+                continue
+            c = df.loc[df.index.date <= day, "Close"]
+            if len(c) > 252 and all(c.iloc[-n-1] > 0 for n in (63,126,252)):
+                raw[i][symbol] = sum(weight * round(100*(c.iloc[-1]/c.iloc[-n-1]-1), 2)
+                                     for weight, n in ((.4,63),(.3,126),(.3,252)))
+        close = w["Close"]
+        macd = close.ewm(span=12, adjust=False).mean() - close.ewm(span=26, adjust=False).mean()
+        gap = macd - macd.ewm(span=9, adjust=False).mean()
+        tr = pd.concat([w["High"]-w["Low"], (w["High"]-close.shift()).abs(),
+                        (w["Low"]-close.shift()).abs()], axis=1).max(axis=1)
+        atr = tr.iloc[:14].mean()
+        levels = []
+        for i in range(13, len(w)):
+            if i > 13:
+                atr = (13*atr + tr.iloc[i])/14
+            levels.append((w.index[i].date().isoformat(), r(close.iloc[i]-3*atr)))
+        # Suffix maxima compressed into change points for any purchase date.
+        trail = []
+        for day, level in reversed(levels):
+            if level is not None and (not trail or level > trail[-1][1]):
+                trail.append([day, level])
+        assets[symbol] = dict(week=w.index[-1].date().isoformat(), first=levels[0][0],
+                              trail=trail[::-1], atr=r(atr),
+                              gap=[r(v, 7) for v in gap.iloc[-2:]] if len(w)>=35 else [])
+    for scores in raw:
+        peers = sorted(scores[x] for x in names if x in scores)
+        for symbol, item in assets.items():
+            rank = None
+            if symbol in scores and peers:
+                rank = max(1, math.floor(99*bisect_right(peers,scores[symbol])/len(peers)+.5))
+            item.setdefault("rs", []).append(rank)
+    def daily(frame):
+        if frame is None:
+            return {}
+        return {d.date().isoformat(): r(p, 6) for d,p in frame["Close"].items() if p > 0}
+    ref = max(benchmarks, key=lambda key: len(frames.get(key, [])))
+    result = dict(week=cutoff.isoformat(), benchmark=ref, prices=daily(frames.get(ref)), assets=assets)
+    if market == "us":
+        result["fx"] = daily(frames.get("USDTHB=X"))
+    if not result["prices"] or len(assets) < len(names)*.8:
+        raise ValueError("insufficient portfolio data")
+    dest = ROOT / "data" / f"portfolio-{market}.json"
+    dest.write_text(json.dumps(result, allow_nan=False, separators=(",", ":")), encoding="utf-8")
+
+
 def main():
     market = sys.argv[1] if len(sys.argv) > 1 else "th"
     now = datetime.now(timezone.utc)
@@ -445,7 +507,7 @@ def main():
     ysym = {n: conv(n) + suffix for n in symbols}
     idx = cfg.get("indices", [])
 
-    frames = download(list(ysym.values()) + [e[0] for e in idx], "10y")
+    frames = download(list(ysym.values()) + [e[0] for e in idx] + (["USDTHB=X"] if market == "us" else []), "10y")
     # Yahoo sometimes drops a symbol from a batch: retry those one by one
     retry = [y for y in list(ysym.values()) if y not in frames]
     if retry:
@@ -457,6 +519,10 @@ def main():
         write_replay(market, now, names, ysym, frames, bench if isinstance(bench, list) else [bench])
     except Exception as exc:
         print(f"::warning::Replay refresh failed: {exc}")
+    try:
+        portfolio_snapshot(market, now, frames, ysym, names, bench if isinstance(bench, list) else [bench])
+    except Exception as exc:
+        print(f"::warning::Portfolio snapshot failed: {exc}")
     # Retain the original 3-year input window for the live scanner.
     frames = {key: df.loc[df.index.date >= (pd.Timestamp(now.date()) - pd.DateOffset(years=3)).date()]
               for key, df in frames.items()}

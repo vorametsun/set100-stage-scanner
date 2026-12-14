@@ -361,6 +361,18 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
 #wf-report .rp-scroll td:nth-child(2){white-space:normal;min-width:128px}
 #wf-report .rp-scroll th:first-child{max-width:130px;white-space:normal}
 #wf-box [hidden]{display:none}
+#v-portfolio [hidden]{display:none!important}
+#v-portfolio .stack,#v-portfolio article{min-width:0;overflow-wrap:anywhere}
+.pf-value{font-size:clamp(26px,4vw,38px);font-weight:700;font-variant-numeric:tabular-nums}
+.pf-grid,.pf-columns{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pf-grid{margin:12px 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.pf-grid label{display:grid;gap:6px;font-size:14px}
+.pf-grid input,.pf-grid select{width:100%;min-width:0}
+.pf-columns progress{width:100%;height:10px;accent-color:var(--s2);margin-bottom:10px}
+#pf-add,#pf-form button[type=submit]{background:var(--ink);color:var(--card)}
+#pf-message:empty,#pf-allocation:empty,#pf-alerts:empty{display:none}
+#pf-message{font-weight:600}
+@media(max-width:680px){.pf-grid,.pf-columns{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -377,7 +389,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
   <h1 id="title">Stage Scanner</h1>
   <span class="grow"></span>
   <span class="live" title="แหล่งข้อมูล"><span class="dot" id="dot"></span><span class="t" id="src">ข้อมูล</span></span>
-  <select id="mk" aria-label="เลือกตลาด"><option value="global">Global Markets</option><option value="th">SET100</option><option value="us">S&amp;P 500</option><option value="dr">DR หุ้นสหรัฐฯ</option></select>
+  <select id="mk" aria-label="เลือกตลาด"><option value="portfolio">พอร์ตของฉัน</option><option value="global">Global Markets</option><option value="th">SET100</option><option value="us">S&amp;P 500</option><option value="dr">DR หุ้นสหรัฐฯ</option></select>
   <button class="ic ghost" id="rf" aria-label="โหลดข้อมูลใหม่" title="โหลดข้อมูลใหม่"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
  </div>
 </header>
@@ -688,7 +700,46 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
   <button class="more hide" id="more">แสดงเพิ่ม</button>
  </section>
 
+ <section class="view" id="v-portfolio">
+  <div class="stack">
+   <div class="analysis-banner">
+    <div class="analysis-sector-head"><h2>พอร์ตของฉัน</h2><a style="color:inherit" href="#watchlist">รายการจับตา ›</a></div>
+    <div id="pf-total"></div>
+    <div id="pf-data" role="status"></div>
+   </div>
+   <div class="rp-controls"><button id="pf-add">＋ เพิ่มรายการซื้อ</button><button id="pf-export">สำรอง JSON</button><button id="pf-import">นำเข้า JSON</button><input type="file" id="pf-file" accept=".json,application/json" hidden></div>
+   <p class="small mute">บันทึกเฉพาะในเบราว์เซอร์นี้ ไฟล์สำรองและข้อมูลในเครื่องไม่ได้เข้ารหัส โปรดสำรองก่อนล้างข้อมูลเว็บไซต์หรือเปลี่ยนเครื่อง</p>
+   <div class="small" role="alert" id="pf-message"></div>
+   <form class="card" id="pf-form" autocomplete="off" hidden>
+    <h3 id="pf-heading">เพิ่มรายการซื้อ</h3>
+    <div class="pf-grid">
+     <label>ประเภท<select id="pf-kind"><option value="th">หุ้นไทย · THB</option><option value="us">หุ้นสหรัฐฯ · USD</option><option value="dr">DR หุ้นสหรัฐฯ · THB</option></select></label>
+     <label>สัญลักษณ์<input list="pf-codes" id="pf-symbol" required maxlength="24" placeholder="เช่น ADVANC"><datalist id="pf-codes"></datalist></label>
+     <label>วันที่ซื้อ<input type="date" required id="pf-date"></label>
+     <label>จำนวนหน่วย<input type="number" inputmode="decimal" required id="pf-qty" min="0.00000001" step="any"></label>
+     <label><span id="pf-unit">ต้นทุนต่อหน่วย</span><input type="number" inputmode="decimal" required id="pf-cost" min="0.00000001" step="any"></label>
+     <label>กลุ่มอุตสาหกรรม (ถ้ามี)<input id="pf-sector" maxlength="60" placeholder="ใช้ข้อมูลตลาดเมื่อเว้นว่าง"></label>
+     <label id="pf-fxbox">บาทต่อ USD วันซื้อ (ถ้ามี)<input type="number" id="pf-fx" min="0.0001" step="any" placeholder="ใช้ค่าเงินย้อนหลังอัตโนมัติ"></label>
+     <label id="pf-pricebox">ราคา DR ล่าสุด (บาท)<input type="number" id="pf-price" min="0.00000001" step="any"></label>
+     <label id="pf-asofbox">วันที่ราคา DR<input type="date" id="pf-asof"></label>
+    </div>
+    <p class="small mute" id="pf-hint"></p>
+    <div class="rp-controls"><button type="submit">บันทึก</button><button type="button" id="pf-cancel">ยกเลิก</button></div>
+   </form>
+   <div id="pf-alerts"></div>
+   <div class="pf-columns" id="pf-allocation"></div>
+   <div class="analysis-sector-head"><h3>รายการที่ถืออยู่</h3><span class="small mute" id="pf-count"></span></div>
+   <div id="pf-list" class="stack"></div>
+   <details class="card small"><summary>วิธีคำนวณและข้อจำกัด</summary>
+   <p>เฉพาะรายการคงเหลือ กำไรขาดทุนยังไม่รับรู้ ไม่รวมปันผลและค่าธรรมเนียม เมื่อขายบางส่วนให้แก้จำนวนคงเหลือ การลบไม่ได้บันทึกยอดขาย</p>
+   <p>ใช้ราคาปิดตามวันที่แสดง แปลง USD เป็นบาทที่วันซื้อและวันที่ราคา หากวันนั้นไม่มีอัตรา ใช้ข้อมูลก่อนหน้าไม่เกิน 7 วัน ราคา DR ต้องกรอกเอง ใช้ราคาที่กรอกล่าสุดของรหัสเดียวกันทุกไม้ สัดส่วนแยกตามตลาดของหุ้นแม่และกลุ่มอุตสาหกรรม</p>
+   <p>พอร์ตเทียบตลาดจำลองการซื้อตัวอ้างอิงด้วยเงินเท่ากันทุกไม้ตั้งแต่วันซื้อถึงวันประเมิน หุ้นไทยเทียบราคาอ้างอิงไทย หุ้นสหรัฐฯ และ DR เทียบ S&amp;P 500 แปลงเป็นบาท ใช้ราคาล่าสุดไม่เกินวันนั้นย้อนหลังได้ 7 วัน หากไม่ครบจะเทียบเฉพาะไม้ที่มีข้อมูลทั้งสองฝั่ง</p>
+   <p>แจ้งในหน้านี้เมื่อเปิดหรือโหลดใหม่ ใช้ Stage สองสัปดาห์ล่าสุด, RS ลดอย่างน้อย 10 จุดหรือหลุด 80, MACD 12/26 ตัด Signal 9 ลง และราคาปิดต่ำกว่าหรือเท่าจุด ATR ระดับติดตามคือค่าสูงสุดของราคาปิดรายสัปดาห์ลบ 3 เท่าของ ATR แบบ Wilder 14 สัปดาห์นับจากวันซื้อ ไม่ส่งคำสั่งซื้อขาย สำหรับ DR สัญญาณทั้งหมดรวมถึง ATR อ้างอิงหุ้นแม่เป็น USD</p>
+   </details>
+  </div>
+ </section>
  <section class="view" id="v-watchlist">
+  <a class="rp-link" href="#portfolio">พอร์ตของฉัน · กำไรขาดทุนและสัญญาณ ›</a>
   <div class="secthead"><h2 style="margin:0">รายการจับตา</h2><span class="small mute" id="wcnt"></span></div>
   <p class="small mute" style="margin-top:0">กด ☆ ที่หุ้นตัวไหนก็ได้เพื่อเพิ่ม แอปจะแจ้งเมื่อ Stage เปลี่ยนหรือมี Breakout ตอนที่คุณเปิดแอปครั้งถัดไป</p>
   <section id="watch-delta" class="hide" aria-labelledby="delta-title">
@@ -2273,7 +2324,7 @@ async function openUsDr(force=false){
 }
 function loadMarket(){
   watch=new Set(ls.get("ss_watch_"+market,[]));
-  $("#mk").value=view==="global"?"global":view==="dr"?"dr":market;
+  $("#mk").value=view==="portfolio"?"portfolio":view==="global"?"global":view==="dr"?"dr":market;
   loadData(false);
 }
 /* Global markets: one common closed week, independent of the stock universe. */
@@ -2921,18 +2972,206 @@ function replayPanel(){
   };
 }
 const openReplay=replayPanel();
-const VIEWS=["replay","global","market","analysis","calendar","scan","dr","watchlist","sizing","learn"];
+function portfolioLots(input,today){
+  if(!Array.isArray(input)||input.length>2000)throw Error("invalid");
+  const positive=n=>Number.isFinite(n)&&n>0&&n<=1e12;
+  const day=d=>typeof d==="string"&&/^\d{4}-\d\d-\d\d$/.test(d)&&d<=today&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+  return input.map(({kind,symbol,date,qty,cost,sector="",fx=null,price=null,asof=null})=>{
+    if(!["th","us","dr"].includes(kind)||typeof symbol!=="string"||!/^[A-Z0-9.&-]{1,24}$/.test(symbol)
+       ||!day(date)||!positive(qty)||!positive(cost)||typeof sector!=="string"||sector.length>60
+       ||(fx!==null&&!positive(fx))||(kind==="dr"&&(!positive(price)||!day(asof)||asof<date)))throw Error("invalid");
+    return {kind,symbol,date,qty,cost,sector,fx:kind==="us"?fx:null,price:kind==="dr"?price:null,asof:kind==="dr"?asof:null};
+  });
+}
+function positionValues(lots,feed){
+  function quote(series,date){
+    if(!date||!series)return null;
+    for(let i=0;i<=7;i++){
+      const day=new Date(Date.parse(date)-i*86400000).toISOString().slice(0,10);
+      if(series[day]>0)return series[day];
+    }
+    return null;
+  }
+  const drQuotes=new Map();
+  for(const lot of lots)if(lot.kind==="dr"&&(!drQuotes.has(lot.symbol)||drQuotes.get(lot.symbol).asof<=lot.asof))drQuotes.set(lot.symbol,lot);
+  return lots.map(lot=>{
+    const {kind,symbol,date,cost,qty}=lot,us=kind==="us",dr=kind==="dr";
+    const market=kind==="th"?"th":"us",key=dr?feed.dr.get(symbol):symbol;
+    const row=feed[market].get(key),snap=feed[market+"Tech"],tech=snap?.assets?.[key];
+    const asof=dr?drQuotes.get(symbol).asof:row?.date;
+    const close=dr?drQuotes.get(symbol).price:row?.c;
+    const fx=feed.usTech?.fx,buy=us?lot.fx||quote(fx,date):1,now=us?quote(fx,asof):1;
+    const value=close>0&&now&&asof>=date?qty*close*now:null;
+    const capital=buy?qty*cost*buy:null;
+    const a=quote(snap?.prices,date),b=quote(snap?.prices,asof);
+    const startFX=dr?quote(fx,date):buy,endFX=dr?quote(fx,asof):now;
+    const equivalent=a&&b&&startFX&&endFX&&capital&&value?capital*b/a*endFX/startFX:null;
+    const alerts=[],prev=row?.orbitWeeks?.at(-2),last=row?.orbitWeeks?.at(-1);
+    const [before,rs]=tech?.rs||[],[oldGap,gap]=tech?.gap||[];
+    const level=tech&&date>=tech.first?tech.trail.find(([day])=>day>=date)?.[1]:null;
+    const stop=level>0?level:null;
+    if(row?.stale||!row||!tech||!last||tech.week!==snap.week||tech.week!==last?.week)alerts.push("ข้อมูลสัญญาณไม่ครบหรือคนละสัปดาห์");
+    else{
+      if(rs==null||gap==null)alerts.push("ประวัติ RS หรือ MACD ยังไม่ครบ");
+      if(prev&&prev.stage!==last.stage)alerts.push("Stage "+prev.stage+" → "+last.stage);
+      if(last.stage===4)alerts.push("Stage 4");
+      if(before!=null&&rs!=null&&(before-rs>=10||before>=80&&rs<80))alerts.push("RS อ่อนลง "+before+" → "+rs);
+      if(oldGap!=null&&gap!=null&&oldGap>=0&&gap<0)alerts.push("MACD W ตัด Signal ลง");
+      if(stop&&row.c<=stop)alerts.push("ราคาปิดแตะหรือต่ำกว่า ATR Stop");
+    }
+    if(dr&&asof<feed.usTech?.week)alerts.push("ราคา DR เก่ากว่าสัปดาห์ล่าสุด");
+    if(value==null||capital==null)alerts.push("ไม่รวมในยอดพอร์ต เพราะราคาหรือค่าเงินไม่ครบ");
+    return {lot,market,key,asof,close,capital,value,equivalent,alerts,stop,rs,stage:last?.stage,week:last?.week,
+      sector:lot.sector||row?.sec||"ไม่ระบุกลุ่ม",base:snap?.benchmark};
+  });
+}
+function portfolioPanel(){
+  const el=id=>$("#pf-"+id),storage="ss_portfolio_v1",form=el("form");
+  const today=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  const note=text=>el("message").textContent=text;
+  const pct=n=>Number.isFinite(n)?(n>0?"+":"")+f(n)+"%":"–";
+  const change=(a,b)=>a&&b?pct(100*(a/b-1)):"–";
+  const amount=n=>n==null?"–":f(n)+" ฿";
+  let feed={th:new Map(),us:new Map(),dr:new Map()},lots=[],editing=-1,raw=null,request=0,blocked=false;
+  function read(){
+    try{
+      raw=localStorage.getItem(storage);
+      lots=portfolioLots(JSON.parse(raw??"[]"),today());blocked=false;
+    }catch{blocked=true;lots=[];note("อ่านข้อมูลในเครื่องไม่ได้ ระบบหยุดการเขียนเพื่อป้องกันข้อมูลเดิม");}
+  }
+  function save(next){
+    try{
+      if(blocked||localStorage.getItem(storage)!==raw){note("ข้อมูลในเครื่องเปลี่ยนไป โปรดโหลดหน้าใหม่ก่อนแก้ไข");return}
+      const checked=portfolioLots(next,today()),str=JSON.stringify(checked);
+      localStorage.setItem(storage,str);
+      lots=checked;raw=str;
+    }catch{note("บันทึกไม่สำเร็จ ตรวจข้อมูลและพื้นที่เก็บข้อมูลเบราว์เซอร์");return}
+    form.hidden=true;editing=-1;renderBook();note("บันทึกในเบราว์เซอร์แล้ว");
+  }
+  function allocation(title,items,field,total){
+    const sums=new Map();
+    for(const x of items){
+      const key=field==="market"?(x.market==="us"?"สหรัฐฯ รวม DR":"ไทย"):(SEC_TH[x.sector]||x.sector);
+      sums.set(key,(sums.get(key)||0)+x.value);
+    }
+    return `<article class="card"><h3>${title}</h3>${[...sums].sort((a,b)=>b[1]-a[1]).map(([key,n])=>`<div class="analysis-sector-head"><span>${esc(key)}</span><b>${f(100*n/total,1)}%</b></div><progress aria-label="${esc(key)}" max="100" value="${100*n/total}"></progress>`).join("")}</article>`;
+  }
+  function renderBook(){
+    const items=positionValues(lots,feed),valid=items.filter(x=>x.value&&x.capital),paired=valid.filter(x=>x.equivalent);
+    const sum=(list,k)=>list.reduce((n,x)=>n+x[k],0);
+    const value=sum(valid,"value"),capital=sum(valid,"capital"),pl=value-capital;
+    el("total").innerHTML=!lots.length?"เริ่มบันทึกจากรายการซื้อแรกของคุณ":`<div class="pf-value">${amount(valid.length?value:null)}</div>
+      <p>ต้นทุน ${amount(valid.length?capital:null)} · กำไร/ขาดทุน ${amount(valid.length?pl:null)} (${change(value,capital)})</p>
+      <p>รวม ${valid.length}/${items.length} ไม้ · เทียบได้ ${paired.length} ไม้</p>
+      ${paired.length?`<b>พอร์ต ${change(sum(paired,"value"),sum(paired,"capital"))} · ตลาด ${change(sum(paired,"equivalent"),sum(paired,"capital"))}</b>`:""}`;
+    el("allocation").innerHTML=value?allocation("ตลาดหุ้นแม่",valid,"market",value)+allocation("กลุ่มอุตสาหกรรม",valid,"sector",value):"";
+    const warnings=items.filter(x=>x.alerts.length);
+    el("alerts").innerHTML=warnings.length?`<div class="wf-warn"><b>รายการที่ควรตรวจสอบ · ${warnings.length}</b>${warnings.map(x=>`<p>${esc(x.lot.symbol)} · ${esc(x.alerts.join(" · "))}</p>`).join("")}</div>`:"";
+    el("count").textContent=items.length+" ไม้";
+    el("list").innerHTML=items.map((x,i)=>{
+      const l=x.lot,unit=l.kind==="us"?"USD":"THB",dr=l.kind==="dr";
+      const profit=x.capital&&x.value?x.value-x.capital:null;
+      return `<article class="card analysis-panel"><div class="analysis-sector-head"><h3>${esc(l.symbol)} · ${esc(l.kind.toUpperCase())}</h3>
+       <b>${amount(x.value)} ${value&&x.capital&&x.value?" · "+f(100*x.value/value,1)+"%":""}</b></div>
+       <div class="small mute">ซื้อ ${esc(l.date)} · ${esc(l.qty)} × ${esc(l.cost)} ${unit} · ${dr?"กรอกเอง":"ปิด"} ${f(x.close,4)} ${unit} (${esc(x.asof||"–")})</div>
+       <b style="color:${profit==null?"inherit":profit<0?"var(--s4)":"var(--s2)"}">กำไร/ขาดทุน ${amount(profit)} (${change(x.value,x.capital)})</b>
+       <div>${dr?"หุ้นแม่ "+esc(x.key||"–")+" · ":""}${esc(x.week||"–")} · Stage ${x.stage?+x.stage:"–"} · RS ${f(x.rs,0)} · ATR Stop ${f(x.stop,3)} ${x.market==="us"?"USD":"THB"}</div>
+       <div class="small mute">${esc(x.base||"ตลาด")} ${change(x.equivalent,x.capital)} · ${esc(SEC_TH[x.sector]||x.sector)}</div>
+       <div class="rp-controls"><button data-pfedit="${i}">แก้ไข</button><button data-pfdelete="${i}">ลบรายการ</button></div></article>`;
+    }).join("")||'<p class="small mute">ยังไม่มีรายการ · เพิ่มแต่ละไม้แยกกันได้ หรือใช้ไฟล์สำรอง JSON</p>';
+  }
+  function fields(){
+    const k=el("kind").value,dr=k==="dr",usd=k==="us";
+    el("fxbox").hidden=!usd;el("fx").disabled=!usd;
+    for(const key of ["price","asof"]){
+      el(key+"box").hidden=!dr;el(key).disabled=!dr;el(key).required=dr;
+    }
+    el("unit").textContent="ต้นทุนต่อหน่วย ("+(usd?"USD":"THB")+")";
+    el("symbol").placeholder=usd?"AAPL":dr?"รหัส DR":"ADVANC";
+    el("codes").innerHTML=[...feed[k].keys()].sort().map(sym=>`<option value="${esc(sym)}"></option>`).join("");
+    el("hint").textContent=dr?"กรอกราคา DR ล่าสุดเป็นบาท สัญญาณเทคนิคใช้หุ้นแม่":"เลือกสัญลักษณ์ในรายการที่ระบบมีราคา";
+  }
+  function edit(i){
+    editing=i;
+    const lot=lots[i]||{kind:market,date:today(),asof:today()};
+    for(const key of ["kind","symbol","qty","cost","date","sector","fx","price","asof"])el(key).value=lot[key]??"";
+    el("asof").max=el("date").max=today();
+    if(!el("asof").value)el("asof").value=today();
+    el("heading").textContent=i<0?"เพิ่มรายการซื้อ":"แก้ไขรายการซื้อ";
+    fields();note("");form.hidden=false;form.scrollIntoView({block:"center"});el("symbol").focus();
+  }
+  el("kind").onchange=()=>{el("symbol").value="";fields()};
+  el("add").onclick=()=>edit(-1);
+  el("cancel").onclick=()=>{form.hidden=true;editing=-1;note("")};
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const kind=el("kind").value,symbol=el("symbol").value.trim().toUpperCase();
+    if(!feed[kind].has(symbol)&&!(lots[editing]?.symbol===symbol&&lots[editing].kind===kind))return note("ไม่พบสัญลักษณ์ในตลาดที่เลือก โปรดเลือกจากรายการ");
+    const lot={kind,symbol,qty:+el("qty").value,cost:+el("cost").value,date:el("date").value,sector:el("sector").value.trim(),fx:kind==="us"?+el("fx").value||null:null,price:kind==="dr"?+el("price").value:null,asof:kind==="dr"?el("asof").value:null};
+    if(kind==="dr"&&lot.asof<lot.date)return note("วันที่ราคา DR ต้องไม่ก่อนวันที่ซื้อ");
+    const next=lots.slice();
+    next[editing<0?lots.length:editing]=lot;
+    if(kind==="dr")for(let i=0;i<next.length;i++){
+      const x=next[i];
+      if(x.kind==="dr"&&x.symbol===symbol&&x.asof<=lot.asof)next[i]={...x,price:lot.price,asof:lot.asof};
+    }
+    save(next);
+  };
+  el("list").onclick=e=>{
+    const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.pfedit!=null)edit(+b.dataset.pfedit);
+    if(b.dataset.pfdelete!=null){
+      const i=+b.dataset.pfdelete;
+      if(confirm("ลบ "+lots[i].symbol+" ที่ซื้อ "+lots[i].date+" ออกจากพอร์ตในเครื่อง?"))save(lots.filter((x,j)=>i!==j));
+    }
+  };
+  el("export").onclick=()=>{
+    if(blocked||!lots.length)return note("ยังไม่มีข้อมูลสำหรับสำรอง");
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,lots},null,2)],{type:"application/json"}));
+    a.download="STAGE-portfolio-"+today()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  };
+  el("import").onclick=()=>el("file").click();
+  el("file").onchange=async e=>{
+    const file=e.target.files[0];e.target.value="";if(!file)return;
+    try{
+      if(file.size>2000000)throw Error();
+      const d=JSON.parse(await file.text());
+      if(d.version!==1||!d.lots?.length)throw Error();
+      const next=portfolioLots(d.lots,today());
+      if(confirm("นำเข้า "+next.length+" ไม้ แทนที่ข้อมูลเดิม "+lots.length+" ไม้ในเครื่อง?"))save(next);
+    }catch{note("ไฟล์สำรองไม่ถูกต้อง ข้อมูลเดิมยังคงอยู่")}
+  };
+  return async function open(){
+    const id=++request;
+    form.hidden=true;editing=-1;note("");read();
+    el("data").textContent="กำลังโหลดราคาและสัญญาณ";renderBook();
+    const results=await Promise.allSettled(["data/th.json","data/us.json","data/portfolio-th.json","data/portfolio-us.json","config/us-dr.json"].map(async url=>{
+      const res=await fetch(url,{cache:"no-cache"});if(!res.ok)throw Error();return res.json();
+    }));
+    if(id!==request)return;
+    const [th,us,thTech,usTech,dr]=results.map(x=>x.value);
+    const map=d=>new Map([...(d?.rows||[]),...(d?.drRows||[])].map(x=>[x.sym,x]));
+    feed={th:map(th),us:map(us),thTech,usTech,dr:new Map()};
+    for(const [sym,item] of Object.entries(dr?.stocks||{}))for(const code of item.dr)feed.dr.set(code,feed.us.has(sym)?sym:sym.replaceAll(".","-"));
+    el("data").textContent=(results.some(x=>x.status==="rejected")?"ข้อมูลบางส่วนโหลดไม่สำเร็จ · ":"")+"สัปดาห์ไทย "+(thTech?.week||"–")+" · สหรัฐฯ "+(usTech?.week||"–");
+    fields();renderBook();
+  };
+}
+const openPortfolio=portfolioPanel();
+const VIEWS=["portfolio","replay","global","market","analysis","calendar","scan","dr","watchlist","sizing","learn"];
 function route(){
   const h=location.hash.slice(1);view=VIEWS.includes(h)?h:"market";
   VIEWS.forEach(v=>$("#v-"+v).classList.toggle("on",v===view));
   $$("nav a").forEach(a=>{
-    const routeView=view==="replay"||view==="dr"?"scan":view;
+    const routeView=view==="portfolio"?"watchlist":view==="replay"||view==="dr"?"scan":view;
     if(a.dataset.v==="scan")a.href=view==="dr"?"#dr":"#scan";
     if(a.dataset.v===routeView)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
   if(view==="dr"&&market!=="us"){selectMarket("us");render()}
-  $("#mk").value=view==="global"?"global":view==="dr"?"dr":market;
+  $("#mk").value=view==="portfolio"?"portfolio":view==="global"?"global":view==="dr"?"dr":market;
   if(view==="scan")drawRadar();
+  if(view==="portfolio")openPortfolio();
   if(view==="global"||view==="analysis")showRisk();
   if(view==="replay")openReplay();
   if(view==="global")worldPanel.open();
@@ -2947,6 +3186,7 @@ addEventListener("hashchange",route);
 if(ls.get("ss_ok",false))$("#gate").classList.add("hide");
 $("#gok").onclick=()=>{ls.set("ss_ok",true);$("#gate").classList.add("hide")};
 $("#rf").onclick=()=>{
+  if(view==="portfolio"){openPortfolio();return}
   if(view==="replay")openReplay();
   if(view==="global"||view==="analysis")showRisk(true);
   if(view==="global"){worldPanel.open(true);return}
@@ -2970,10 +3210,11 @@ function openAnalysisSector(gics){
 }
 $("#mk").onchange=e=>{
   const selected=e.target.value;
+  if(selected==="portfolio"){go("portfolio");return}
   if(selected==="global"){go("global");return}
   if(selected==="dr"){go("dr");return}
   fSec="all";fSub="all";
-  if(view==="dr"||view==="global")go("market");
+  if(view==="dr"||view==="global"||view==="portfolio")go("market");
   selectMarket(selected);
   render();
 };
