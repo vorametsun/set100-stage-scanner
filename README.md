@@ -77,7 +77,7 @@ Open `#fundamental` from Scan or DR. The sheet compares each metric against at l
 
 ### Smart Opportunity
 
-Open `#smart` from Scan, DR or Fundamentals. Includes both constituent and extra DR parent rows in the US. Uses the existing closed-week Stage 2 age 1–2 rule. Defaults are exploratory: fundamental score ≥35/50, operating cash flow / positive profit ≥1, and positive P/E ≤ the peer median (same peer fallback as #fundamental). All three are adjustable. Missing checks cannot pass. Exclude stale data and fundamentals dated more than 10 days from price. Finance companies have no conversion test. Weekly MACD is an optional filter, not a fourth check. Sort by passes, completeness, existing total rating, then symbol. No changes to ORBIT, ratings or generated data.
+Open `#smart` from Scan, DR or Fundamentals. Includes both constituent and extra DR parent rows in the US. Both Smart and the early MACD preset require Stage 2 age 1–2 and an ORBIT week matching the latest market breadth week. Missing or mismatched weeks are excluded. Defaults are exploratory: fundamental score ≥35/50, operating cash flow / positive profit ≥1, and positive P/E ≤ the peer median (same peer fallback as #fundamental). All three are adjustable. Missing checks cannot pass. Exclude stale data and fundamentals dated more than 10 days from price. Finance companies have no conversion test. Weekly MACD is an optional filter, not a fourth check. Sort by passes, completeness, existing total rating, then symbol. No changes to ORBIT, ratings or generated data.
 
 ### Financial health
 

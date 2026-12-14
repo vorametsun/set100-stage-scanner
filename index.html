@@ -693,7 +693,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
  <label>P/E สูงสุดเทียบกลุ่ม<select id="so-pe"><option value="0.8">80%</option><option selected value="1">100%</option><option value="1.2">120%</option><option value="1.5">150%</option></select></label>
  </div>
  <details><summary>วิธีคัดและอ่านผล</summary>
- <p>เริ่มจาก ORBIT Stage 2 สัปดาห์ปิดที่ 1–2 แล้วตรวจ 3 ข้อ ได้แก่ คะแนนพื้นฐานเดิมเต็ม 50 เงินสดจากการดำเนินงานหารกำไรสุทธิย้อนหลัง 12 เดือนเมื่อกำไรเป็นบวก และ P/E บวกเทียบมัธยฐานของหุ้นอื่นอย่างน้อย 5 รายในอุตสาหกรรมเดียวกัน หากไม่พอใช้หมวดธุรกิจเดียวกัน</p>
+ <p>ใช้เฉพาะ ORBIT Stage 2 อายุ 1–2 สัปดาห์ที่มีข้อมูลตรงกับสัปดาห์ปิดล่าสุดของตลาด แล้วตรวจ 3 ข้อ ได้แก่ คะแนนพื้นฐานเดิมเต็ม 50 เงินสดจากการดำเนินงานหารกำไรสุทธิย้อนหลัง 12 เดือนเมื่อกำไรเป็นบวก และ P/E บวกเทียบมัธยฐานของหุ้นอื่นอย่างน้อย 5 รายในอุตสาหกรรมเดียวกัน หากไม่พอใช้หมวดธุรกิจเดียวกัน</p>
  <p>✓ ผ่าน · ✗ ไม่ผ่าน · — ประเมินไม่ได้ ข้อมูลไม่ครบอาจซ้อนกับกลุ่มผ่าน 2 ข้อ งดเทียบเงินสดต่อกำไรสำหรับธุรกิจการเงิน งดใช้ข้อมูลรอบก่อนหรือวันที่พื้นฐานห่างจากราคามากกว่า 10 วัน ค่าเกณฑ์ปรับได้เพื่อสำรวจ ไม่ใช่ผลทดสอบย้อนหลัง</p>
  <p>เรียงตามจำนวนข้อที่ผ่าน ข้อมูลที่ครบ และคะแนนรวมเดิม MACD รายสัปดาห์เป็นตัวกรองเสริม หุ้น DR ใช้ข้อมูลหุ้นแม่ กดชื่อหุ้นเพื่อดูรายละเอียด</p>
  </details></section>
@@ -1206,7 +1206,8 @@ function getCardMacd(row,mkt){
 }
 function isEarlyStageTwo(row){
   const week=latestOrbitWeek(row);
-  return !row.stale&&week?.stage===2&&(week.age===1||week.age===2);
+  const closed=meta.breadth?.at(-1)?.week;
+  return !!closed&&!row.stale&&week?.week===closed&&week.stage===2&&(week.age===1||week.age===2);
 }
 async function loadEarlyMacdMatches(list,mkt,request){
   const candidates=list.filter(isEarlyStageTwo);
