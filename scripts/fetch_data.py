@@ -332,6 +332,52 @@ def summarize(d, market, now, breadth=None, outcomes=None):
     return summary, chart
 
 
+def replay_features(frame, weekly, events):
+    """Append signal-time data and stop execution inputs. Rank only after all stocks."""
+    close = frame["Close"]
+    ma50, ma150, ma200 = (close.rolling(n).mean() for n in (50, 150, 200))
+    high = frame["High"].rolling(252).max()
+    low = frame["Low"].rolling(252).min()
+    template = ((close > ma150) & (close > ma200) & (ma150 > ma200)
+                & (ma200 > ma200.shift(21)) & (ma50 > ma150) & (ma50 > ma200)
+                & (close > ma50) & (close >= low * 1.3) & (close >= high * .75))
+    raw = sum(weight * ((close / close.shift(n) - 1) * 100).round(2)
+              for weight, n in ((.4, 63), (.3, 126), (.3, 252)))
+    wc = weekly["Close"]
+    macd = wc.ewm(span=12, adjust=False).mean() - wc.ewm(span=26, adjust=False).mean()
+    cross = (macd > 0) & (macd.shift() <= 0)
+    volume = weekly["Volume"]
+    avg = volume.shift().rolling(10).mean()
+    surge = (avg > 0) & (volume >= avg * 1.5)
+    # Only opens below every earlier low this week can gap across a still-active stop.
+    gaps, running = {}, {}
+    for day, op, lo in zip(frame.index, frame["Open"], frame["Low"]):
+        key = (day.date() + timedelta(days=4-day.weekday())).isoformat()
+        if key not in events:
+            continue
+        floor = running.get(key, math.inf)
+        if 0 < op < floor:
+            gaps.setdefault(key, []).append([None if math.isinf(floor) else r(floor, 5), r(op, 5)])
+        if lo > 0:
+            running[key] = min(floor, lo)
+    daily = pd.DataFrame({"score": raw, "pass": template}).resample("W-FRI").last()
+    for date, score, passed, up, heavy, bottom in zip(
+            weekly.index, daily["score"].reindex(weekly.index), daily["pass"].reindex(weekly.index),
+            cross, surge, weekly["Low"]):
+        key = date.date().isoformat()
+        if key in events:
+            flags = int(passed) + 2 * int(up) + 4 * int(heavy)
+            events[key].extend([r(score, 5), flags, r(bottom, 5), gaps.get(key, [])])
+
+
+def rank_replay(records, weeks):
+    for i in range(len(weeks)):
+        eligible = [series[i] for series in records.values() if series[i] and series[i][5] is not None]
+        scores = sorted(bar[5] for bar in eligible)
+        for bar in eligible:
+            bar[5] = max(1, math.floor(99 * bisect_right(scores, bar[5]) / len(scores) + .5))
+
+
 def write_replay(market, now, names, ysym, frames, benchmarks):
     """Use only closed Friday-labelled bars, never fill absent weeks."""
     cutoff = completed_cutoff(now.date(), market, now)
@@ -353,22 +399,25 @@ def write_replay(market, now, names, ysym, frames, benchmarks):
         if frame is None or len(frame) < 30:
             continue
         events = {}
-        radar(bars(frame), completed_cutoff(frame.index[-1].date(), market, now), orbit_weeks, None, events)
+        weekly = bars(frame)
+        radar(weekly, completed_cutoff(frame.index[-1].date(), market, now), orbit_weeks, None, events)
         if events:
+            replay_features(frame, weekly, events)
             records[symbol] = [events.get(w) for w in weeks]
     if len(records) < len(names)*.8 or sum(bool(row[-1] or row[-2]) for row in records.values()) < len(names)*.75:
         print("::warning::Insufficient replay coverage, keeping previous files")
         return
     dest = ROOT / "data" / "replay"
     dest.mkdir(parents=True, exist_ok=True)
+    rank_replay(records, weeks)
     items = list(records.items())
     parts = []
-    for i in range(0, len(items), 40):
-        name = f"{market}-{i//40}.json"
-        content = json.dumps(dict(items[i:i+40]), separators=(",", ":"), allow_nan=False)
+    for i in range(0, len(items), 30):
+        name = f"{market}-{i//30}.json"
+        content = json.dumps(dict(items[i:i+30]), separators=(",", ":"), allow_nan=False)
         parts.append(name)
         (dest / name).write_text(content, encoding="utf-8")
-    summary = dict(weeks=weeks, parts=parts, market=market, size=len(names), benchmark=benchmark,
+    summary = dict(version=2, weeks=weeks, parts=parts, market=market, size=len(names), benchmark=benchmark,
                    reference=[refs[benchmark].get(w) for w in weeks])
     (dest / f"{market}.json").write_text(json.dumps(summary, separators=(",", ":")), encoding="utf-8")
 
