@@ -75,6 +75,10 @@ Each refresh checks the index first. The 25 ETF mappings in `scripts/global_mark
 
 Open `#fundamental` from Scan or DR. The sheet compares each metric against at least five other issuers in the same market and industry, falling back to the sector. Excludes stale records, non-positive multiples and Yahoo growth fields with different periods. Scenarios multiply positive trailing EPS adjusted by the user's assumption by interpolated peer P/E quartiles. US DR cases are in underlying USD. This is a sensitivity analysis, independent of ORBIT and the 50/50 rating.
 
+### Smart Opportunity
+
+Open `#smart` from Scan, DR or Fundamentals. Includes both constituent and extra DR parent rows in the US. Uses the existing closed-week Stage 2 age 1–2 rule. Defaults are exploratory: fundamental score ≥35/50, operating cash flow / positive profit ≥1, and positive P/E ≤ the peer median (same peer fallback as #fundamental). All three are adjustable. Missing checks cannot pass. Exclude stale data and fundamentals dated more than 10 days from price. Finance companies have no conversion test. Weekly MACD is an optional filter, not a fourth check. Sort by passes, completeness, existing total rating, then symbol. No changes to ORBIT, ratings or generated data.
+
 ### Financial health
 
 In `#fundamental` switch to สุขภาพการเงินและคุณภาพกำไร. Stock sheets show amounts in millions and a cash conversion check. These snapshots do not establish multi-year persistence. Exclude stale records and Finance companies from these comparisons. Zero debt is valid. Negative FCF can reflect investment. No changes to ORBIT or ratings.
