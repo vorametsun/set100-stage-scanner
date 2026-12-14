@@ -592,6 +592,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
      <div id="analysis-returns" class="analysis-returns"></div>
     </div>
    </div>
+  <a class="rp-link" href="#fundamental">วิเคราะห์พื้นฐานและจำลองมูลค่า ›</a>
   <a class="rp-link" href="#replay">ย้อนดูสัญญาณและทดสอบย้อนหลัง ›</a>
    <article class="card analysis-panel" id="analysis-risk"></article>
    <article class="card analysis-panel" id="breadth-history"></article>
@@ -668,7 +669,19 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
   <div class="list" id="dr-list"></div>
  </section>
 
- <section class="view" id="v-scan">
+ <section class="view" id="v-fundamental">
+ <a class="rp-link" href="#scan">‹ กลับหน้าคัดกรอง</a>
+ <section class="card analysis-panel" style="min-width:0;max-width:100%">
+ <h2>วิเคราะห์พื้นฐานรายบริษัท</h2>
+ <p>เลือกหุ้นเพื่อเทียบกับกลุ่มและจำลองมูลค่า 3 กรณี</p>
+ <label>ค้นหา <input type="search" id="fm-q" placeholder="หุ้น บริษัท หรืออุตสาหกรรม"></label>
+ <label>เรียงตาม <select id="fm-order"></select></label>
+ <p id="fm-count" aria-live="polite"></p><div class="rp-scroll" id="fm-table"></div>
+ <p class="small mute">การเติบโตเทียบ 12 เดือนกับปีก่อน · ขีดหมายถึงข้อมูลขาด เป็นข้อมูลรอบก่อน ช่วงเวลาไม่ตรงกัน หรือ P/E และ P/BV ไม่เป็นบวก</p>
+ </section>
+</section>
+<section class="view" id="v-scan">
+  <a class="rp-link" href="#fundamental">วิเคราะห์พื้นฐานและจำลองมูลค่า ›</a>
   <a class="rp-link" href="#replay">ย้อนดูสัญญาณและทดสอบย้อนหลัง ›</a>
   <section id="scan-radar" class="card analysis-panel"></section>
   <div class="tools">
@@ -842,6 +855,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
     <div class="kgrid" id="fund-kv"></div>
     <p class="small mute" id="fund-asof"></p>
     <a id="fund-source" target="_blank" rel="noopener noreferrer">ดูข้อมูลต้นทาง ↗</a>
+    <section id="fm-sheet" style="min-width:0;max-width:100%"></section>
     <section id="sec-fund" class="hide" aria-labelledby="sec-fund-title">
      <h4 id="sec-fund-title">งบการเงิน · SEC EDGAR</h4>
      <p id="sec-fund-period" class="small mute"></p>
@@ -1456,6 +1470,7 @@ function render(){
   $("#src").textContent=srcInfo.live?"อัปเดต "+new Date(srcInfo.at).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"ยังไม่มีข้อมูล";
   checkAlerts();scan();wl();
   if(view==="scan")drawRadar();
+  if(view==="fundamental")drawFundScreen();
   if(view==="analysis"){renderMarketBreadth();if(meta.market==="us")showRisk()}
   if(view==="dr")renderUsDr();
   if(selSym){const r=stockRow(selSym);if(r)fillSheet(r)}
@@ -1707,7 +1722,7 @@ function renderFundamentals(row){
   const profile=profileFor(row), name=companyName(row);
   const fd=row.fund||{};
   $("#fund-name").textContent=[name || "ยังไม่มีชื่อบริษัทในชุดข้อมูลนี้",profile?.business || row.sub || [fd.sector,fd.industry].filter(Boolean).join(" / ")].filter(Boolean).join(" · ");
-  const kv=row.fund?[["P/E",fd.pe==null?"–":f(fd.pe,1)+" เท่า"],["P/BV",fd.pb==null?"–":f(fd.pb,2)+" เท่า"],["ROE",pc(fd.roe)],["อัตรากำไรสุทธิ",pc(fd.margin)],["รายได้โต (TTM เทียบปีก่อน)",pc(fd.revG)],["EPS โต (TTM เทียบปีก่อน)",pc(fd.epsG)],["ปันผลย้อนหลัง",fd.dy==null?"–":f(fd.dy,2)+"%"],["มูลค่าตลาด",formatMarketCap(marketCap(row))],["EPS (TTM)",f(fd.eps)],["ประกาศงบครั้งถัดไป",fd.next||"–"]]:[];
+  const kv=row.fund?[["P/E",fd.pe==null?"–":f(fd.pe,1)+" เท่า"],["P/BV",fd.pb==null?"–":f(fd.pb,2)+" เท่า"],["ROE",pc(fd.roe)],["อัตรากำไรสุทธิ",pc(fd.margin)],[fd.yahoo?.includes("revG")?"รายได้โต (Yahoo)":"รายได้โต (TTM เทียบปีก่อน)",pc(fd.revG)],["EPS โต (TTM เทียบปีก่อน)",pc(fd.epsG)],["ปันผลย้อนหลัง",fd.dy==null?"–":f(fd.dy,2)+"%"],["มูลค่าตลาด",formatMarketCap(marketCap(row))],["EPS (TTM)",f(fd.eps)],["ประกาศงบครั้งถัดไป",fd.next||"–"]]:[];
   $("#fund-kv").innerHTML=kv.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
   $("#fund-asof").textContent=row.fund?"ตัวเลขอัตโนมัติจาก TradingView"+(fd.yahoo?.length?" และ Yahoo Finance":"")+(fd.asof?" · ข้อมูลวันที่ "+fd.asof:"")+(fd.stale?" · ข้อมูลรอบก่อน":"")+" · ใช้ประกอบการตัดสินใจ ควรตรวจกับงบจริง":"";
   $("#fund-period").textContent=profile?.period || "";
@@ -1725,7 +1740,7 @@ function fillSheet(r){
   const w=watch.has(r.sym);
   renderNexus(r,w);
   renderRating(r);
-  renderFundamentals(r);
+  renderFundamentals(r);fmSheet(r);
   renderSecFundamentals(r.sym);
   $("#dn").textContent=r.n;
   $("#dstar").textContent=w?"★":"☆";$("#dstar").classList.toggle("on",w);$("#dstar").setAttribute("aria-pressed",w);
@@ -3159,18 +3174,66 @@ function portfolioPanel(){
   };
 }
 const openPortfolio=portfolioPanel();
-const VIEWS=["portfolio","replay","global","market","analysis","calendar","scan","dr","watchlist","sizing","learn"];
+
+const fmFields={epsG:"EPS โต",revG:"รายได้โต",roe:"ROE",margin:"กำไรสุทธิ / รายได้",pe:"P/E",pb:"P/BV"}
+function fmVal(r,k){
+ const d=r.fund,v=d?.[k]
+ if(!Number.isFinite(v)||d.stale||r.stale||(["epsG","revG"].includes(k)&&d.yahoo?.includes(k)))return null
+ if(["pe","pb"].includes(k)&&v<=0)return null
+ return v
+}
+function fmPeers(r,pool){
+ const d=r.fund||{}
+ return Object.keys(fmFields).map(k=>{
+  for(const level of ["industry","sector"]){
+   if(!d[level])continue
+   const a=pool.filter(x=>x.sym!==r.sym&&x.fund?.[level]===d[level]&&(level==="sector"||x.fund.sector===d.sector)).map(x=>fmVal(x,k)).filter(Number.isFinite).sort((a,b)=>a-b)
+   if(a.length<5)continue
+   const q=t=>{const i=(a.length-1)*t,j=Math.floor(i);return a[j]+(a[j+1]-a[j])*(i-j)}
+   return {k,label:d[level],n:a.length,mid:q(.5),lo:q(.25),hi:q(.75)}
+  }
+  return {k}
+ })
+}
+const fmFmt=(k,v)=>v==null?"–":k==="pe"||k==="pb"?f(v,2)+"×":f(v,1)+"%"
+function fmSheet(r){
+ const el=$("#fm-sheet"),d=r.fund
+ el.oninput=null
+ if(!d||d.stale||r.stale){el.textContent="งดเปรียบเทียบ เนื่องจากข้อมูลไม่ครบหรือเป็นข้อมูลรอบก่อน";return}
+ const peers=fmPeers(r,stockRows()),p=peers.find(x=>x.k==="pe")
+ el.innerHTML=`<h4>พื้นฐานเทียบกลุ่ม · ${esc(r.sym)}</h4><div class="rp-scroll"><table><thead><tr><th>ตัวชี้วัด</th><th>บริษัท</th><th>มัธยฐาน</th><th>กลุ่มเทียบ (ราย)</th></tr></thead><tbody>${peers.map(x=>`<tr><td>${esc(fmFields[x.k])}</td><td>${esc(fmFmt(x.k,fmVal(r,x.k)))}</td><td>${esc(fmFmt(x.k,x.mid))}</td><td>${x.n?esc(x.label)+" ("+esc(x.n)+")":"ไม่พอ"}</td></tr>`).join("")}</tbody></table></div><p class="small mute">เทียบในอุตสาหกรรมเดียวกันก่อน ถ้ามีน้อยกว่า 5 รายใช้หมวดธุรกิจที่กว้างขึ้น ไม่นับบริษัทนี้และข้อมูลรอบก่อน · งดเทียบการเติบโตจาก Yahoo ที่ใช้คนละช่วงเวลา</p><h4>จำลองมูลค่าจากกำไรต่อหุ้น</h4>`
+ if(!(Number.isFinite(d.eps)&&d.eps>0&&Number.isFinite(r.c)&&r.c>0&&p.n)){el.insertAdjacentHTML("beforeend","<p>ต้องมี EPS และราคาเป็นบวก พร้อม P/E กลุ่มอย่างน้อย 5 ราย</p>");return}
+ el.insertAdjacentHTML("beforeend",`<p>ราคาปิด ${esc(f(r.c))} ${market==="us"?"USD (หุ้นแม่สำหรับ DR)":"บาท"} · ${esc(r.date)} · EPS 12 เดือน ${esc(f(d.eps))}</p><label>สมมติ EPS เปลี่ยน (%) <input id="fm-growth" type="number" min="-99" max="500" step="any" value="0"></label><div id="fm-cases" aria-live="polite"></div><p class="small mute">EPS หลังปรับ × P/E กลุ่มที่เปอร์เซ็นไทล์ 25, 50 และ 75 ตามลำดับ ส่วนต่างเทียบราคาปิด เป็นเพียงสถานการณ์สมมติ ไม่ใช่ราคาเป้าหมาย</p>`)
+ el.oninput=()=>{
+  const g=$("#fm-growth").valueAsNumber
+  $("#fm-cases").innerHTML=!(g>=-99&&g<=500)?"ระบุค่าระหว่าง −99 และ 500%":`<div class="rp-scroll"><table><thead><tr><th>กรณี</th><th>P/E</th><th>ราคา</th><th>ส่วนต่าง</th></tr></thead><tbody>${[p.lo,p.mid,p.hi].map((m,i)=>{const price=d.eps*(1+g/100)*m;return `<tr><td>${["ต่ำ","กลาง","สูง"][i]}</td><td>${esc(f(m))}</td><td>${esc(f(price))}</td><td>${esc(pc((price/r.c-1)*100))}</td></tr>`}).join("")}</tbody></table></div>`
+ }
+ el.oninput()
+}
+function drawFundScreen(){
+ const pool=stockRows(),query=$("#fm-q").value.trim().toLowerCase(),k=$("#fm-order").value
+ const a=pool.filter(r=>[r.sym,r.fund?.name,r.fund?.industry,r.fund?.sector].join(" ").toLowerCase().includes(query))
+ const dir=["pe","pb"].includes(k)?1:-1
+ a.sort((x,y)=>{const u=fmVal(x,k),v=fmVal(y,k);return u==null||v==null?(u==null)-(v==null):dir*(u-v)})
+ $("#fm-count").textContent=`${market==="us"?"สหรัฐฯ รวมหุ้นแม่ DR":"ไทย"} · พบ ${a.length} บริษัท · มีค่า ${fmFields[k]} ใช้ได้ ${a.filter(r=>fmVal(r,k)!=null).length} ราย`
+ $("#fm-table").innerHTML=a.length?`<table><thead><tr><th>หุ้น</th><th>Stage</th>${Object.entries(fmFields).map(([key,t])=>`<th>${esc(t)}${key===k?(dir===1?" ↑":" ↓"):""}</th>`).join("")}<th>อุตสาหกรรม</th><th>วันที่ข้อมูล</th></tr></thead><tbody>${a.map(r=>`<tr><td><button type="button" class="link delta-stock" data-s="${esc(r.sym)}">${esc(r.n||r.sym)} ›</button></td><td>${esc(r.st||"–")}</td>${Object.keys(fmFields).map(key=>`<td>${esc(fmFmt(key,fmVal(r,key)))}</td>`).join("")}<td>${esc(r.fund?.industry||"–")}</td><td>${esc(r.stale||r.fund?.stale?"รอบก่อน":r.fund?.asof||"–")}</td></tr>`).join("")}</tbody></table>`:"ไม่พบหุ้นที่ตรงกับคำค้น"
+}
+$("#fm-order").innerHTML=Object.entries(fmFields).map(([k,t])=>`<option value="${esc(k)}">${esc(t)}</option>`).join("")
+$("#fm-order").onchange=$("#fm-q").oninput=drawFundScreen
+
+const VIEWS=["fundamental","portfolio","replay","global","market","analysis","calendar","scan","dr","watchlist","sizing","learn"];
 function route(){
   const h=location.hash.slice(1);view=VIEWS.includes(h)?h:"market";
   VIEWS.forEach(v=>$("#v-"+v).classList.toggle("on",v===view));
   $$("nav a").forEach(a=>{
-    const routeView=view==="portfolio"?"watchlist":view==="replay"||view==="dr"?"scan":view;
+    const routeView=view==="portfolio"?"watchlist":view==="fundamental"||view==="replay"||view==="dr"?"scan":view;
     if(a.dataset.v==="scan")a.href=view==="dr"?"#dr":"#scan";
     if(a.dataset.v===routeView)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
   if(view==="dr"&&market!=="us"){selectMarket("us");render()}
   $("#mk").value=view==="portfolio"?"portfolio":view==="global"?"global":view==="dr"?"dr":market;
   if(view==="scan")drawRadar();
+  if(view==="fundamental")drawFundScreen();
   if(view==="portfolio")openPortfolio();
   if(view==="global"||view==="analysis")showRisk();
   if(view==="replay")openReplay();
