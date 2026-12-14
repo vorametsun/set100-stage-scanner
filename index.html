@@ -344,6 +344,12 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
 #rp-show{background:var(--ink);color:var(--card)}
 #rp-test{padding:12px 0}
 #rp-test .rp-controls{margin:12px 0}
+.rp-filters{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;min-width:0;border:1px solid var(--line);border-radius:14px;padding:12px}
+.rp-filters label{display:flex;align-items:center;gap:6px;min-height:40px;font-size:14px}
+.rp-filters input[type=checkbox]{width:19px;height:19px;min-height:0;accent-color:var(--s2)}
+#rp-detail tbody tr:has(+tr) td{border-bottom:1px solid var(--line)}
+#rp-detail td:first-child{font-weight:500}
+#rp-test h4{margin:16px 0 4px}
 </style>
 </head>
 <body>
@@ -500,6 +506,14 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
       </select></label>
       <input id="rp-search" type="search" placeholder="ค้นหาสัญลักษณ์หุ้น" aria-label="ค้นหาสัญลักษณ์หุ้น">
      </div>
+     <fieldset class="rp-filters"><legend>เงื่อนไขร่วม · ต้องผ่านทุกข้อที่เลือก</legend>
+      <label><input type="checkbox" id="rp-rs"> RS ≥ 80</label>
+      <label><input type="checkbox" id="rp-mini"> Minervini 7/7</label>
+      <label><input type="checkbox" id="rp-macd"> MACD W ตัด 0 ขึ้น</label>
+      <label><input type="checkbox" id="rp-vol"> Vol ≥ 1.5×</label>
+      <label>Stop Loss <select id="rp-stop"><option value="0">ไม่ใช้</option><option value="5">5%</option><option value="8">8%</option><option value="15">15%</option></select></label>
+      <button id="rp-clear">ล้างเงื่อนไขร่วม</button>
+     </fieldset>
      <div id="rp-found" class="small"></div>
      <button id="rp-show" aria-expanded="false">เปิดผลตอบแทนภายหลังและ Backtesting</button>
      <div id="rp-test" hidden>
@@ -508,6 +522,15 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
       <label>ราคาเริ่มต้น <select id="rp-lag"><option value="1">ปิดสัปดาห์ถัดไป</option><option value="0">ปิดสัปดาห์สัญญาณ</option></select></label></div>
       <p id="rp-window" class="small"></p>
       <div id="rp-stats" class="rp-scroll"></div>
+      <h4>ผลต่อสัญญาณและความเสี่ยงพอร์ต</h4>
+      <div id="rp-detail" class="rp-scroll"></div>
+      <p class="small mute">เทียบกับสัญญาณหลักในช่วงเดียวกันโดยไม่ใช้เงื่อนไขร่วมหรือ Stop Loss · ผลต่างอาจมาจากจำนวนและวันที่พบสัญญาณต่างกัน</p>
+      <details class="small"><summary>สูตร ตัวกรอง และสมมติฐานพอร์ต</summary>
+       <p>RS จัดอันดับผลตอบแทน 63/126/252 วันถ่วงน้ำหนัก 40/30/30 จากหุ้นที่มีข้อมูลครบในสัปดาห์นั้น Minervini ใช้เงื่อนไขรายวันทั้ง 7 ข้อ ณ สิ้นสัปดาห์ MACD W ใช้ EMA12 ลบ EMA26 จากไม่เกินศูนย์ขึ้นเหนือศูนย์ในสัปดาห์สัญญาณ Vol เทียบค่าเฉลี่ย 10 สัปดาห์ก่อนหน้า</p>
+       <p>Expectancy คือผลตอบแทนเฉลี่ยต่อสัญญาณรวมผลขาดทุน Median คือค่ากลาง Profit Factor คือผลรวมเปอร์เซ็นต์กำไรหารด้วยผลรวมเปอร์เซ็นต์ขาดทุนแบบค่าสัมบูรณ์ ∞ คือมีกำไรแต่ไม่มีขาดทุนในตัวอย่าง</p>
+       <p>Stop คงที่จากราคาเริ่มต้น มีผลตั้งแต่วันถัดไป หากเปิดต่ำกว่าจุด Stop ใช้ราคาเปิด มิฉะนั้นใช้จุด Stop เมื่อราคาต่ำสุดแตะเกณฑ์ เงินที่ขายแล้วพักไว้จนจบรอบ ตลาดอ้างอิงถือเต็มระยะเสมอ ผลรายสัญญาณที่ใช้ Stop ตัดช่วงข้อมูลขาดก่อนออก และต้องมีราคาปลายระยะ</p>
+       <p>Max DD วัดการลดลงมากที่สุดจากจุดสูงสุดของพอร์ต ณ ปิดสัปดาห์ แบ่งเงินเท่ากันตามจำนวนสัปดาห์ถือ (ไม่เกินจำนวนสัปดาห์ที่เลือก) หมุนลงทุนทีละส่วน แบ่งเท่ากันในหุ้นที่เข้าได้แต่ละรอบ ทบต้นแยกส่วน เงินสดไม่มีดอกเบี้ย รวมสถานะที่ยังไม่ครบกำหนดถึงวันสุดท้ายที่มีข้อมูล เครื่องหมาย * หมายถึงมีช่วงขาดราคา ใช้ราคาล่าสุดและเลื่อนการขายไปจนมีข้อมูล จึงอาจประเมินความเสี่ยงต่ำเกินไป</p>
+      </details>
       <p class="small mute">นับหุ้นต่อสัปดาห์ที่ตรงตัวกรองและมีราคาต้นทางกับปลายทางครบทั้งหุ้นและตัวอ้างอิง เฉลี่ยเท่ากันต่อสัญญาณ ส่วนต่างเป็นจุดเปอร์เซ็นต์ · — คือยังไม่ครบเวลาหรือข้อมูลไม่พอ</p>
      </div>
      <h3>หุ้นในสัปดาห์ที่เลือก</h3>
@@ -2573,9 +2596,52 @@ const worldPanel=(()=>{
 })();
 
 /* ---------- routing ---------- */
-function replayStats(data,at,signal,query,span,lag,reveal){
-  const start=Math.max(0,at-span+1), periods=[4,13,26,52],counts=[0,0,0,0], hits=[];
-  const totals=periods.map(()=>({n:0,wins:0,stock:0,base:0}));
+function stopExit(bar,floor){
+  if(!bar||!floor||bar[7]==null||bar[7]>floor)return null;
+  for(const [prior,open] of bar[8]){
+    if(prior!=null&&prior<=floor)break;
+    if(open<floor)return open;
+  }
+  return floor;
+}
+function weeklyDrawdown(groups,n,stop,last,width){
+  // One independent cash sleeve per entry week in the holding cycle.
+  const slots=Array.from({length:Math.min(n,width)},()=>({cash:1,positions:[]}));
+  let peak=slots.length,dd=0,used=false,missing=0;
+  const dates=[...groups.keys()];
+  if(!dates.length)return {dd:null,missing};
+  const first=Math.min(...dates),end=Math.min(last,Math.max(...dates)+n);
+  for(let w=first;w<=end;w++){
+    let nav=0;
+    for(const slot of slots){
+      const keep=[];
+      for(const pos of slot.positions){
+        const bar=pos.bars[w];
+        if(!bar){missing++;keep.push(pos);nav+=pos.value;continue}
+        const exit=stopExit(bar,pos.floor);
+        pos.value=pos.units*(exit??bar[0]);
+        if(exit!=null||w>=pos.until)slot.cash+=pos.value;
+        else{keep.push(pos);nav+=pos.value}
+      }
+      slot.positions=keep;
+      nav+=slot.cash;
+    }
+    peak=Math.max(peak,nav);dd=Math.min(dd,100*(nav/peak-1));
+    const batch=groups.get(w),slot=slots[(w-first)%slots.length];
+    if(batch?.length&&slot.cash>0){
+      const value=slot.cash/batch.length;
+      for(const bars of batch){
+        const p=bars[w][0];
+        slot.positions.push({bars,value,units:value/p,floor:stop?p*(100-stop)/100:0,until:w+n});
+      }
+      slot.cash=0;used=true;
+    }
+  }
+  return {dd:used&&end>first?dd:null,missing};
+}
+function replayStats(data,at,signal,query,span,lag,reveal,opts={}){
+  const start=Math.max(0,at-span+1), periods=[4,13,26,52],counts=[0,0,0,0],hits=[],groups=new Map();
+  const totals=periods.map(()=>({n:0,wins:0,stock:0,base:0,loss:0,gain:0,stops:0,values:[]}));
   const match=b=>signal==="all"||signal==="early"&&b[3]==="2A"&&b[2]===1||signal==="break"&&b[4]===1||signal===b[3]||signal===String(b[1]);
   let samples=0;
   for(const [ticker,bars] of Object.entries(data.stocks)){
@@ -2583,24 +2649,44 @@ function replayStats(data,at,signal,query,span,lag,reveal){
     if(!ticker.toUpperCase().includes(query))continue;
     for(let i=reveal?start:at;i<=at;i++){
       const b=bars[i];
-      if(!b||!match(b))continue;
+      if(!b||!match(b)||(opts.rs&&!(b[5]>=80))||(b[6]&opts.flags)!==(opts.flags||0))continue;
       samples++;
       const returns=[];
       if(reveal){
         const j=i+lag,p=bars[j]?.[0],ref=data.reference[j];
+        let exit=null,incomplete=false,cursor=j;
+        if(p>0){
+          if(!groups.has(j))groups.set(j,[]);
+          groups.get(j).push(bars);
+        }
         periods.forEach((n,k)=>{
           const end=bars[j+n]?.[0],bench=data.reference[j+n];
-          const ret=p>0&&end>0?100*(end/p-1):null;
+          if(opts.stop&&p>0&&j+n<bars.length){
+            while(cursor<j+n&&exit==null&&!incomplete){
+              const bar=bars[++cursor];
+              if(!bar||bar[7]==null)incomplete=true;
+              else exit=stopExit(bar,p*(100-opts.stop)/100);
+            }
+          }
+          const ret=p>0&&end>0&&!incomplete?100*((exit??end)/p-1):null;
           returns.push(ret);
           if(ret==null||!(ref>0&&bench>0))return;
           const t=totals[k];
           t.n++;t.stock+=ret;t.base+=100*(bench/ref-1);
-          if(ret>0)t.wins++;
+          t.values.push(ret);
+          if(exit!=null)t.stops++;
+          if(ret>0){t.wins++;t.gain+=ret}else t.loss-=ret;
         });
       }
       if(i===at)hits.push({ticker,b,returns});
     }
   }
+  if(reveal)totals.forEach((t,i)=>{
+    const a=t.values.sort((x,y)=>x-y);
+    t.median=t.n?(a[(t.n-1)>>1]+a[t.n>>1])/2:null;
+    t.pf=t.loss?t.gain/t.loss:t.gain?Infinity:null;
+    Object.assign(t,weeklyDrawdown(groups,periods[i],opts.stop,data.weeks.length-1,at-start+1));
+  });
   return {start,counts,hits,totals,samples};
 }
 function replayPanel(){
@@ -2611,7 +2697,10 @@ function replayPanel(){
   function draw(){
     if(!data)return;
     const at=+el("slider").value,{weeks,reference,benchmark}=data;
-    const {start,counts,hits,totals,samples}=replayStats(data,at,el("signal").value,el("search").value.trim().toUpperCase(),+el("span").value,+el("lag").value,reveal);
+    const opts={rs:el("rs").checked,flags:+el("mini").checked+2*el("macd").checked+4*el("vol").checked,stop:+el("stop").value};
+    const args=[data,at,el("signal").value,el("search").value.trim().toUpperCase(),+el("span").value,+el("lag").value,reveal];
+    const {start,counts,hits,totals,samples}=replayStats(...args,opts);
+    const base=reveal&&(opts.rs||opts.flags||opts.stop)?replayStats(...args).totals:totals;
     el("date").value=weeks[at];
     el("prev").disabled=at===0;el("next").disabled=at===weeks.length-1;
     el("title").textContent="สัปดาห์สิ้นสุด "+weeks[at];
@@ -2627,8 +2716,12 @@ function replayPanel(){
     el("test").hidden=!reveal;
     const terms=["1M","3M","6M","12M"];
     el("window").textContent=`${weeks[start]} ถึง ${weeks[at]} · ${samples} สัญญาณ · เทียบ ${benchmark} · รวมผลหลังวันที่เลือกถึง ${weeks.at(-1)}`;
+    if(reveal&&!samples)el("window").textContent+=" · ไม่พบสัญญาณ ลองลดเงื่อนไขหรือขยายช่วงทดสอบ";
+    else if(reveal&&!totals.some(t=>t.n))el("window").textContent+=" · พบสัญญาณ แต่ยังไม่มีคู่ราคาครบระยะ";
     el("stats").innerHTML=reveal?table(["ระยะ","ครบคู่","หุ้นเฉลี่ย","ตลาดเฉลี่ย","ส่วนต่าง","หุ้นบวก"],totals.map(({n,wins,stock,base},i)=>[terms[i],n,...(n?[pct(stock/n),pct(base/n),f((stock-base)/n),f(100*wins/n,1)+"%"]:["—","—","—","—"])])):"";
-    el("list").innerHTML=hits.length?table(["หุ้น","ปิด","Stage","อายุ (สัปดาห์)","Breakout",...(reveal?terms:[])],hits.map(({ticker,b,returns})=>[esc(ticker),f(b[0]),esc(b[3]||"S"+b[1]),+b[2],b[4]?"✓":"–",...returns.map(pct)])):"ไม่พบหุ้นตามเงื่อนไขในสัปดาห์นี้";
+    const metrics=(name,t)=>[name,t.n,t.n?pct(t.stock/t.n):"—",pct(t.median),t.pf===Infinity?"∞":f(t.pf),t.stops,pct(t.dd)+(t.missing?"*":"")];
+    el("detail").innerHTML=reveal?table(["ระยะ · สูตร","ครบคู่","Expectancy","Median","Profit Factor","โดน Stop","Max DD พอร์ต"],totals.flatMap((t,i)=>[metrics(terms[i]+" · ที่เลือก",t),...(base===totals?[]:[metrics(terms[i]+" · เดิม",base[i])])])):"";
+    el("list").innerHTML=hits.length?table(["หุ้น","ปิด","Stage","อายุ (สัปดาห์)","Breakout","RS","7/7","MACD ↑0","Vol ≥1.5×",...(reveal?terms:[])],hits.map(({ticker,b,returns})=>[esc(ticker),f(b[0]),esc(b[3]||"S"+b[1]),+b[2],b[4]?"✓":"–",f(b[5],0),...[1,2,4].map(bit=>b[6]&bit?"✓":"–"),...returns.map(pct)])):"ไม่พบหุ้นตามเงื่อนไขในสัปดาห์นี้";
   }
   function step(n){
     if(!data)return;
@@ -2644,7 +2737,11 @@ function replayPanel(){
   el("show").onclick=()=>{reveal=!reveal;draw()};
   el("counts").onclick=e=>{const b=e.target.closest("[data-phase-rp]");if(b){el("signal").value=b.dataset.phaseRp;draw()}};
   el("presets").onclick=e=>{if(e.target.dataset.day)jump(e.target.dataset.day)};
-  for(const key of ["signal","lag","span","search"])el(key).oninput=draw;
+  for(const key of ["signal","lag","span","search","rs","mini","macd","vol","stop"])el(key).oninput=draw;
+  el("clear").onclick=()=>{
+    for(const key of ["rs","mini","macd","vol"])el(key).checked=false;
+    el("stop").value="0";draw();
+  };
   return async function open(){
     const run=++id,key=market;
     data=null;el("body").hidden=true;
@@ -2656,9 +2753,11 @@ function replayPanel(){
     }
     try{
       const d=await get(key+".json");
+      if(d.version!==2)throw Error("schema");
       const parts=await Promise.all(d.parts.map(get));
       if(id!==run)return;
       data={...d,stocks:Object.assign({},...parts)};
+      if(Object.values(data.stocks).some(bars=>bars.length!==d.weeks.length||bars.some(b=>b&&b.length!==9)))throw Error("schema");
       const w=d.weeks;
       el("slider").max=w.length-1;
       el("date").min=w[0];el("date").max=w.at(-1);
