@@ -17,9 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 TICKERS = "https://www.sec.gov/files/company_tickers.json"
 FACTS = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
 OUTPUT = ROOT / "data/fundamentals-us.json"
-USER_AGENT = "STAGE Scanner " + os.environ.get(
-    "SEC_EDGAR_CONTACT", "https://github.com/vorametsun/set100-stage-scanner"
-)
+CONTACT = os.environ.get("SEC_EDGAR_CONTACT", "").strip()
+USER_AGENT = "STAGE Scanner " + CONTACT
 FORMS = {"10-K", "10-Q", "20-F", "40-F", "10-K/A", "10-Q/A", "20-F/A", "40-F/A"}
 METRICS = {
     "revenue": ("RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -136,15 +135,17 @@ def summarize(document, cik):
             "metrics": result, "earnings": earnings_history(facts)}
 
 
-def save_snapshot(rows):
+def save_snapshot(rows, refreshed):
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(mode="w", encoding="utf-8", dir=OUTPUT.parent, delete=False) as file:
-        json.dump({"rows": rows}, file, allow_nan=False, separators=(",", ":"), sort_keys=True)
+        json.dump({"rows": rows, "updated": date.today().isoformat(), "refreshed": refreshed}, file, allow_nan=False, separators=(",", ":"), sort_keys=True)
         file.write("\n")
     Path(file.name).replace(OUTPUT)
 
 
 def main():
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", CONTACT):
+        sys.exit("::error::Set SEC_EDGAR_CONTACT to a monitored email address for SEC access.")
     symbols = [line.strip() for line in (ROOT / "config/sp500.txt").read_text().splitlines()
                if line.strip() and not line.startswith("#")]
     if not symbols:
@@ -187,9 +188,12 @@ def main():
             rows[symbol] = stored
     if not successes:
         raise RuntimeError("No eligible SEC filings retrieved; kept the previous snapshot")
-    save_snapshot(rows)
+    save_snapshot(rows, successes)
     print(f"EDGAR: {successes} symbols refreshed; {len(rows)}/{len(symbols)} have published facts.")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except HTTPError as exc:
+        sys.exit(f"::error::SEC HTTP {exc.code}; previous snapshot preserved. Check SEC contact and access.")

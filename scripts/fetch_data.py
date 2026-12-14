@@ -487,6 +487,7 @@ def portfolio_snapshot(market, now, frames, ysym, names, benchmarks):
 def main():
     market = sys.argv[1] if len(sys.argv) > 1 else "th"
     now = datetime.now(timezone.utc)
+    global_stale = False
     if market in ("us", "global"):
         from global_markets import refresh_global
         try:
@@ -494,6 +495,7 @@ def main():
         except Exception as exc:
             if market == "global":
                 raise
+            global_stale = True
             print(f"::warning::Global refresh failed: {exc}")
         if market == "global":
             return
@@ -622,6 +624,7 @@ def main():
             print(f"::warning::Risk refresh failed: {exc}")
             out["risk"] = previous.get("risk")
             out["riskStale"] = True
+        out["globalStale"] = global_stale
         out["drRows"] = dr_rows
         out["drMissing"] = dr_missing
         print(f"US DR supplements: {len(dr_rows)}/{len(dr_stocks)} with price rows; missing fresh prices: {dr_missing}")

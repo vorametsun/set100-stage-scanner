@@ -25,27 +25,38 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - name: Fetch SET100
+        id: th
         run: python scripts/fetch_data.py th
         continue-on-error: true
       - name: Fetch SET100 fundamentals
+        id: thFund
         run: python scripts/fetch_fundamentals.py th
         continue-on-error: true
       - name: Refresh S&P 500 members and sectors
+        id: members
         run: python scripts/fetch_sp500_sectors.py
         continue-on-error: true
       - name: Fetch S&P 500
+        id: us
         run: python scripts/fetch_data.py us
         continue-on-error: true
       - name: Fetch S&P 500 fundamentals
+        id: usFund
         run: python scripts/fetch_fundamentals.py us
         continue-on-error: true
       - name: Refresh SEC fundamentals
+        id: sec
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 22 * * 1-5'
         continue-on-error: true
         timeout-minutes: 12
         env:
-          SEC_EDGAR_CONTACT: ${{ vars.SEC_EDGAR_CONTACT || 'https://github.com/vorametsun/set100-stage-scanner' }}
+          SEC_EDGAR_CONTACT: ${{ secrets.SEC_EDGAR_CONTACT || vars.SEC_EDGAR_CONTACT }}
         run: python scripts/fetch_sec_fundamentals.py
+      - name: Publish source status
+        id: health
+        env:
+          OUTCOMES: ${{ toJSON(steps) }}
+        run: python scripts/data_health.py
       - name: Commit data if it changed
         run: |
           git config user.name "github-actions[bot]"
@@ -54,3 +65,6 @@ jobs:
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Update market data $(date -u +%Y-%m-%d)"
           git push
+      - name: Flag failed sources after publishing usable data
+        if: steps.health.outputs.failed == 'true'
+        run: exit 1
