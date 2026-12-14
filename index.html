@@ -350,6 +350,17 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
 #rp-detail tbody tr:has(+tr) td{border-bottom:1px solid var(--line)}
 #rp-detail td:first-child{font-weight:500}
 #rp-test h4{margin:16px 0 4px}
+#wf-box{margin-bottom:14px}
+#wf-box summary{cursor:pointer;padding:8px 0;font-weight:600}
+#wf-run{background:var(--ink);color:var(--card)}
+#wf-report{min-width:0;overflow-wrap:anywhere}
+#wf-report h3{margin:15px 0 6px}
+.wf-fold{padding:7px 0;border-bottom:1px solid var(--line)}
+.wf-warn{color:#7a4103;background:#fff0d1;padding:12px;border-radius:10px;font-size:14px}
+#wf-report .rp-scroll table{font-size:13px}
+#wf-report .rp-scroll td:nth-child(2){white-space:normal;min-width:128px}
+#wf-report .rp-scroll th:first-child{max-width:130px;white-space:normal}
+#wf-box [hidden]{display:none}
 </style>
 </head>
 <body>
@@ -486,6 +497,21 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
     <p id="rp-state" role="status"></p>
    </div>
    <div id="rp-body" hidden>
+    <section class="card analysis-panel" id="wf-box">
+     <div class="analysis-sector-head"><h3>Strategy Optimization · 640 ชุด</h3><span class="small mute">Early Stage 2A</span></div>
+     <p class="small">ใช้ประวัติทั้งหมดของตลาดนี้ แยกจากวันที่และตัวกรอง Replay ด้านล่าง การทดสอบจะแสดงข้อมูลหลังวันที่เลือก</p>
+     <details class="small"><summary>เกณฑ์เลือกสูตรและข้อจำกัด</summary>
+      <p>เริ่มจาก 2A สัปดาห์แรกของ Stage 2 เลือก RS แบบไม่กรองหรือขั้นต่ำ 60/70/80/90 จับคู่กับการเปิดหรือปิด Minervini 7/7, MACD W ตัดศูนย์ขึ้น และ Vol ≥ 1.5× แล้วเลือกไม่ใช้ Stop หรือใช้ 5/8/15% ได้ 160 สูตรต่อระยะถือ 4/13/26/52 สัปดาห์</p>
+      <p>เข้าราคาปิดสัปดาห์ถัดไป ใช้ Stop แบบเดียวกับ Backtesting และถือเงินสดถึงวันครบกำหนดหากออกก่อน เลือกสูตรที่มีผลตอบแทนส่วนเกินเฉลี่ยสูงสุดจากอย่างน้อย 30 สัญญาณใน 15 สัปดาห์ขึ้นไป หากเท่ากันเลือกจำนวนสัญญาณมากกว่าแล้วตามลำดับสูตร</p>
+      <p>คอลัมน์ “สัญญาณ / สัปดาห์” แสดงจำนวนสัญญาณทั้งหมดและจำนวนสัปดาห์ที่เกิดสัญญาณ เฉลี่ยหุ้นเท่ากันในแต่ละสัปดาห์สัญญาณ แล้วเฉลี่ยเฉพาะสัปดาห์ที่มีสัญญาณ สถิติจึงต่างจาก Replay ที่เฉลี่ยต่อหุ้น 2A เดิมคำนวณบนสัปดาห์ของตัวเองและอาจมีจำนวนตัวอย่างต่างกัน ส่วนเกินวัดเป็นจุดเปอร์เซ็นต์เทียบกับตลาดอ้างอิง</p>
+      <p>ขยายข้อมูลฝึกจากต้นประวัติทุก 52 สัปดาห์ รวม 3 รอบ ตัดผลที่ยังไม่ทราบ ณ จุดเลือกสูตรออก ช่วงถืออาจข้ามรอบแต่ไม่ข้ามเข้า 104 สัปดาห์ที่กันไว้ทดสอบสุดท้าย ข้อมูลทั้งหมดเคยใช้ศึกษาใน Replay แล้ว ผลนี้จึงยังต้องตรวจด้วยข้อมูลใหม่ในอนาคต</p>
+      <p>ใช้สมาชิกปัจจุบันย้อนหลัง ช่วงถือทับซ้อนได้ การลองหลายสูตรอาจทำให้พบผลเด่นโดยบังเอิญ ตัวเลขเป็นผลต่อกลุ่มสัญญาณ ไม่รวมต้นทุนและปันผล ไม่ใช่ผลตอบแทนพอร์ตหรือคำแนะนำซื้อขาย</p>
+     </details>
+     <button id="wf-run" aria-expanded="false">ทดสอบ 640 ชุดย้อนหลัง</button>
+     <div id="wf-report" aria-live="polite"></div>
+     <button id="wf-reveal" hidden aria-expanded="false">เปิดผลทดสอบ 104 สัปดาห์ที่กันไว้</button>
+    </section>
+
     <section class="card analysis-panel">
      <div class="analysis-sector-head"><h3 id="rp-title"></h3><span id="rp-ref" class="small mute"></span></div>
      <div class="rp-controls">
@@ -2689,6 +2715,97 @@ function replayStats(data,at,signal,query,span,lag,reveal,opts={}){
   });
   return {start,counts,hits,totals,samples};
 }
+function strategyStudy(data){
+  const {weeks,reference,stocks}=data,N=weeks.length,hold=N-104;
+  if(N<468)throw Error("history");
+  const rules=[],stops=[0,5,8,15];
+  for(const rs of [0,60,70,80,90])for(let flags=0;flags<8;flags++)
+    for(let s=0;s<4;s++)rules.push({rs,flags,s,stop:stops[s]});
+  const starts=[hold-208,hold-156,hold-104,hold], signals=Array.from({length:N},()=>[]);
+  for(const bars of Object.values(stocks)){
+    for(let i=0;i<N-1;i++){
+      const b=bars[i];
+      if(b?.[3]==="2A"&&b[2]===1&&bars[i+1]?.[0]>0)signals[i].push(bars);
+    }
+  }
+  return [4,13,26,52].map(n=>{
+    // Each observation is attached to its signal week; windows below purge unmatured outcomes.
+    const lag=n+1,weekly=rules.map(()=>Array(N));
+    for(let i=0;i+lag<N;i++){
+      const j=i+1,end=i+lag;
+      if(!(reference[j]>0&&reference[end]>0))continue;
+      const market=100*(reference[end]/reference[j]-1);
+      for(const bars of signals[i]){
+        const b=bars[i],price=bars[j][0],finish=bars[end]?.[0];
+        if(!(finish>0))continue;
+        const outcomes=stops.map(stop=>{
+          if(stop)for(let w=j+1;w<=end;w++){
+            if(bars[w]?.[7]==null)return null;
+            const exit=stopExit(bars[w],price*(100-stop)/100);
+            if(exit!=null)return 100*(exit/price-1);
+          }
+          return 100*(finish/price-1);
+        });
+        rules.forEach(({rs,flags,s},k)=>{
+          if((rs&&!(b[5]>=rs))||(b[6]&flags)!==flags||outcomes[s]==null)return;
+          const group=weekly[k][i]??={sum:0,count:0,market};
+          group.sum+=outcomes[s];group.count++;
+        });
+      }
+    }
+    function measure(k,from,to){
+      let count=0,active=0,sum=0,market=0;
+      for(let i=from;i<to;i++){
+        const g=weekly[k][i];
+        if(!g)continue;
+        count+=g.count;active++;sum+=g.sum/g.count;market+=g.market;
+      }
+      return {count,active,avg:active?sum/active:null,bench:active?market/active:null,edge:active?(sum-market)/active:null};
+    }
+    const folds=starts.map((from,index)=>{
+      const trainEnd=from-lag;
+      const ranked=rules.map((rule,k)=>({rule,k,train:measure(k,0,trainEnd)}))
+        .filter(x=>x.train.count>=30&&x.train.active>=15)
+        .sort((a,b)=>b.train.edge-a.train.edge||b.train.count-a.train.count||a.k-b.k);
+      const best=ranked[0];
+      // Development outcomes may mature after their signal block but never enter holdout.
+      const to=index===3?N-lag:Math.min(from+52,hold-lag);
+      return {from,to,trainEnd,eligible:ranked.length,best,leaders:ranked.slice(0,5),
+        result:best?measure(best.k,from,to):null,baseline:measure(0,from,to)};
+    });
+    return {n,folds};
+  });
+}
+function showStudy(data,report,node,table,pct,details){
+  const weeks=data.weeks,range=(a,b)=>esc(weeks[a])+" ถึง "+esc(weeks[b-1]);
+  const ruleName=r=>r?[r.rs?"RS ≥ "+r.rs:"",r.flags&1?"7/7":"",r.flags&2?"MACD ↑0":"",r.flags&4?"Vol ≥ 1.5×":"",r.stop?"Stop "+r.stop+"%":""].filter(Boolean).join(" · ")||"2A เดิม":"ไม่มีสูตรผ่าน";
+  const points=v=>v==null?"—":(v>0?"+":"")+f(v,2);
+  const size=t=>t?`${t.count} / ${t.active}`:"—";
+  const row=(label,x)=>[label,esc(ruleName(x.best?.rule)),size(x.result),pct(x.result?.avg),pct(x.result?.bench),points(x.result?.edge),points(x.baseline.edge)];
+  const head=["ระยะ","สูตรเพิ่มจาก 2A","สัญญาณ / สัปดาห์","หุ้นเฉลี่ย","ตลาดเฉลี่ย","ส่วนเกิน (จุด %)","2A เดิม (จุด %)"];
+  const scroll=(titles,items)=>'<div class="rp-scroll">'+table(titles,items)+'</div>';
+  const metric=(x,i)=>report[i].n+" สัปดาห์";
+  let html=`<p class="small mute">${data.market==="us"?"S&P 500":"SET100"} · เทียบ ${esc(data.benchmark)} · ${range(0,weeks.length)}</p>
+    <h3>Walk-forward · เลือกใหม่ก่อนทดสอบแต่ละรอบ</h3>
+    <p class="small">ดูผลตามระยะถือ แต่ละรอบใช้เฉพาะผลที่ครบกำหนดก่อนเริ่มรอบนั้น คอลัมน์ส่วนเกินแสดงผลต่างจากตลาดในสัปดาห์สัญญาณเดียวกัน</p>`;
+  for(const [i,item] of report.entries()){
+    const test=item.folds[3];
+    const lines=item.folds.slice(0,3).map((x,j)=>[j+1,esc(weeks[x.trainEnd-1]),range(x.from,x.to),x.eligible,esc(ruleName(x.best?.rule)),points(x.best?.train.edge),size(x.result),points(x.result?.edge),points(x.baseline.edge)]);
+    html+=`<details class="wf-fold"${i===1?" open":""}><summary>ถือ ${metric(item,i)} · ${item.folds.slice(0,3).filter(x=>x.result?.edge>0).length}/3 รอบให้ผลสูงกว่าตลาด</summary>
+    ${scroll(["รอบ","สัญญาณฝึกถึง","ช่วงสัญญาณทดสอบ","ผ่าน / 160","สูตร","ฝึก (จุด %)","สัญญาณ / สัปดาห์","ทดสอบ (จุด %)","2A เดิม (จุด %)"],lines)}
+    <p class="small">5 อันดับจากช่วงฝึกสุดท้าย · ${range(0,test.trainEnd)} · ผ่านเกณฑ์ ${test.eligible}/160 สูตร</p>
+    ${scroll(["อันดับ","เงื่อนไขเพิ่ม","สัญญาณ / สัปดาห์","ส่วนเกินฝึก (จุด %)"],test.leaders.map((x,j)=>[j+1,esc(ruleName(x.rule)),size(x.train),points(x.train.edge)]))}</details>`;
+  }
+  html+=`<h3>ทดสอบแยก · ${range(weeks.length-104,weeks.length)}</h3>
+    <p class="small">ใช้สูตรอันดับหนึ่งจากช่วงฝึกของแต่ละระยะ ตัดสัญญาณที่ยังถือไม่ครบออก</p>`;
+  if(details){
+    const small=report.filter(x=>x.folds[3].result?.count<30||x.folds[3].result?.active<15);
+    if(small.length)html+=`<p class="wf-warn">ตัวอย่างน้อยในช่วงถือ ${small.map(x=>x.n).join(", ")} สัปดาห์ · มีน้อยกว่า 30 สัญญาณหรือ 15 สัปดาห์ที่เกิดสัญญาณ จึงยังสรุปความสม่ำเสมอไม่ได้</p>`;
+    html+=scroll(head,report.map((x,i)=>row(metric(x,i),x.folds[3])));
+    html+=`<details><summary>ช่วงที่ใช้เปรียบเทียบและจำนวนตัวอย่าง 2A เดิม</summary>${scroll(["ถือ","สัปดาห์สัญญาณ","2A เดิม · สัญญาณ / สัปดาห์"],report.map(x=>[x.n,range(x.folds[3].from,x.folds[3].to),size(x.folds[3].baseline)]))}</details>`;
+  }
+  node.innerHTML=html;
+}
 function replayPanel(){
   const el=id=>$("#rp-"+id);
   let data,id=0,reveal=false;
@@ -2723,7 +2840,37 @@ function replayPanel(){
     el("detail").innerHTML=reveal?table(["ระยะ · สูตร","ครบคู่","Expectancy","Median","Profit Factor","โดน Stop","Max DD พอร์ต"],totals.flatMap((t,i)=>[metrics(terms[i]+" · ที่เลือก",t),...(base===totals?[]:[metrics(terms[i]+" · เดิม",base[i])])])):"";
     el("list").innerHTML=hits.length?table(["หุ้น","ปิด","Stage","อายุ (สัปดาห์)","Breakout","RS","7/7","MACD ↑0","Vol ≥1.5×",...(reveal?terms:[])],hits.map(({ticker,b,returns})=>[esc(ticker),f(b[0]),esc(b[3]||"S"+b[1]),+b[2],b[4]?"✓":"–",f(b[5],0),...[1,2,4].map(bit=>b[6]&bit?"✓":"–"),...returns.map(pct)])):"ไม่พบหุ้นตามเงื่อนไขในสัปดาห์นี้";
   }
+  let study=null,studyData=null,showFinal=false;
+  const runButton=$("#wf-run"),finalButton=$("#wf-reveal"),report=$("#wf-report");
+  function closeStudy(){
+    report.innerHTML="";
+    runButton.textContent="ทดสอบ 640 ชุดย้อนหลัง";
+    runButton.setAttribute("aria-expanded","false");
+    showFinal=false;
+    finalButton.hidden=true;
+    finalButton.setAttribute("aria-expanded","false");
+    finalButton.textContent="เปิดผลทดสอบ 104 สัปดาห์ที่กันไว้";
+  }
+  runButton.onclick=()=>{
+    if(!data)return;
+    if(!finalButton.hidden){closeStudy();return}
+    try{
+      if(studyData!==data){study=strategyStudy(data);studyData=data}
+      showStudy(data,study,report,table,pct,false);
+      runButton.textContent="ปิดผลและกลับไป Replay";
+      runButton.setAttribute("aria-expanded","true");
+      finalButton.hidden=false;
+    }catch{closeStudy();report.textContent="ข้อมูลไม่พอสำหรับการทดสอบ ลองโหลดใหม่"}
+  };
+  finalButton.onclick=()=>{
+    if(!data||data!==studyData)return;
+    showFinal=!showFinal;
+    showStudy(data,study,report,table,pct,showFinal);
+    finalButton.textContent=showFinal?"ซ่อนผลทดสอบแยก":"เปิดผลทดสอบ 104 สัปดาห์ที่กันไว้";
+    finalButton.setAttribute("aria-expanded",String(showFinal));
+  };
   function step(n){
+    closeStudy();
     if(!data)return;
     el("slider").value=Math.min(data.weeks.length-1,Math.max(0,n));reveal=false;draw();
   }
@@ -2744,6 +2891,7 @@ function replayPanel(){
   };
   return async function open(){
     const run=++id,key=market;
+    closeStudy();study=null;studyData=null;
     data=null;el("body").hidden=true;
     el("state").textContent="กำลังโหลดประวัติ "+(key==="us"?"S&P 500":"SET100");
     async function get(name){
