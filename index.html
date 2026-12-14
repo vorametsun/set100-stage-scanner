@@ -1085,10 +1085,12 @@ function enrich(list,bench,reference=null){
     r.raw=!r.stale&&[r.p3,r.p6,r.pY].every(Number.isFinite)?0.4*r.p3+0.3*r.p6+0.3*r.pY:null;
     r.vsB=bench&&r.p6!=null&&bench.p6!=null&&r.date===bench.date?r.p6-bench.p6:null;
   });
-  const peers=(reference||list).filter(r=>r.raw!=null);
+  const universe=reference||list,dates=new Map();
+  for(const x of universe)if(x.date&&!x.stale)dates.set(x.date,(dates.get(x.date)||0)+1);
+  const session=[...dates].find(([,n])=>n>universe.length/2)?.[0];
+  const group=universe.filter(x=>x.date===session&&x.raw!=null);
   for(const r of list){
-    const group=peers.filter(x=>x.date===r.date);
-    r.rs=r.raw!=null&&group.length?Math.max(1,Math.round(99*group.filter(x=>x.raw<=r.raw).length/group.length)):null;
+    r.rs=session&&r.date===session&&r.raw!=null&&group.length>=2?Math.max(1,Math.round(99*group.filter(x=>x.raw<=r.raw).length/group.length)):null;
   }
   list.forEach(r=>{
     r.bo=!r.stale&&Boolean(latestOrbitWeek(r)?.breakout);
