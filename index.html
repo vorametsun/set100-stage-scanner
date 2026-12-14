@@ -373,6 +373,16 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
 #pf-message:empty,#pf-allocation:empty,#pf-alerts:empty{display:none}
 #pf-message{font-weight:600}
 @media(max-width:680px){.pf-grid,.pf-columns{grid-template-columns:minmax(0,1fr)}}
+.so-options,.so-checks,#so-list{display:grid;gap:12px;margin:14px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
+#so-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))}
+.so-options select{display:block;width:100%;margin-top:5px}
+.so-item{min-width:0;padding:16px;overflow-wrap:anywhere}
+.so-item button{font-size:19px;font-weight:700}
+.so-checks{grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr));gap:6px}
+.so-checks div{background:var(--soft);border-radius:10px;padding:9px;font-size:13px}
+.so-checks b{display:block;font-size:15px}
+.so-checks .so-good{color:#14532d;background:#dcfce7}
+.so-checks .so-fail{color:#852e22;background:#fff0e9}
 </style>
 </head>
 <body>
@@ -592,6 +602,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
      <div id="analysis-returns" class="analysis-returns"></div>
     </div>
    </div>
+  <a class="rp-link" href="#smart">Smart Opportunity · คัดหุ้นเริ่มขาขึ้น ›</a>
   <a class="rp-link" href="#fundamental">วิเคราะห์พื้นฐานและจำลองมูลค่า ›</a>
   <a class="rp-link" href="#replay">ย้อนดูสัญญาณและทดสอบย้อนหลัง ›</a>
    <article class="card analysis-panel" id="analysis-risk"></article>
@@ -669,7 +680,27 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
   <div class="list" id="dr-list"></div>
  </section>
 
- <section class="view" id="v-fundamental">
+ <section class="view" id="v-smart">
+ <a class="rp-link" href="#scan">‹ กลับหน้าสแกนหุ้น</a>
+ <section class="card analysis-panel">
+ <h2>Smart Opportunity · คัดหุ้นเริ่มขาขึ้น</h2>
+ <p id="so-info" class="small mute"></p>
+ <div class="kgrid" id="so-count"></div>
+ <div class="so-options">
+ <label>แสดง<select id="so-mode"><option value="all">ทุกตัวที่เริ่ม S2</option><option value="pass">ผ่านครบ 3 ข้อ</option><option value="near">ผ่าน 2 ข้อ</option><option value="macd">MACD เพิ่งตัด 0 ขึ้น</option></select></label>
+ <label>พื้นฐานขั้นต่ำ<select id="so-fund"><option>30</option><option selected>35</option><option>40</option><option>45</option><option>50</option></select></label>
+ <label>เงินสด / กำไร ขั้นต่ำ<select id="so-cash"><option value="0.8">0.8×</option><option selected value="1">1×</option><option value="1.2">1.2×</option></select></label>
+ <label>P/E สูงสุดเทียบกลุ่ม<select id="so-pe"><option value="0.8">80%</option><option selected value="1">100%</option><option value="1.2">120%</option><option value="1.5">150%</option></select></label>
+ </div>
+ <details><summary>วิธีคัดและอ่านผล</summary>
+ <p>เริ่มจาก ORBIT Stage 2 สัปดาห์ปิดที่ 1–2 แล้วตรวจ 3 ข้อ ได้แก่ คะแนนพื้นฐานเดิมเต็ม 50 เงินสดจากการดำเนินงานหารกำไรสุทธิย้อนหลัง 12 เดือนเมื่อกำไรเป็นบวก และ P/E บวกเทียบมัธยฐานของหุ้นอื่นอย่างน้อย 5 รายในอุตสาหกรรมเดียวกัน หากไม่พอใช้หมวดธุรกิจเดียวกัน</p>
+ <p>✓ ผ่าน · ✗ ไม่ผ่าน · — ประเมินไม่ได้ ข้อมูลไม่ครบอาจซ้อนกับกลุ่มผ่าน 2 ข้อ งดเทียบเงินสดต่อกำไรสำหรับธุรกิจการเงิน งดใช้ข้อมูลรอบก่อนหรือวันที่พื้นฐานห่างจากราคามากกว่า 10 วัน ค่าเกณฑ์ปรับได้เพื่อสำรวจ ไม่ใช่ผลทดสอบย้อนหลัง</p>
+ <p>เรียงตามจำนวนข้อที่ผ่าน ข้อมูลที่ครบ และคะแนนรวมเดิม MACD รายสัปดาห์เป็นตัวกรองเสริม หุ้น DR ใช้ข้อมูลหุ้นแม่ กดชื่อหุ้นเพื่อดูรายละเอียด</p>
+ </details></section>
+ <div id="so-list" aria-live="polite"></div>
+</section>
+<section class="view" id="v-fundamental">
+ <a class="rp-link" href="#smart">คัดหุ้นเริ่มขาขึ้น ›</a>
  <a class="rp-link" href="#scan">‹ กลับหน้าคัดกรอง</a>
  <section class="card analysis-panel" style="min-width:0;max-width:100%">
  <h2>วิเคราะห์พื้นฐานรายบริษัท</h2>
@@ -683,6 +714,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
  </section>
 </section>
 <section class="view" id="v-scan">
+  <a class="rp-link" href="#smart">Smart Opportunity · คัดหุ้นเริ่มขาขึ้น ›</a>
   <a class="rp-link" href="#fundamental">วิเคราะห์พื้นฐานและจำลองมูลค่า ›</a>
   <a class="rp-link" href="#replay">ย้อนดูสัญญาณและทดสอบย้อนหลัง ›</a>
   <section id="scan-radar" class="card analysis-panel"></section>
@@ -1071,7 +1103,7 @@ async function loadData(force){
     await attachFundamentals(request,force);
     if(request!==loadId)return;
     render();
-    loadEarlyMacdMatches(rows,market,request);
+    loadEarlyMacdMatches(stockRows(),market,request);
     // only report stocks that fell back to the previous day's row
     const miss=rows.filter(r=>r.stale).map(r=>r.n);
     if(miss.length)$("#err").textContent="วันนี้ดึงข้อมูลไม่ได้ ใช้ข้อมูลวันก่อน: "+miss.join(", ");
@@ -1185,7 +1217,7 @@ async function loadEarlyMacdMatches(list,mkt,request){
       row.earlyMacd=event?event.recentZeroUp:null;
     }));
   }
-  if(request===loadId&&candidates.length)scan();
+  if(request===loadId&&candidates.length){scan();if(view==="smart")drawSmart()}
 }
 function macdBadge(event){
   if(event?.key==="upZero"&&!event.recentZeroUp){
@@ -1474,6 +1506,7 @@ function render(){
   checkAlerts();scan();wl();
   if(view==="scan")drawRadar();
   if(view==="fundamental")drawFundScreen();
+  if(view==="smart")drawSmart();
   if(view==="analysis"){renderMarketBreadth();if(meta.market==="us")showRisk()}
   if(view==="dr")renderUsDr();
   if(selSym){const r=stockRow(selSym);if(r)fillSheet(r)}
@@ -3263,12 +3296,45 @@ $("#fm-mode").onchange=()=>{fmOptions();drawFundScreen()}
 fmOptions()
 $("#fm-order").onchange=$("#fm-q").oninput=drawFundScreen
 
-const VIEWS=["fundamental","portfolio","replay","global","market","analysis","calendar","scan","dr","watchlist","sizing","learn"];
+function smartCheck(r,pool,minFund,minCash,maxPE){
+ const d=r.fund,w=latestOrbitWeek(r),parts=ratingParts(r)
+ const fresh=!!d&&!d.stale&&!r.stale&&Math.abs(Date.parse(r.date)-Date.parse(d.asof))<=864000000
+ if(!fresh)parts.total=null
+ const fund=fresh?parts.fundamental:null,cash=fresh?healthVal(r,"conversion"):null
+ const pe=fresh?fmVal(r,"pe"):null,peer=fresh?fmPeers(r,pool).find(x=>x.k==="pe"):null
+ const checks=[
+ [fund==null?null:fund>=minFund,fund==null?"ข้อมูลไม่ครบ":`${fund}/50`],
+ [!fresh||financeFirm(d)?null:Number.isFinite(d.profit)&&d.profit<=0?false:cash==null?null:cash>=minCash,
+ !fresh?"ข้อมูลไม่พอ":financeFirm(d)?"ธุรกิจการเงิน":Number.isFinite(d.profit)&&d.profit<=0?"กำไรไม่เป็นบวก":cash==null?"ข้อมูลไม่พอ":f(cash,2)+"×"],
+ [pe==null||!peer?.mid?null:pe<=peer.mid*maxPE,!fresh?"ข้อมูลไม่พอ":pe==null?"ไม่มี P/E บวก":!peer?.mid?"กลุ่มเทียบไม่พอ":`${f(pe,2)} / ${f(peer.mid,2)}`]
+ ]
+ return {r,w,parts,checks,peer,count:checks.filter(x=>x[0]===true).length,missing:checks.filter(x=>x[0]==null).length}
+}
+function drawSmart(){
+ const pool=stockRows(),early=pool.filter(isEarlyStageTwo),refs=pool.filter(r=>Math.abs(Date.parse(r.date)-Date.parse(r.fund?.asof))<=864000000)
+ const all=early.map(r=>smartCheck(r,refs,+$("#so-fund").value,+$("#so-cash").value,+$("#so-pe").value))
+ const mode=$("#so-mode").value
+ const list=all.filter(x=>mode==="all"||mode==="pass"&&x.count===3||mode==="near"&&x.count===2||mode==="macd"&&x.r.earlyMacd===true)
+ list.sort((a,b)=>b.count-a.count||a.missing-b.missing||(b.parts.total??-1)-(a.parts.total??-1)||a.r.sym.localeCompare(b.r.sym))
+ $("#so-info").textContent=`${market==="us"?"สหรัฐฯ รวมหุ้นแม่ DR":"SET100"} · ${meta.breadth?.at(-1)?.week||"รอข้อมูล"} · ตรวจ ${pool.length} ตัว`
+ if(mode==="macd")$("#so-info").textContent+=" · รอตรวจ MACD "+early.filter(r=>r.earlyMacd===undefined).length+" · ข้อมูลไม่พอ "+early.filter(r=>r.earlyMacd===null).length
+ $("#so-count").innerHTML=[["เริ่ม Stage 2",all.length],["ผ่านครบ",all.filter(x=>x.count===3).length],["ผ่าน 2 ข้อ",all.filter(x=>x.count===2).length],["ข้อมูลไม่ครบ",all.filter(x=>x.missing).length]].map(([t,n])=>`<div><span>${t}</span><b>${esc(n)}</b></div>`).join("")
+ $("#so-list").innerHTML=list.map(({r,w,parts,checks,peer,count})=>{
+ const macd=r.earlyMacd===undefined?"กำลังตรวจ":r.earlyMacd===null?"ข้อมูลไม่พอ":r.earlyMacd?"เพิ่งตัด 0 ขึ้น":"ไม่พบการตัด 0 ขึ้นล่าสุด"
+ return `<article class="card so-item"><div class="analysis-sector-head"><button class="link delta-stock" type="button" data-s="${esc(r.sym)}">${esc(r.n||r.sym)} ›</button><b>${count===3?"ผ่านครบ":`ผ่าน ${esc(count)}/3`}</b></div>
+ <div class="small mute">${esc(r.fund?.name||r.company||"")} · S2 สัปดาห์ที่ ${esc(w.age)} · ${esc(w.week)}</div>
+ <div class="so-checks">${checks.map(([ok,msg],i)=>`<div class="${ok===true?"so-good":ok===false?"so-fail":"mute"}"><span>${ok==null?"—":ok?"✓":"✗"} ${["พื้นฐาน","เงินสด / กำไร","P/E หุ้น / กลุ่ม"][i]}</span><b>${esc(msg)}</b></div>`).join("")}</div>
+ <div class="small">MACD W · ${esc(macd)} · Minervini ${esc(parts.passed??"–")}/7 · RS ${esc(r.rs??"–")} · ROIC ${esc(fmFmt("roic",healthVal(r,"roic")))}</div>
+ <div class="small mute">${peer?.n?`กลุ่ม ${esc(peer.label)} (${esc(peer.n)} ราย) · `:""}ข้อมูลพื้นฐาน ${esc(r.fund?.asof||"–")}</div></article>`
+ }).join("")||`<p>${!pool.length?"ยังไม่มีข้อมูลตลาด":mode==="macd"&&early.some(r=>r.earlyMacd===undefined)?"กำลังตรวจ MACD":"ยังไม่มีหุ้นตรงเงื่อนไขนี้"}</p>`
+}
+for(const id of ["fund","pe","cash","mode"])$("#so-"+id).onchange=drawSmart
+const VIEWS=["smart","fundamental","portfolio","replay","global","market","analysis","calendar","scan","dr","watchlist","sizing","learn"];
 function route(){
   const h=location.hash.slice(1);view=VIEWS.includes(h)?h:"market";
   VIEWS.forEach(v=>$("#v-"+v).classList.toggle("on",v===view));
   $$("nav a").forEach(a=>{
-    const routeView=view==="portfolio"?"watchlist":view==="fundamental"||view==="replay"||view==="dr"?"scan":view;
+    const routeView=view==="portfolio"?"watchlist":view==="smart"||view==="fundamental"||view==="replay"||view==="dr"?"scan":view;
     if(a.dataset.v==="scan")a.href=view==="dr"?"#dr":"#scan";
     if(a.dataset.v===routeView)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
@@ -3276,6 +3342,7 @@ function route(){
   $("#mk").value=view==="portfolio"?"portfolio":view==="global"?"global":view==="dr"?"dr":market;
   if(view==="scan")drawRadar();
   if(view==="fundamental")drawFundScreen();
+  if(view==="smart")drawSmart();
   if(view==="portfolio")openPortfolio();
   if(view==="global"||view==="analysis")showRisk();
   if(view==="replay")openReplay();
