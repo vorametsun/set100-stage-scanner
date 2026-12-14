@@ -75,7 +75,17 @@ Each refresh checks the index first. The 25 ETF mappings in `scripts/global_mark
 
 Open `#fundamental` from Scan or DR. The sheet compares each metric against at least five other issuers in the same market and industry, falling back to the sector. Excludes stale records, non-positive multiples and Yahoo growth fields with different periods. Scenarios multiply positive trailing EPS adjusted by the user's assumption by interpolated peer P/E quartiles. US DR cases are in underlying USD. This is a sensitivity analysis, independent of ORBIT and the 50/50 rating.
 
+### Financial health
+
+In `#fundamental` switch to สุขภาพการเงินและคุณภาพกำไร. Stock sheets show amounts in millions and a cash conversion check. These snapshots do not establish multi-year persistence. Exclude stale records and Finance companies from these comparisons. Zero debt is valid. Negative FCF can reflect investment. No changes to ORBIT or ratings.
+
 ### Data format
+
+Optional TradingView fields in `data/fund_{th,us}.json` (no Yahoo substitution):
+- `ocf`, `fcf`, `profit`, `revenue` are trailing twelve-month operating cash flow, free cash flow, net income and sales in reporting units (not millions).
+- `roic` in percent, `de` and `liquidity` in multiples, `equity` latest quarterly total equity. Suppress D/E unless equity is positive.
+- Browser derives OCF / profit (positive profit only), FCF / sales and OCF / sales (positive sales only). Missing inputs stay unavailable. `asof` is the retrieval date.
+
 
 - Portfolio Monitor opens via `#portfolio`, the market selector or Watchlist. Open lots live only in origin-local browser storage under `ss_portfolio_v1`. Export version 1 JSON with lots (kind th/us/dr, symbol, date, qty, cost, optional sector, buy FX override, DR price and asof). Cleartext backup. Import validates the whole file before confirming replacement. No account link, external order, server-side holdings or push alert. Removing or reducing lots doesn't track realized proceeds.
 - Generated `data/portfolio-{market}.json` contains public benchmark closes, US daily USDTHB, and assets with current/previous weekly RS, MACD 12/26 minus signal 9, Wilder ATR14 and compressed suffix maxima of weekly close minus 3 ATR. First retained date on or after purchase gives the trailing level. Stage and latest stock quote come from the market snapshot. DR marks use user-entered THB prices, technicals refer to USD underlying. THB returns compare equal initial capital on purchase dates to the local reference for Thai shares or S&P 500 converted to THB for US shares and DRs. Prior prices/FX allowed up to 7 days. No dividends, fees or realized results. Run `node tests/portfolio.cjs` for isolated synthetic portfolio tests.
