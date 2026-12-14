@@ -71,6 +71,10 @@ Choose Global Markets or open `#global`. The US refresh runs the global pipeline
 
 Each refresh checks the index first. The 25 ETF mappings in `scripts/global_markets.py` are used only for a missing current week or insufficient weekly history (67 bars and no consecutive gaps across the rotation window). A substitute must pass the same checks. Each snapshot uses one complete source for all price indicators, including breadth. The index symbol identifies the row. Optional `etf`, `exposure` and `localCurrency` describe the substitute, its basket and the original market currency. `currency` is the source quote currency, with London pence converted to GBP. Local returns convert to the original currency, while Stage uses prices as traded. ETF holdings, distributions, currency and closing times can differ from the target index.
 
+### Fundamental comparison
+
+Open `#fundamental` from Scan or DR. The sheet compares each metric against at least five other issuers in the same market and industry, falling back to the sector. Excludes stale records, non-positive multiples and Yahoo growth fields with different periods. Scenarios multiply positive trailing EPS adjusted by the user's assumption by interpolated peer P/E quartiles. US DR cases are in underlying USD. This is a sensitivity analysis, independent of ORBIT and the 50/50 rating.
+
 ### Data format
 
 - Portfolio Monitor opens via `#portfolio`, the market selector or Watchlist. Open lots live only in origin-local browser storage under `ss_portfolio_v1`. Export version 1 JSON with lots (kind th/us/dr, symbol, date, qty, cost, optional sector, buy FX override, DR price and asof). Cleartext backup. Import validates the whole file before confirming replacement. No account link, external order, server-side holdings or push alert. Removing or reducing lots doesn't track realized proceeds.
