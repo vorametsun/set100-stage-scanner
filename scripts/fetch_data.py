@@ -53,14 +53,14 @@ def load_universe(path):
     return out
 
 
-def download(symbols):
+def download(symbols, period="3y"):
     """Daily OHLCV for ~3 years. Returns {symbol: DataFrame}."""
     frames = {}
     for i in range(0, len(symbols), 50):
         chunk = symbols[i:i + 50]
         for attempt in range(3):
             try:
-                df = yf.download(chunk, period="3y", interval="1d", auto_adjust=False,
+                df = yf.download(chunk, period=period, interval="1d", auto_adjust=False,
                                  group_by="ticker", threads=True, progress=False)
                 break
             except Exception as e:  # network hiccup: retry
@@ -332,6 +332,47 @@ def summarize(d, market, now, breadth=None, outcomes=None):
     return summary, chart
 
 
+def write_replay(market, now, names, ysym, frames, benchmarks):
+    """Use only closed Friday-labelled bars, never fill absent weeks."""
+    cutoff = completed_cutoff(now.date(), market, now)
+    weeks = [(cutoff - timedelta(weeks=i)).isoformat() for i in reversed(range(468))]
+    def bars(frame):
+        return frame.resample("W-FRI").agg({"Close": "last", "High": "max",
+                                            "Low": "min", "Volume": "sum"}).dropna(subset=["Close"])
+    refs = {}
+    for sym in benchmarks:
+        if sym in frames:
+            prices = bars(frames[sym])["Close"]
+            refs[sym] = {d.date().isoformat(): r(p, 5) for d, p in prices.items() if d.date() <= cutoff}
+    if not refs:
+        return
+    benchmark = max(refs, key=lambda k: sum(w in refs[k] for w in weeks))
+    records = {}
+    for symbol in sorted(names):
+        frame = frames.get(ysym[symbol])
+        if frame is None or len(frame) < 30:
+            continue
+        events = {}
+        radar(bars(frame), completed_cutoff(frame.index[-1].date(), market, now), orbit_weeks, None, events)
+        if events:
+            records[symbol] = [events.get(w) for w in weeks]
+    if len(records) < len(names)*.8 or sum(bool(row[-1] or row[-2]) for row in records.values()) < len(names)*.75:
+        print("::warning::Insufficient replay coverage, keeping previous files")
+        return
+    dest = ROOT / "data" / "replay"
+    dest.mkdir(parents=True, exist_ok=True)
+    items = list(records.items())
+    parts = []
+    for i in range(0, len(items), 40):
+        name = f"{market}-{i//40}.json"
+        content = json.dumps(dict(items[i:i+40]), separators=(",", ":"), allow_nan=False)
+        parts.append(name)
+        (dest / name).write_text(content, encoding="utf-8")
+    summary = dict(weeks=weeks, parts=parts, market=market, size=len(names), benchmark=benchmark,
+                   reference=[refs[benchmark].get(w) for w in weeks])
+    (dest / f"{market}.json").write_text(json.dumps(summary, separators=(",", ":")), encoding="utf-8")
+
+
 def main():
     market = sys.argv[1] if len(sys.argv) > 1 else "th"
     now = datetime.now(timezone.utc)
@@ -355,12 +396,21 @@ def main():
     ysym = {n: conv(n) + suffix for n in symbols}
     idx = cfg.get("indices", [])
 
-    frames = download(list(ysym.values()) + [e[0] for e in idx])
+    frames = download(list(ysym.values()) + [e[0] for e in idx], "10y")
     # Yahoo sometimes drops a symbol from a batch: retry those one by one
     retry = [y for y in list(ysym.values()) if y not in frames]
     if retry:
         time.sleep(3)
-        frames.update(download(retry))
+        frames.update(download(retry, "10y"))
+
+    bench = cfg["benchmark"]
+    try:
+        write_replay(market, now, names, ysym, frames, bench if isinstance(bench, list) else [bench])
+    except Exception as exc:
+        print(f"::warning::Replay refresh failed: {exc}")
+    # Retain the original 3-year input window for the live scanner.
+    frames = {key: df.loc[df.index.date >= (pd.Timestamp(now.date()) - pd.DateOffset(years=3)).date()]
+              for key, df in frames.items()}
 
     # previous file: keep yesterday's row for a stock that still fails today
     prev_path = ROOT / "data" / f"{market}.json"

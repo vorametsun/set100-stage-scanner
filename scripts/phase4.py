@@ -8,10 +8,10 @@ def stats(sample):
             "positive": sum(x > 0 for x in sample)}
 
 
-def radar(weekly, cutoff, orbit, outcomes):
+def radar(weekly, cutoff, orbit, outcomes, replay=None):
     dates = list(weekly.index.date)
     c, h, low, vol = (weekly[k].tolist() for k in ("Close", "High", "Low", "Volume"))
-    history = orbit(dates, c, h, low, vol, cutoff, history=170)
+    history = orbit(dates, c, h, low, vol, cutoff, history=170 if replay is None else len(dates))
     index = {d.isoformat(): i for i, d in enumerate(dates)}
     latest, pivot, crossed = None, None, None
     entry = None
@@ -37,6 +37,8 @@ def radar(weekly, cutoff, orbit, outcomes):
                 label = "2C"
             else:
                 label = "2B"
+        if replay is not None:
+            replay[bar["week"]] = [round(c[i], 5), stage, age, label, int(bar["breakout"])]
         if not label:
             latest = None
             continue
