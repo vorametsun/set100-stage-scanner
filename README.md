@@ -83,7 +83,18 @@ Open `#smart` from Scan, DR or Fundamentals. Includes both constituent and extra
 
 In `#fundamental` switch to สุขภาพการเงินและคุณภาพกำไร. Stock sheets show amounts in millions and a cash conversion check. These snapshots do not establish multi-year persistence. Exclude stale records and Finance companies from these comparisons. Zero debt is valid. Negative FCF can reflect investment. No changes to ORBIT or ratings.
 
+### Phase 10.1 — data integrity
+
+- Before deployment run `node tests/integrity.cjs` and `python3 tests/integrity.py` from the repository root. The update workflow also runs these before downloading data.
+- The initial merge touching `scripts/data_health.py` triggers one refresh on main. Later runs follow the regular schedule. The job publishes usable data and a health report before failing if a source step failed. Partial coverage is a warning. Skipped SEC runs keep their previous check time.
+- Refresh invalidates the earnings calendar and provider caches. A market switch clears monetary sizing inputs to avoid carrying money across currencies. Set position limits in (0, 100] and use positive integer lots.
+- Stock RS requires all three return windows and ranks non-stale rows against the same price date. New High requires reaching the recorded high. Gaps interrupt stock charts and the 30-week average. A provisional price is marked, with no confirmed moving average.
+- The stock scanner, sheet, watchlist and MACD reject mismatched weekly records. US close time is 17:00 New York across stocks, global markets and risk. This does not reconstruct missing vendor history.
+
 ### Data format
+
+`data/health.json` contains `updated` and `sources` (state, checked, optional missing symbols and contact reason). States: Updated, Partial, Stale, Failed or Pending. The US file includes `globalStale` after a failed global refresh. The SEC snapshot includes retrieval date `updated` and a `refreshed` count. No contact details are included in published data.
+
 
 Optional TradingView fields in `data/fund_{th,us}.json` (no Yahoo substitution):
 - `ocf`, `fcf`, `profit`, `revenue` are trailing twelve-month operating cash flow, free cash flow, net income and sales in reporting units (not millions).
@@ -107,7 +118,7 @@ Optional TradingView fields in `data/fund_{th,us}.json` (no Yahoo substitution):
 - `data/<market>.json` adds universeSize and breadth for up to 52 closed weeks with >=80% current constituent coverage (survivorship bias, excluding stale rows and supplementary DRs). Each week has total, benchmark price, above50/n50 and above200/n200 using daily closes, s2 and s4 / staged from ORBIT, positive weekly EMA12 minus EMA26 (macd/nMacd), inclusive 52-week high and low touches / n52, up and down / compared versus the preceding week, and ad (cumulative net advances over displayed observations). Missing benchmark prices remain null. Analysis compares the selected series and benchmark over four calendar weeks on separate axes.
 - Global uses existing USD Mansfield values to reconstruct 12 weekly ranks across available instruments before filtering. Equal values share the best tied position. Changes are previous rank minus current rank at 1 and 4 weeks. History uses the currently selected data source for each instrument.
 
-- `data/global.json` contains the completed Friday `week` (18:00 New York cutoff), `indices` with local [week, close, ORBIT stage, high] history, latest ORBIT record, daily EMAs and last December close, plus weekly USD ETF benchmarks, FX in local units per USD and year-end FX. Missing current observations are excluded. The scanner retains prior observations on partial failure and rejects refreshes missing more than half the indices. Relative strength uses the USD ratio to ACWI, SPY or QQQ vs its 52-week mean. The 4-week change is plotted vertically. Local price carry-forward is limited to one missing historical week for RS. Returns use 4/13/26 weeks and prior year-end. These are price series with differing index dividend conventions.
+- `data/global.json` contains the completed Friday `week` (17:00 New York cutoff), `indices` with local [week, close, ORBIT stage, high] history, latest ORBIT record, daily EMAs and last December close, plus weekly USD ETF benchmarks, FX in local units per USD and year-end FX. Missing current observations are excluded. The scanner retains prior observations on partial failure and rejects refreshes missing more than half the indices. Relative strength uses the USD ratio to ACWI, SPY or QQQ vs its 52-week mean. The 4-week change is plotted vertically. Local price carry-forward is limited to one missing historical week for RS. Returns use 4/13/26 weeks and prior year-end. These are price series with differing index dividend conventions.
 
 
 - `data/us.json` keeps index constituents in `rows`. `drRows` contains additional US-listed underlyings from `config/us-dr.json` using the same row format, and `drMissing` lists additional tickers without fresh price history. Their charts and fundamentals use the existing US files. The price, TradingView/Yahoo and SEC jobs automatically pick up changes in DR coverage. Standard Scanner results and market breadth use `rows` only.
@@ -124,7 +135,7 @@ Technical (50) = weekly ORBIT Stage (Stage 1/2/3/4: 15/25/8/0) + 25 points scale
 
 `data/fundamentals-us.json` is generated by `scripts/fetch_sec_fundamentals.py` on the existing US market workflow and on manual runs. It is keyed by S&P 500 symbol and records the most recent eligible periodic SEC filing, with form, period start/end, filed date, filing link and selected facts. The script compares the same tag and currency within the same filing and displays amounts in millions of reporting currency. Only comparable standalone quarters or full years are selected. Cash flow appears only when the filing includes a fact for the same period, so year-to-date amounts never appear as quarterly amounts. Missing facts and comparisons are displayed as unavailable. The previous published snapshot is kept on systemic errors, and older per-company filings remain labelled with their original dates during partial errors.
 
-The scanner loads the fundamentals snapshot on demand when opening a US stock. The separate qualitative notes remain curated. The workflow uses public SEC data and supports the optional repository variable `SEC_EDGAR_CONTACT` for an EDGAR contact address in its User-Agent.
+The scanner loads the fundamentals snapshot on demand when opening a US stock. The separate qualitative notes remain curated. The workflow uses public SEC data and requires a monitored email in the Actions secret `SEC_EDGAR_CONTACT` (or the existing repository variable). The address is included in the SEC User-Agent only. Missing or invalid contact, HTTP 403 and rate limits stop SEC collection without deleting the previous snapshot. A configured address does not guarantee upstream availability.
 
 `data/<market>.json`
 ```json
@@ -152,6 +163,8 @@ US rows may carry `company` (the Security column in the constituent list, popula
 `data/charts/<market>/<NAME>.json` → `{"t":[unix seconds], "c":[weekly close], "v":[weekly volume]}`, last 170 weeks.
 
 ### Stage rules
+
+Only non-stale rows matching the market’s latest breadth week are eligible for current Stage displays. The underlying ORBIT transitions are unchanged.
 
 - Stage follows the default settings of ORBIT V2.0. The data job replays the Stage history using up to three years of available weekly Yahoo Finance OHLCV. All Stage views and transitions use only completed weeks.
 - Rising/falling means SMA30W is up/down by at least 0.75% versus four weeks ago. Above/below means the close is more than 1% above/below SMA30W.
