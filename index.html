@@ -455,6 +455,11 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
  </section>
  <div class="err" id="err" role="status"></div>
 
+ <details class="card small" id="data-health" style="margin:10px 0;padding:10px 14px">
+  <summary id="health-summary">สถานะข้อมูล · กำลังตรวจสอบ</summary>
+  <div id="health-sources" class="kgrid"></div>
+  <p class="mute">เวลาที่แสดงคือเวลาตรวจแหล่งข้อมูล ตรวจวันที่ราคาและสัปดาห์ปิดของหุ้นแต่ละตัวประกอบ</p>
+ </details>
  <section class="view" id="v-market">
   <div class="stack">
    <div class="card alert hide" id="alerts" aria-live="polite"><b>หุ้นที่จับตามีความเปลี่ยนแปลง</b><ul id="alist"></ul></div>
@@ -802,11 +807,11 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
     <h2>คำนวณขนาดไม้</h2>
     <div class="form">
       <label>เงินทุน<input id="pc" type="number" inputmode="decimal" value="500000"></label>
-      <label>เสี่ยงต่อไม้ (%)<input id="pr" type="number" inputmode="decimal" value="1" step="0.25"></label>
+      <label>เสี่ยงต่อไม้ (%)<input id="pr" min="0.01" max="100" type="number" inputmode="decimal" value="1" step="0.25"></label>
       <label>ราคาซื้อ<input id="pe" type="number" inputmode="decimal" step="0.01"></label>
       <label>จุดตัดขาดทุน<input id="ps" type="number" inputmode="decimal" step="0.01"></label>
-      <label>ไม้สูงสุด (% พอร์ต)<input id="pm" type="number" inputmode="decimal" value="20"></label>
-      <label>หน่วยซื้อขาย<input id="pl" type="number" inputmode="numeric" value="100"></label>
+      <label>ไม้สูงสุด (% พอร์ต)<input id="pm" min="0.01" max="100" step="any" type="number" inputmode="decimal" value="20"></label>
+      <label>หน่วยซื้อขาย<input id="pl" min="1" step="1" type="number" inputmode="numeric" value="100"></label>
     </div>
     <p class="small mute" id="pfor">เปิดหุ้นตัวไหนก็ได้แล้วกด “คำนวณขนาดไม้” ราคาและจุดตัดขาดทุนจะเติมให้เอง</p>
    </div>
@@ -902,7 +907,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
    </section>
    <div>
     <div class="legend"><span><i style="background:var(--ink)"></i>ราคาปิดรายสัปดาห์</span><span><i style="background:var(--hot)"></i>เส้น 30 สัปดาห์</span><span>แท่งล่าง = วอลุ่ม</span></div>
-    <div class="fig" id="fig"><svg id="ch" role="img" aria-label="กราฟราคารายสัปดาห์"></svg><div class="msg" id="chm"></div></div>
+    <p id="chart-note" class="small mute"></p><div class="fig" id="fig"><svg id="ch" role="img" aria-label="กราฟราคารายสัปดาห์"></svg><div class="msg" id="chm"></div></div>
    </div>
    <div class="kgrid" id="dkv"></div>
    <section id="nexus" class="hide" aria-labelledby="nexus-title">
@@ -928,6 +933,29 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 const f=(v,d=2)=>v==null||!isFinite(v)?"–":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const pc=(v,d=1)=>v==null||!isFinite(v)?"–":(v>0?"+":"")+f(v,d)+"%";
 const px=v=>v==null||!isFinite(v)?"–":f(v,v>=1000?0:2);
+let healthSequence=0,sourceStates={};
+async function refreshHealth(){
+  const id=++healthSequence;
+  const sources={th:"หุ้นไทย",thFund:"พื้นฐานไทย",members:"สมาชิก S&P 500",us:"หุ้นสหรัฐฯ และ DR",usFund:"พื้นฐานสหรัฐฯ",sec:"งบ SEC",global:"ตลาดโลก",risk:"ความเสี่ยงตลาด"};
+  const labels={Updated:"อัปเดตแล้ว",Partial:"ข้อมูลบางส่วน",Stale:"ใช้รอบก่อน",Failed:"โหลดไม่สำเร็จ",Pending:"รอตรวจ"};
+  const detail=item=>item?.reason==="contact"?"รอตั้งค่าอีเมลติดต่อ SEC":item?.missing?.length?"ขาด "+item.missing.slice(0,6).join(", ")+(item.missing.length>6?" …":""):"";
+  const stamp=d=>d?new Date(d).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Bangkok"}):"";
+  try{
+    const res=await fetch("data/health.json",{cache:"no-store"});
+    if(!res.ok)throw Error();
+    const {updated,sources:states}=await res.json();
+    if(id!==healthSequence)return;
+    const keys=Object.keys(sources),issues=keys.filter(k=>states[k]?.state!=="Updated");
+    sourceStates=states;
+    $("#health-summary").textContent="สถานะข้อมูล · "+(issues.length?"ตรวจเพิ่ม "+issues.length+" แหล่ง":"ครบทุกแหล่ง")+" · "+stamp(updated)+" น. ไทย";
+    $("#health-sources").innerHTML=keys.map(k=>`<div><span>${esc(sources[k])}</span><b>${esc(labels[states[k]?.state]||"รอตรวจ")}</b><span>${esc(detail(states[k]))}</span><span>${esc(stamp(states[k]?.checked))}</span></div>`).join("");
+  }catch{
+    if(id!==healthSequence)return;
+    sourceStates={};
+    $("#health-summary").textContent="สถานะข้อมูล · ยังไม่มีรายงานที่โหลดได้";
+    $("#health-sources").textContent="";
+  }
+}
 let market=location.hash==="#dr"?"us":ls.get("ss_mk","th"); if(!MARKETS[market])market="th";
 let rows=[], idxRows=[], meta={}, srcInfo={live:false,at:null};
 const drPriceRows=()=>market==="us"&&meta.market==="us"?meta.drRows||[]:[];
@@ -940,7 +968,11 @@ const MK={th:{bench:"TDEX.BK",cur:"บาท",lot:100},us:{bench:"^GSPC",cur:"US
 
 /* ---------- stage logic ---------- */
 function latestOrbitWeek(row){
-  return row.orbitWeeks?.at(-1);
+  const w=row.orbitWeeks?.at(-1),closed=meta.breadth?.at(-1)?.week;
+  return !row.stale&&closed&&w?.week===closed?w:null;
+}
+function oldWeek(row){
+  return !!(row.stale||row.orbitWeeks?.length&&!latestOrbitWeek(row));
 }
 function classify(row){
   const week=latestOrbitWeek(row);
@@ -969,7 +1001,7 @@ function ratingParts(row){
 
   const fund=row.fund;
   const fundAge=(Date.parse(row.date)-Date.parse(fund?.asof))/86400000;
-  const hasFund=Boolean(fund&&!fund.stale&&Number.isFinite(fundAge)&&fundAge<=10);
+  const hasFund=Boolean(fund&&!fund.stale&&Number.isFinite(fundAge)&&Math.abs(fundAge)<=10);
   const epsBasis=hasFund&&!fund.yahoo?.includes("epsG");
   const revenueBasis=hasFund&&!fund.yahoo?.includes("revG");
   const eps=hasFund&&Number.isFinite(fund.eps)&&epsBasis&&Number.isFinite(fund.epsG)
@@ -1050,20 +1082,13 @@ function enrich(list,bench,reference=null){
     r.d30=ma?(r.c/ma-1)*100:null;
     r.dh=r.h52?(r.c/r.h52-1)*100:null;
     r.dl=r.l52?(r.c/r.l52-1)*100:null;
-    r.raw=0.4*(r.p3??0)+0.3*(r.p6??0)+0.3*(r.pY??0);
-    r.vsB=bench&&r.p6!=null?r.p6-(bench.p6??0):null;
+    r.raw=!r.stale&&[r.p3,r.p6,r.pY].every(Number.isFinite)?0.4*r.p3+0.3*r.p6+0.3*r.pY:null;
+    r.vsB=bench&&r.p6!=null&&bench.p6!=null&&r.date===bench.date?r.p6-bench.p6:null;
   });
-  if(reference){
-    const hasReturns=r=>!r.stale&&[r.p3,r.p6,r.pY].every(Number.isFinite);
-    const peers=reference.filter(hasReturns);
-    for(const r of list){
-      const comparable=peers.filter(peer=>peer.date===r.date);
-      r.rs=hasReturns(r)&&comparable.length
-        ? Math.max(1,Math.round(99*comparable.filter(peer=>peer.raw<=r.raw).length/comparable.length))
-        : null;
-    }
-  }else{
-    [...list].sort((a,b)=>a.raw-b.raw).forEach((r,i,s)=>r.rs=Math.max(1,Math.round(99*(i+1)/s.length)));
+  const peers=(reference||list).filter(r=>r.raw!=null);
+  for(const r of list){
+    const group=peers.filter(x=>x.date===r.date);
+    r.rs=r.raw!=null&&group.length?Math.max(1,Math.round(99*group.filter(x=>x.raw<=r.raw).length/group.length)):null;
   }
   list.forEach(r=>{
     r.bo=!r.stale&&Boolean(latestOrbitWeek(r)?.breakout);
@@ -1106,7 +1131,7 @@ async function loadData(force){
     loadEarlyMacdMatches(stockRows(),market,request);
     // only report stocks that fell back to the previous day's row
     const miss=rows.filter(r=>r.stale).map(r=>r.n);
-    if(miss.length)$("#err").textContent="วันนี้ดึงข้อมูลไม่ได้ ใช้ข้อมูลวันก่อน: "+miss.join(", ");
+    if(miss.length)$("#err").textContent="วันนี้ดึงข้อมูลไม่ได้ ใช้ข้อมูลรอบก่อน: "+miss.join(", ");
   }catch(e){if(request===loadId)$("#err").textContent="โหลดข้อมูลไม่สำเร็จ ("+e.message+") ถ้าเปิดไฟล์จากเครื่องโดยตรง ให้รันเว็บเซิร์ฟเวอร์ เช่น python -m http.server";}
 }
 
@@ -1123,7 +1148,7 @@ async function attachFundamentals(request,force){
 
 /* ---------- cards ---------- */
 function weeklyComparison(row){
-  if(row.stale) return {text:"ข้อมูลรอบก่อน · รอราคาล่าสุด"};
+  if(oldWeek(row)) return {text:"ข้อมูลรอบก่อน · รอราคาล่าสุด"};
   const weeks=row.orbitWeeks;
   if(!Array.isArray(weeks)||weeks.length!==2) return {text:"รอข้อมูลสองสัปดาห์ที่ปิดแล้ว"};
   const [prev,last]=weeks;
@@ -1186,6 +1211,7 @@ function latestMacdSignal(bars,cutoff){
 const macdRequests=new Map();
 function getCardMacd(row,mkt){
   const cacheKey=[mkt,row.sym,row.date,meta.updated].join("|");
+  if(oldWeek(row))return null;
   if(!macdRequests.has(cacheKey)){
     const request=(async()=>{
       const res=await fetch(MARKETS[mkt].charts+encodeURIComponent(row.n)+".json");
@@ -1239,7 +1265,7 @@ customElements.define("orbit-macd",class extends HTMLElement{
     const event=row&&!row.stale?await getCardMacd(row,market):null;
     if(!this.isConnected)return;
     const state=macdBadge(event);
-    const fallback=row?.stale?"ข้อมูลรอบก่อน":event?"ยังไม่มีสัญญาณ":"ข้อมูลไม่พอ";
+    const fallback=row&&oldWeek(row)?"ข้อมูลรอบก่อน":event?"ยังไม่มีสัญญาณ":"ข้อมูลไม่พอ";
     this.textContent="MACD Wk "+(state?.[0]||fallback);
     this.style.backgroundColor=state?.[2]||"var(--card)";
     this.style.color=state?.[3]||"var(--mute)";
@@ -1258,6 +1284,10 @@ customElements.define("orbit-macd",class extends HTMLElement{
     detail.title=this.title;
   }
 });
+function highLabel(distance){
+  if(!Number.isFinite(distance))return "High –";
+  return distance>=0?"New High":(distance>=-5?"ใกล้ High ":"High ")+pc(distance,2);
+}
 function card(r,showWeekly=false,showMarketCap=false){
   const w=watch.has(r.sym);
   const cap=showMarketCap===true?marketCap(r):null;
@@ -1268,8 +1298,8 @@ function card(r,showWeekly=false,showMarketCap=false){
   const trend=r.trendTemplate?.filter(Boolean).length;
   const ratingLine=[rating!=null?`เรตติ้ง ${ratingGrade(rating)} · ${rating}/100`:"",trend!=null?`Minervini ${trend}/7`:""].filter(Boolean).join(" · ");
   const distanceText=sortK==="dl" ? "Low "+pc(r.dl,1)
-    : r.dh!=null&&r.dh>-0.5?"New High":"High "+pc(r.dh,0);
-  const tag=r.bo?'<span class="tag c2">Breakout</span>':r.nh&&r.st===2?'<span class="tag c2">ใกล้ High</span>':"";
+    : highLabel(r.dh);
+  const tag=oldWeek(r)?'<span class="tag c3">ข้อมูลสัปดาห์ไม่เป็นปัจจุบัน</span>':r.bo?'<span class="tag c2">Breakout</span>':r.nh&&r.st===2?'<span class="tag c2">ใกล้ High</span>':"";
   return `<div class="stk" role="button" tabindex="0" data-s="${esc(r.sym)}" aria-label="${esc(r.n)} Stage ${r.st}">
 <span class="bar k${r.st}"></span>
 <div><div class="nm">${esc(r.n)} <span class="pill k${r.st}">S${r.st||"–"}</span> ${tag} <orbit-macd class="tag">MACD Wk …</orbit-macd></div>
@@ -1479,6 +1509,7 @@ function render(){
   const M=MK[market];
   $("#title").textContent="Stage Scanner";
   if(!$("#pl").dataset.touched)$("#pl").value=M.lot;
+  calc();
   idxRows.forEach(r=>Object.assign(r,classify(r)));
   const bench=idxRows.find(r=>r.sym===M.bench);
   enrich(rows,bench);
@@ -1493,7 +1524,8 @@ function render(){
     $("#facts").innerHTML=[["ราคา",f(bench.c)],["SMA30W สัปดาห์ปิด",f(week?.s30)],["ห่างเส้น",pc(week?.s30?(bench.c/week.s30-1)*100:null)]].map(([k,v])=>`<div class="fact"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
   }else{$("#ring").className="ring k0";$("#ring").textContent="–";$("#mtitle").textContent=rows.length?"ไม่มีข้อมูลดัชนี":"ยังไม่มีข้อมูล";$("#mtext").textContent=rows.length?"":"รอข้อมูลจาก data/th.json";$("#facts").innerHTML=""}
   const cnt=[1,2,3,4].map(s=>rows.filter(r=>r.st===s).length), tot=cnt.reduce((a,b)=>a+b,0)||1;
-  $("#tot").textContent=rows.length+" ตัว";
+  const unknown=rows.filter(r=>!r.st).length;
+  $("#tot").textContent=rows.length+" ตัว"+(unknown?" · ยังจัด Stage ไม่ได้ "+unknown:"");
   $("#dist").innerHTML=cnt.map((n,i)=>`<i class="k${i+1}" style="width:${n/tot*100}%"></i>`).join("");
   $("#sgrid").innerHTML=cnt.map((n,i)=>`<button class="sbtn" data-go="scan" data-stage="${i+1}"><b class="c${i+1}">${n}</b><span>S${i+1} ${STN[i+1]} · ${Math.round(n/tot*100)}%</span></button>`).join("");
   const picks=rows.filter(r=>r.pick).sort((a,b)=>b.rs-a.rs);
@@ -1717,10 +1749,10 @@ async function renderSecFundamentals(symbol){
   if(!data){
     $("#sec-fund-summary").textContent=snapshot
       ? "ยังไม่มีงบที่เข้าเกณฑ์สำหรับหุ้นตัวนี้"
-      : "ยังไม่มีชุดข้อมูลงบ SEC สำหรับรอบนี้";
+      : sourceStates.sec?.reason==="contact"?"ยังไม่มีงบ SEC · รอตั้งค่าอีเมลติดต่อ":"ยังไม่มีชุดข้อมูลงบ SEC สำหรับรอบนี้";
     return;
   }
-  $("#sec-fund-period").textContent=`${data.form} · งวด ${data.start} ถึง ${data.end} · ยื่น ${data.filed}`;
+  $("#sec-fund-period").textContent=(sourceStates.sec?.state==="Stale"?"ใช้ชุดข้อมูลรอบก่อน · ":"")+`${data.form} · งวด ${data.start} ถึง ${data.end} · ยื่น ${data.filed}`;
   const earnings=data.earnings;
   if(earnings){
     const q=earnings.quarter;
@@ -1783,7 +1815,7 @@ function fillSheet(r){
   $("#dstar").textContent=w?"★":"☆";$("#dstar").classList.toggle("on",w);$("#dstar").setAttribute("aria-pressed",w);
   $("#verdict").className="verdict k"+r.st;
   const week=latestOrbitWeek(r);
-  const stageTitle=week ? `ORBIT Stage ${r.st} ${STN[r.st]} · ${week.week} · อยู่ ${week.age} สัปดาห์` : "ORBIT · รอข้อมูลสัปดาห์ปิด";
+  const stageTitle=week ? `ORBIT Stage ${r.st} ${STN[r.st]} · ${week.week} · อยู่ ${week.age} สัปดาห์` : oldWeek(r)?"ORBIT · ข้อมูลไม่เป็นปัจจุบัน · สัปดาห์สุดท้าย "+(r.orbitWeeks?.at(-1)?.week||"–"):"ORBIT · รอข้อมูลสัปดาห์ปิด";
   $("#verdict").innerHTML=`<b>${esc(stageTitle)}${r.stale?" · ข้อมูลรอบก่อน":""}</b><span>${esc(STX[r.st])}</span>`;
   const stop=week?.s30?week.s30*0.97:null;
   $("#dkv").innerHTML=[["ราคา",px(r.c)],["SMA30W สัปดาห์ปิด",px(week?.s30)],["ห่างเส้น",pc(r.d30)],["RS อันดับ",r.rs],["เทียบดัชนี 6 เดือน",pc(r.vsB)],["วอลุ่ม/เฉลี่ย 10 วัน",r.vr==null?"–":f(r.vr,1)+" เท่า"],["52W High / Low",px(r.h52)+" / "+px(r.l52)],["ผลตอบแทน 3/6/12 ด.",pc(r.p3,0)+" "+pc(r.p6,0)+" "+pc(r.pY,0)],["จุดตัดขาดทุนตั้งต้น",px(stop)],["ความชัน SMA30W ย้อน 4 สัปดาห์",pc(r.sl,2)]].map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join("");
@@ -1797,10 +1829,14 @@ function openSheet(sym){
 function closeSheet(){$("#sh").classList.remove("open");selSym=null;if(lastFocus)lastFocus.focus()}
 /* ---------- sizing ---------- */
 function calc(){
-  const cap=+$("#pc").value,risk=+$("#pr").value/100,e=+$("#pe").value,s=+$("#ps").value,mx=+$("#pm").value/100,lot=Math.max(1,+$("#pl").value||1),cur=MK[market].cur;
+  const cap=+$("#pc").value,risk=+$("#pr").value/100,e=+$("#pe").value,s=+$("#ps").value,mx=+$("#pm").value/100,lot=+$("#pl").value,cur=MK[market].cur;
+  if(![cap,risk,e,s,mx,lot].every(Number.isFinite)||!(risk>0&&risk<=1&&mx>0&&mx<=1&&Number.isSafeInteger(lot)&&lot>0)){
+    $("#pres").textContent="สัดส่วนความเสี่ยงและไม้สูงสุดต้องมากกว่า 0 และไม่เกิน 100% หน่วยซื้อขายต้องเป็นจำนวนเต็มบวก";return
+  }
   if(!(cap>0&&risk>0&&e>0&&s>0&&e>s)){$("#pres").innerHTML='<div class="small mute">ผลลัพธ์</div><p class="mute">ใส่ราคาซื้อให้สูงกว่าจุดตัดขาดทุน แล้วจำนวนหุ้นที่ซื้อได้จะแสดงที่นี่</p>';return}
   let sh=Math.floor(cap*risk/(e-s)/lot)*lot;const cap2=Math.floor(cap*mx/e/lot)*lot,capped=sh>cap2;sh=Math.min(sh,cap2);
   const val=sh*e,loss=sh*(e-s);
+  if(!Number.isSafeInteger(sh)||sh<0||!Number.isFinite(val+loss)){$("#pres").textContent="ตัวเลขเกินช่วงที่คำนวณได้";return}
   $("#pres").innerHTML=`<div class="small mute">ซื้อได้</div><div class="big">${f(sh,0)}<span style="font-size:20px"> หุ้น</span></div>
 <div class="kv"><span>มูลค่าไม้</span><b>${f(val,0)} ${cur}</b><span>สัดส่วนพอร์ต</span><b>${f(val/cap*100,1)}%</b><span>ขาดทุนถ้าโดนจุดตัด</span><b class="neg">${f(loss,0)} ${cur}</b><span>ระยะตัดขาดทุน</span><b>${f((e-s)/e*100,1)}%</b></div>${capped?'<p class="small c3">ถูกจำกัดตามไม้สูงสุดต่อพอร์ต</p>':""}`;
 }
@@ -1814,27 +1850,50 @@ function findBars(p){
     for(const k in o){const r=walk(o[k]);if(r)return r}return null};
   return walk(p);
 }
+function chartTimeline(input,week){
+  const step=604800,cutoff=Date.parse(week)/1000;
+  const map=new Map(input.filter(b=>Number.isFinite(b.t)&&Number.isFinite(b.c)).map(b=>[b.t,b]));
+  const times=[...map.keys()].sort((a,b)=>a-b);
+  if(!times.length)return [];
+  const end=times.at(-1),start=Math.max(times[0],end-158*step);
+  const result=[];let streak=[];
+  for(let t=start;t<=end;t+=step){
+    const b=map.get(t),open=!Number.isFinite(cutoff)||t>cutoff;
+    if(!b||open)streak=[];
+    else{streak.push(b.c);if(streak.length>30)streak.shift()}
+    result.push({t,c:b?.c??null,v:b?.v??0,open,avg:streak.length===30?streak.reduce((a,v)=>a+v,0)/30:null});
+  }
+  return result.slice(-130);
+}
 function draw(){
   const s=$("#ch");if(!bars){s.innerHTML="";return}
   const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
-  const ma=bars.map((b,i)=>i<29?null:bars.slice(i-29,i+1).reduce((a,x)=>a+x.c,0)/30);
-  const vis=bars.slice(-130),mv=ma.slice(-130),n=vis.length;
+  const vis=chartTimeline(bars,meta.breadth?.at(-1)?.week),n=vis.length;
+  const vals=vis.flatMap(b=>[b.c,b.avg]).filter(Number.isFinite);
+  if(!vals.length){s.innerHTML="";$("#chart-note").textContent="ไม่มีราคาที่ใช้ได้";return}
+  const missing=vis.filter(b=>b.c==null).length;
+  $("#chart-note").textContent=[missing?"ขาด "+missing+" สัปดาห์ · เว้นกราฟและเริ่มนับ SMA ใหม่เมื่อครบ 30 สัปดาห์":"",vis.at(-1).open?"จุดสีส้มเป็นราคาที่ยังไม่ยืนยันสัปดาห์ปิด":""].filter(Boolean).join(" · ");
   const pl=4,pr=W<420?42:54,pt=8,vh=H*0.16,pb=20,ch=H-pt-pb-vh-6;
-  const vals=vis.map(b=>b.c).concat(mv.filter(x=>x!=null));
   const lo=Math.min(...vals),hi=Math.max(...vals),rg=hi-lo||1;
   const X=i=>pl+(W-pl-pr)*i/(n-1||1),Y=v=>pt+ch*(1-(v-lo)/rg);
   const vmax=Math.max(...vis.map(b=>b.v||0))||1;
   let g="";
   for(let k=0;k<=3;k++){const v=lo+rg*k/3,y=Y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${W-pr+5}" y="${y+4}" font-size="11" fill="var(--mute)">${esc(px(v))}</text>`}
   const bw=Math.max(1,(W-pl-pr)/n*0.7);
-  g+=vis.map((b,i)=>{const h=(b.v||0)/vmax*vh;const up=i&&b.c>=vis[i-1].c;return `<rect x="${X(i)-bw/2}" y="${H-pb-h}" width="${bw}" height="${h}" fill="${up?"var(--s2)":"var(--s4)"}" opacity=".4"/>`}).join("");
-  g+=`<path d="${vis.map((b,i)=>(i?"L":"M")+X(i)+","+Y(b.c)).join("")}" fill="none" stroke="var(--ink)" stroke-width="1.7"/>`;
-  g+=`<path d="${mv.map((v,i)=>v==null?"":(mv[i-1]==null?"M":"L")+X(i)+","+Y(v)).join("")}" fill="none" stroke="var(--hot)" stroke-width="2.4"/>`;
+  g+=vis.map((b,i)=>{const h=(b.v||0)/vmax*vh;if(b.c==null)return "";const up=i&&vis[i-1].c!=null&&b.c>=vis[i-1].c;return `<rect x="${X(i)-bw/2}" y="${H-pb-h}" width="${bw}" height="${h}" fill="${up?"var(--s2)":"var(--s4)"}" opacity=".4"/>`}).join("");
+  for(const key of ["c","avg"]){
+    const path=vis.map((b,i)=>b[key]==null?"":(vis[i-1]?.[key]==null?"M":"L")+X(i)+","+Y(b[key])).join("");
+    if(path)g+='<path d="'+path+'" fill="none" stroke="'+(key==="c"?"var(--ink)":"var(--hot)")+'" stroke-width="2"/>';
+  }
+  vis.forEach((b,i)=>{
+    if(b.c!=null&&(b.open||(vis[i-1]?.c==null&&vis[i+1]?.c==null)))
+      g+='<circle cx="'+X(i)+'" cy="'+Y(b.c)+'" r="3.5" fill="'+(b.open?"#ed851d":"var(--ink)")+'"/>';
+  });
   [0,Math.floor(n/2),n-1].forEach(i=>{const d=new Date(vis[i].t*1000);g+=`<text x="${X(i)}" y="${H-5}" font-size="11" fill="var(--mute)" text-anchor="${i?i===n-1?"end":"middle":"start"}">${d.toLocaleDateString("th-TH",{month:"short",year:"2-digit"})}</text>`});
   s.innerHTML=g;
 }
 async function loadChart(r){
-  bars=null;draw();const m=$("#chm");m.classList.remove("hide");m.textContent="กำลังโหลดกราฟ "+r.n+" …";
+  $("#chart-note").textContent="";bars=null;draw();const m=$("#chm");m.classList.remove("hide");m.textContent="กำลังโหลดกราฟ "+r.n+" …";
   try{
     const res=await fetch(MARKETS[market].charts+encodeURIComponent(r.n)+".json");
     if(!res.ok)throw new Error("HTTP "+res.status);
@@ -2139,6 +2198,7 @@ const calIso=date=>date.toISOString().slice(0,10);
 const calToday=()=>calDay(new Date());
 const calOffset=(date,n)=>calIso(new Date(Date.parse(date)+n*dayMs));
 
+let calendarVersion=0;
 let calSelected=calToday(),calMonth=calSelected.slice(0,7),calSnap={},calLoad;
 let calEvents=[];
 
@@ -2224,21 +2284,24 @@ function renderCalendar(){
       (event.priority?calStar+' <span class="sr-only">เหตุการณ์ที่ตลาดจับตา · </span>':"")+esc(event.title)+' · '+
       esc(event.day.slice(5))+' · '+esc(eventTime(event))+(event.kind==="earnings"?" · ประมาณการ":"")+'</button></li>').join("")+'</ul>':"";
 }
-async function openCalendar(){
+async function openCalendar(force=false){
+  if(force){calendarVersion++;calLoad=null;calSnap={}}
+  const version=calendarVersion;
   renderCalendar();
   if(calLoad)return;
   $("#cal-status").textContent="กำลังโหลดวันงบบริษัท";
   calLoad=Promise.all(Object.entries(MARKETS).map(async ([m,config])=>{
     if(calSnap[m])return;
     try{
-      const response=await fetch(config.fund);
+      const response=await fetch(config.fund,{cache:force?"no-store":"default"});
       if(!response.ok)throw Error("No earnings snapshot");
       const data=await response.json();
       if(!data.rows||data.market!==m)throw Error("Wrong earnings snapshot");
-      calSnap[m]=data.rows;
+      if(version===calendarVersion)calSnap[m]=data.rows;
     }catch(e){/* Official events remain available. */}
   }));
   await calLoad;
+  if(version!==calendarVersion)return;
   $("#cal-status").textContent=Object.keys(calSnap).length===2
     ?"วันงบจากผู้ให้บริการเป็นประมาณการ · ตารางเศรษฐกิจอ้างแหล่งทางการตามรายการที่มี"
     :"วันงบโหลดได้ไม่ครบ · ตารางเศรษฐกิจอ้างแหล่งทางการตามรายการที่มี";
@@ -3062,7 +3125,8 @@ function positionValues(lots,feed){
     const [before,rs]=tech?.rs||[],[oldGap,gap]=tech?.gap||[];
     const level=tech&&date>=tech.first?tech.trail.find(([day])=>day>=date)?.[1]:null;
     const stop=level>0?level:null;
-    if(row?.stale||!row||!tech||!last||tech.week!==snap.week||tech.week!==last?.week)alerts.push("ข้อมูลสัญญาณไม่ครบหรือคนละสัปดาห์");
+    const validWeek=!!(row&&!row.stale&&tech&&last&&tech.week===snap.week&&tech.week===last.week&&(!feed[market+"Week"]||last.week===feed[market+"Week"]));
+    if(!validWeek)alerts.push("ข้อมูลสัญญาณไม่ครบหรือคนละสัปดาห์");
     else{
       if(rs==null||gap==null)alerts.push("ประวัติ RS หรือ MACD ยังไม่ครบ");
       if(prev&&prev.stage!==last.stage)alerts.push("Stage "+prev.stage+" → "+last.stage);
@@ -3073,7 +3137,7 @@ function positionValues(lots,feed){
     }
     if(dr&&asof<feed.usTech?.week)alerts.push("ราคา DR เก่ากว่าสัปดาห์ล่าสุด");
     if(value==null||capital==null)alerts.push("ไม่รวมในยอดพอร์ต เพราะราคาหรือค่าเงินไม่ครบ");
-    return {lot,market,key,asof,close,capital,value,equivalent,alerts,stop,rs,stage:last?.stage,week:last?.week,
+    return {lot,market,key,asof,close,capital,value,equivalent,alerts,stop:validWeek?stop:null,rs:validWeek?rs:null,stage:validWeek?last.stage:null,week:last?.week,
       sector:lot.sector||row?.sec||"ไม่ระบุกลุ่ม",base:snap?.benchmark};
   });
 }
@@ -3204,7 +3268,7 @@ function portfolioPanel(){
     if(id!==request)return;
     const [th,us,thTech,usTech,dr]=results.map(x=>x.value);
     const map=d=>new Map([...(d?.rows||[]),...(d?.drRows||[])].map(x=>[x.sym,x]));
-    feed={th:map(th),us:map(us),thTech,usTech,dr:new Map()};
+    feed={th:map(th),us:map(us),thWeek:th?.breadth?.at(-1)?.week,usWeek:us?.breadth?.at(-1)?.week,thTech,usTech,dr:new Map()};
     for(const [sym,item] of Object.entries(dr?.stocks||{}))for(const code of item.dr)feed.dr.set(code,feed.us.has(sym)?sym:sym.replaceAll(".","-"));
     el("data").textContent=(results.some(x=>x.status==="rejected")?"ข้อมูลบางส่วนโหลดไม่สำเร็จ · ":"")+"สัปดาห์ไทย "+(thTech?.week||"–")+" · สหรัฐฯ "+(usTech?.week||"–");
     fields();renderBook();
@@ -3359,6 +3423,11 @@ addEventListener("hashchange",route);
 if(ls.get("ss_ok",false))$("#gate").classList.add("hide");
 $("#gok").onclick=()=>{ls.set("ss_ok",true);$("#gate").classList.add("hide")};
 $("#rf").onclick=()=>{
+  refreshHealth();
+  secFundamentals=null;
+  macdRequests.clear();
+  if(view==="calendar")openCalendar(true);
+  else{calendarVersion++;calLoad=null;calSnap={}}
   if(view==="portfolio"){openPortfolio();return}
   if(view==="replay")openReplay();
   if(view==="global"||view==="analysis")showRisk(true);
@@ -3367,7 +3436,14 @@ $("#rf").onclick=()=>{
   loadData(true);
 };
 function selectMarket(value){
+  if(value!==market){
+    for(const key of ["#pe","#ps","#pc"])$(key).value="";
+    delete $("#pl").dataset.touched;
+    $("#pl").value=MK[value].lot;
+    $("#pfor").textContent="เปลี่ยนตลาดแล้ว กรุณาระบุทุน ราคาซื้อ และจุดตัดในสกุล "+MK[value].cur;
+  }
   market=value;
+  calc();
   ls.set("ss_mk",market);
   if(meta.market!==market){meta={};rows=[];idxRows=[];srcInfo={live:false,at:null}}
   loadMarket();
@@ -3469,13 +3545,13 @@ document.addEventListener("keydown",e=>{
 });
 $("#scrim").onclick=closeSheet;$("#close").onclick=closeSheet;
 $("#dstar").onclick=()=>{if(selSym)toggleWatch(selSym)};
-$("#tosize").onclick=()=>{const r=stockRow(selSym);if(!r)return;$("#pe").value=r.c??"";const ma=latestOrbitWeek(r)?.s30;$("#ps").value=ma?+(ma*0.97).toFixed(2):"";$("#pfor").textContent="กำลังคำนวณให้ "+r.n+" · จุดตัดขาดทุนตั้งไว้ใต้เส้น 30 สัปดาห์ 3% แก้ได้";calc();closeSheet();go("sizing")};
+$("#tosize").onclick=()=>{const r=stockRow(selSym);if(!r)return;$("#pe").value=r.c??"";const ma=latestOrbitWeek(r)?.s30;$("#ps").value=ma?+(ma*0.97).toFixed(2):"";$("#pfor").textContent="กำลังคำนวณให้ "+r.n+(ma?" · จุดตัดขาดทุนตั้งไว้ใต้เส้น 30 สัปดาห์ 3% แก้ได้":" · ไม่มี SMA30W ล่าสุด โปรดกรอกจุดตัดเอง");calc();closeSheet();go("sizing")};
 ["#pc","#pr","#pe","#ps","#pm","#pl"].forEach(id=>$(id).addEventListener("input",()=>{if(id==="#pl")$("#pl").dataset.touched=1;calc()}));
 if(Object.keys(MARKETS).length<2)$("#mk").classList.add("hide");
 $("#rotation-csv").onchange=e=>openEconomyCsv(e.target);
 new ResizeObserver(drawRotationCurve).observe($("#rotation-curve"));
 renderScoreGuide();
-route();loadMarket();calc();
+route();loadMarket();calc();refreshHealth();
 }
 </script>
 </body>

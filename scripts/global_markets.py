@@ -68,7 +68,7 @@ ETF_BACKUPS = {
 def closed_friday(now):
     local = now.astimezone(ZoneInfo("America/New_York"))
     friday = local.date() - timedelta(days=(local.weekday() - 4) % 7)
-    if local.weekday() == 4 and local.hour < 18:
+    if local.weekday() == 4 and local.hour < 17:
         friday -= timedelta(days=7)
     return friday
 
