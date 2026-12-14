@@ -33,6 +33,10 @@ TV_COLS = {
     "eps": "earnings_per_share_diluted_ttm", "epsG": "earnings_per_share_diluted_yoy_growth_ttm",
     "revG": "total_revenue_yoy_growth_ttm", "roe": "return_on_equity",
     "margin": "net_margin_ttm", "dy": "dividends_yield_current", "next": "earnings_release_next_date",
+    "roic": "return_on_invested_capital", "de": "debt_to_equity",
+    "liquidity": "current_ratio", "ocf": "cash_f_operating_activities_ttm",
+    "fcf": "free_cash_flow_ttm", "profit": "net_income_ttm",
+    "revenue": "total_revenue_ttm", "equity": "total_equity_fq",
     # extra dividend columns: the first non-empty one becomes "dy"
     "dy2": "dividends_yield", "dy3": "dividend_yield_recent",
 }

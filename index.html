@@ -675,9 +675,11 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
  <h2>วิเคราะห์พื้นฐานรายบริษัท</h2>
  <p>เลือกหุ้นเพื่อเทียบกับกลุ่มและจำลองมูลค่า 3 กรณี</p>
  <label>ค้นหา <input type="search" id="fm-q" placeholder="หุ้น บริษัท หรืออุตสาหกรรม"></label>
+ <label>มุมมอง <select id="fm-mode"><option value="base">พื้นฐานและมูลค่า</option><option value="health">สุขภาพการเงินและคุณภาพกำไร</option></select></label>
  <label>เรียงตาม <select id="fm-order"></select></label>
- <p id="fm-count" aria-live="polite"></p><div class="rp-scroll" id="fm-table"></div>
- <p class="small mute">การเติบโตเทียบ 12 เดือนกับปีก่อน · ขีดหมายถึงข้อมูลขาด เป็นข้อมูลรอบก่อน ช่วงเวลาไม่ตรงกัน หรือ P/E และ P/BV ไม่เป็นบวก</p>
+ <label id="fm-negative-label" hidden><input type="checkbox" id="fm-negative"> เฉพาะบริษัทที่มีกำไร แต่เงินสดจากการดำเนินงานติดลบ</label>
+ <p id="fm-guide" class="small mute" hidden>ข้อมูลกระแสเงินสดย้อนหลัง 12 เดือน · กดชื่อหุ้นเพื่อดูยอดเงินและข้อสังเกต · ขีดหมายถึงไม่มีค่าที่ใช้ได้ งดใช้กับธุรกิจการเงิน งดคำนวณเงินสดต่อกำไรเมื่อกำไรไม่เป็นบวก และงด D/E เมื่อส่วนทุนไม่เป็นบวก</p><p id="fm-count" aria-live="polite"></p><div class="rp-scroll" id="fm-table"></div>
+ <p id="fm-base-guide" class="small mute">การเติบโตเทียบ 12 เดือนกับปีก่อน · ขีดหมายถึงข้อมูลขาด เป็นข้อมูลรอบก่อน ช่วงเวลาไม่ตรงกัน หรือ P/E และ P/BV ไม่เป็นบวก</p>
  </section>
 </section>
 <section class="view" id="v-scan">
@@ -855,6 +857,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
     <div class="kgrid" id="fund-kv"></div>
     <p class="small mute" id="fund-asof"></p>
     <a id="fund-source" target="_blank" rel="noopener noreferrer">ดูข้อมูลต้นทาง ↗</a>
+    <section id="health-sheet"></section>
     <section id="fm-sheet" style="min-width:0;max-width:100%"></section>
     <section id="sec-fund" class="hide" aria-labelledby="sec-fund-title">
      <h4 id="sec-fund-title">งบการเงิน · SEC EDGAR</h4>
@@ -1740,7 +1743,7 @@ function fillSheet(r){
   const w=watch.has(r.sym);
   renderNexus(r,w);
   renderRating(r);
-  renderFundamentals(r);fmSheet(r);
+  renderFundamentals(r);fmSheet(r);healthSheet(r);
   renderSecFundamentals(r.sym);
   $("#dn").textContent=r.n;
   $("#dstar").textContent=w?"★":"☆";$("#dstar").classList.toggle("on",w);$("#dstar").setAttribute("aria-pressed",w);
@@ -3175,6 +3178,35 @@ function portfolioPanel(){
 }
 const openPortfolio=portfolioPanel();
 
+const healthFields={conversion:"เงินสดดำเนินงาน / กำไร",fcfPct:"FCF / รายได้",ocfPct:"เงินสดดำเนินงาน / รายได้",roic:"ROIC",de:"D/E",liquidity:"สภาพคล่องหมุนเวียน"}
+const financeFirm=d=>/^(finance|financial services|financials)$/i.test(d.sector||"")
+function healthVal(r,k){
+ const d=r.fund
+ if(!d||r.stale||d.stale||financeFirm(d))return null
+ const ratio=(a,b,m)=>Number.isFinite(a)&&Number.isFinite(b)&&b>0?a/b*m:null
+ switch(k){
+ case "conversion":return ratio(d.ocf,d.profit,1)
+ case "fcfPct":return ratio(d.fcf,d.revenue,100)
+ case "ocfPct":return ratio(d.ocf,d.revenue,100)
+ case "de":if(!(d.equity>0)||d.de<0)return null;break
+ case "liquidity":if(d.liquidity<0)return null;break
+ }
+ return Number.isFinite(d[k])?d[k]:null
+}
+function healthSheet(r){
+ const d=r.fund,el=$("#health-sheet")
+ el.innerHTML="<h4>สุขภาพการเงินและคุณภาพกำไร</h4>"
+ if(!d||d.stale||r.stale||financeFirm(d)||!["ocf","fcf","roic","de","liquidity"].some(k=>Number.isFinite(d[k]))){
+ el.append(financeFirm(d||{})?"งดใช้ชุดตัวชี้วัดนี้กับธุรกิจการเงิน เนื่องจากโครงสร้างเงินทุนและกระแสเงินสดต่างจากธุรกิจทั่วไป":"ยังไม่มีข้อมูลสุขภาพการเงินที่ใช้ได้ในรอบนี้");return}
+ const c=healthVal(r,"conversion"),notes=[]
+ if(d.profit<=0&&Number.isFinite(d.profit))notes.push("กำไรสุทธิไม่เป็นบวก จึงไม่คำนวณเงินสดต่อกำไร")
+ else if(c!=null)notes.push(c<0?"มีกำไร แต่เงินสดจากการดำเนินงานติดลบ":c<1?"เงินสดจากการดำเนินงานต่ำกว่ากำไรสุทธิ ลองตรวจลูกหนี้และสินค้าคงเหลือ":"เงินสดจากการดำเนินงานเท่ากับหรือมากกว่ากำไรสุทธิ")
+ if(d.fcf<0)notes.push("กระแสเงินสดอิสระติดลบ ควรดูรายจ่ายลงทุนประกอบ")
+ if(Number.isFinite(d.equity)&&d.equity<=0)notes.push("ส่วนผู้ถือหุ้นไม่เป็นบวก จึงงดแสดง D/E")
+ const amounts={profit:"กำไรสุทธิ",ocf:"เงินสดจากการดำเนินงาน",fcf:"กระแสเงินสดอิสระ",revenue:"รายได้"}
+ const boxes=(labels,fmt)=>`<div class="kgrid">${Object.entries(labels).map(([k,t])=>`<div><span>${esc(t)}</span><b>${esc(fmt(k))}</b></div>`).join("")}</div>`
+ el.insertAdjacentHTML("beforeend",`<p class="small mute">TradingView · ข้อมูล ณ ${esc(d.asof||"–")} · ย้อนหลัง 12 เดือน (ล้าน${market==="us"?" USD ของหุ้นแม่":"บาท"})</p>${boxes(amounts,k=>Number.isFinite(d[k])?f(d[k]/1e6,2):"–")}<h4>การสร้างเงินสด ผลตอบแทน และหนี้สิน</h4>${boxes(healthFields,k=>fmFmt(k,healthVal(r,k)))}${notes.length?`<ul>${notes.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}<p class="small mute">เงินสดดำเนินงาน / กำไร เทียบกับกำไรสุทธิที่เป็นบวก · FCF คือกระแสเงินสดอิสระ · ROIC คือผลตอบแทนต่อเงินลงทุน · D/E ใช้หนี้สินที่มีภาระดอกเบี้ยเทียบทุน · สภาพคล่องหมุนเวียนเทียบสินทรัพย์หมุนเวียนกับหนี้สินหมุนเวียน ใช้ตัวเลขงบดุลล่าสุด ควรดูหลายงวดประกอบ</p>`)
+}
 const fmFields={epsG:"EPS โต",revG:"รายได้โต",roe:"ROE",margin:"กำไรสุทธิ / รายได้",pe:"P/E",pb:"P/BV"}
 function fmVal(r,k){
  const d=r.fund,v=d?.[k]
@@ -3195,7 +3227,7 @@ function fmPeers(r,pool){
   return {k}
  })
 }
-const fmFmt=(k,v)=>v==null?"–":k==="pe"||k==="pb"?f(v,2)+"×":f(v,1)+"%"
+const fmFmt=(k,v)=>v==null?"–":["pe","pb","de","liquidity","conversion"].includes(k)?f(v,2)+"×":f(v,1)+"%"
 function fmSheet(r){
  const el=$("#fm-sheet"),d=r.fund
  el.oninput=null
@@ -3211,14 +3243,24 @@ function fmSheet(r){
  el.oninput()
 }
 function drawFundScreen(){
+ const health=$("#fm-mode").value==="health",fields=health?healthFields:fmFields,valueFor=health?healthVal:fmVal
  const pool=stockRows(),query=$("#fm-q").value.trim().toLowerCase(),k=$("#fm-order").value
- const a=pool.filter(r=>[r.sym,r.fund?.name,r.fund?.industry,r.fund?.sector].join(" ").toLowerCase().includes(query))
- const dir=["pe","pb"].includes(k)?1:-1
- a.sort((x,y)=>{const u=fmVal(x,k),v=fmVal(y,k);return u==null||v==null?(u==null)-(v==null):dir*(u-v)})
- $("#fm-count").textContent=`${market==="us"?"สหรัฐฯ รวมหุ้นแม่ DR":"ไทย"} · พบ ${a.length} บริษัท · มีค่า ${fmFields[k]} ใช้ได้ ${a.filter(r=>fmVal(r,k)!=null).length} ราย`
- $("#fm-table").innerHTML=a.length?`<table><thead><tr><th>หุ้น</th><th>Stage</th>${Object.entries(fmFields).map(([key,t])=>`<th>${esc(t)}${key===k?(dir===1?" ↑":" ↓"):""}</th>`).join("")}<th>อุตสาหกรรม</th><th>วันที่ข้อมูล</th></tr></thead><tbody>${a.map(r=>`<tr><td><button type="button" class="link delta-stock" data-s="${esc(r.sym)}">${esc(r.n||r.sym)} ›</button></td><td>${esc(r.st||"–")}</td>${Object.keys(fmFields).map(key=>`<td>${esc(fmFmt(key,fmVal(r,key)))}</td>`).join("")}<td>${esc(r.fund?.industry||"–")}</td><td>${esc(r.stale||r.fund?.stale?"รอบก่อน":r.fund?.asof||"–")}</td></tr>`).join("")}</tbody></table>`:"ไม่พบหุ้นที่ตรงกับคำค้น"
+ const a=pool.filter(r=>(!health||!$("#fm-negative").checked||healthVal(r,"conversion")<0)&&[r.sym,r.fund?.name,r.fund?.industry,r.fund?.sector].join(" ").toLowerCase().includes(query))
+ const dir=["pe","pb","de"].includes(k)?1:-1
+ a.sort((x,y)=>{const u=valueFor(x,k),v=valueFor(y,k);return u==null||v==null?(u==null)-(v==null):dir*(u-v)})
+ $("#fm-count").textContent=`${market==="us"?"สหรัฐฯ รวมหุ้นแม่ DR":"ไทย"} · พบ ${a.length} บริษัท · มีค่า ${fields[k]} ใช้ได้ ${a.filter(r=>valueFor(r,k)!=null).length} ราย`
+ $("#fm-table").innerHTML=a.length?`<table><thead><tr><th>หุ้น</th><th>Stage</th>${Object.entries(fields).map(([key,t])=>`<th>${esc(t)}${key===k?(dir===1?" ↑":" ↓"):""}</th>`).join("")}<th>อุตสาหกรรม</th><th>วันที่ข้อมูล</th></tr></thead><tbody>${a.map(r=>`<tr><td><button type="button" class="link delta-stock" data-s="${esc(r.sym)}">${esc(r.n||r.sym)} ›</button></td><td>${esc(r.st||"–")}</td>${Object.keys(fields).map(key=>`<td>${esc(fmFmt(key,valueFor(r,key)))}</td>`).join("")}<td>${esc(r.fund?.industry||"–")}</td><td>${esc(r.stale||r.fund?.stale?"รอบก่อน":r.fund?.asof||"–")}</td></tr>`).join("")}</tbody></table>`:"ไม่พบหุ้นที่ตรงกับคำค้น"
 }
-$("#fm-order").innerHTML=Object.entries(fmFields).map(([k,t])=>`<option value="${esc(k)}">${esc(t)}</option>`).join("")
+function fmOptions(){
+ const health=$("#fm-mode").value==="health"
+ $("#fm-negative-label").hidden=!health
+ $("#fm-guide").hidden=!health
+ $("#fm-base-guide").hidden=health
+ $("#fm-order").innerHTML=Object.entries(health?healthFields:fmFields).map(([k,t])=>`<option value="${esc(k)}">${esc(t)}</option>`).join("")
+}
+$("#fm-negative").onchange=drawFundScreen
+$("#fm-mode").onchange=()=>{fmOptions();drawFundScreen()}
+fmOptions()
 $("#fm-order").onchange=$("#fm-q").oninput=drawFundScreen
 
 const VIEWS=["fundamental","portfolio","replay","global","market","analysis","calendar","scan","dr","watchlist","sizing","learn"];
