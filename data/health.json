@@ -1,40 +1,40 @@
 {
-  "updated": "2026-12-15T13:01:57+00:00",
+  "updated": "2026-12-15T23:55:00+00:00",
   "sources": {
     "th": {
       "state": "Partial",
-      "checked": "2026-12-15T13:01:57+00:00",
+      "checked": "2026-12-15T23:55:00+00:00",
       "missing": [
         "^SET.BK"
       ]
     },
     "thFund": {
       "state": "Updated",
-      "checked": "2026-12-15T13:01:57+00:00"
+      "checked": "2026-12-15T23:55:00+00:00"
     },
     "members": {
       "state": "Updated",
-      "checked": "2026-12-15T13:01:57+00:00"
+      "checked": "2026-12-15T23:55:00+00:00"
     },
     "us": {
       "state": "Updated",
-      "checked": "2026-12-15T13:01:57+00:00"
+      "checked": "2026-12-15T23:55:00+00:00"
     },
     "usFund": {
       "state": "Updated",
-      "checked": "2026-12-15T13:01:57+00:00"
+      "checked": "2026-12-15T23:55:00+00:00"
     },
     "sec": {
       "state": "Updated",
-      "checked": "2026-12-14T23:53:28+00:00"
+      "checked": "2026-12-15T23:55:00+00:00"
     },
     "risk": {
       "state": "Updated",
-      "checked": "2026-12-15T13:01:57+00:00"
+      "checked": "2026-12-15T23:55:00+00:00"
     },
     "global": {
       "state": "Updated",
-      "checked": "2026-12-15T13:01:57+00:00"
+      "checked": "2026-12-15T23:55:00+00:00"
     }
   }
 }
