@@ -11,11 +11,13 @@ from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from nasdaq100 import additional_ndx_stocks
 from us_dr import additional_dr_stocks
 
 ROOT = Path(__file__).resolve().parent.parent
 TICKERS = "https://www.sec.gov/files/company_tickers.json"
 FACTS = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
+SUBMISSIONS = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
 OUTPUT = ROOT / "data/fundamentals-us.json"
 CONTACT = os.environ.get("SEC_EDGAR_CONTACT", "").strip()
 USER_AGENT = "STAGE Scanner " + CONTACT
@@ -135,10 +137,31 @@ def summarize(document, cik):
             "metrics": result, "earnings": earnings_history(facts)}
 
 
-def save_snapshot(rows, refreshed):
+def issuer_facts(cik):
+    """Distinguish a recent listing with no periodic filings from a failed download."""
+    try:
+        doc = download(FACTS.format(cik=cik))
+    except HTTPError as exc:
+        if exc.code != 404:
+            raise
+        issuer = download(SUBMISSIONS.format(cik=cik))
+        filings = issuer.get("filings", {})
+        forms = filings.get("recent", {}).get("form")
+        if (str(issuer.get("cik", "")).lstrip("0") == str(cik)
+                and filings.get("files") == [] and isinstance(forms, list) and forms
+                and not FORMS.intersection(forms)):
+            return None
+        raise
+    if not isinstance(doc.get("facts"), dict) or ("cik" in doc and int(doc["cik"]) != int(cik)):
+        raise ValueError("Invalid issuer facts")
+    return summarize(doc, cik)
+
+
+def save_snapshot(rows, refreshed, no_eligible):
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(mode="w", encoding="utf-8", dir=OUTPUT.parent, delete=False) as file:
-        json.dump({"rows": rows, "updated": date.today().isoformat(), "refreshed": refreshed}, file, allow_nan=False, separators=(",", ":"), sort_keys=True)
+        json.dump({"rows": rows, "updated": date.today().isoformat(), "refreshed": refreshed,
+                   "noEligible": sorted(no_eligible)}, file, allow_nan=False, separators=(",", ":"), sort_keys=True)
         file.write("\n")
     Path(file.name).replace(OUTPUT)
 
@@ -157,10 +180,14 @@ def main():
                   for entry in download(TICKERS).values()}
     if sum(ticker_key(symbol) in issuer_map for symbol in symbols) < len(symbols) * 0.8:
         raise RuntimeError("Too few symbols matched the SEC issuer list")
-    symbols.extend(additional_dr_stocks(symbols))
+    dr = additional_dr_stocks(symbols)
+    ndx = additional_ndx_stocks(symbols, dr, ROOT / "config/nasdaq100.json")
+    symbols.extend(dr)
+    symbols.extend(ndx)
     previous = json.loads(OUTPUT.read_text())["rows"] if OUTPUT.exists() else {}
     rows = {}
     issuers = {}
+    no_facts = set()
     no_eligible = []
     successes = 0
     consecutive_errors = 0
@@ -174,9 +201,9 @@ def main():
             stored = None
         if cik is not None and cik not in issuers:
             try:
-                issuers[cik] = summarize(download(FACTS.format(cik=cik)), cik)
+                issuers[cik] = issuer_facts(cik)
                 if issuers[cik] is None:
-                    no_eligible.append(symbol)
+                    no_facts.add(cik)
                     print(f"{symbol}: no eligible periodic facts for CIK {cik}", file=sys.stderr)
                 consecutive_errors = 0
             except (HTTPError, URLError, TimeoutError, ValueError) as exc:
@@ -187,6 +214,8 @@ def main():
                     raise RuntimeError("Repeated SEC errors; kept the previous snapshot") from exc
                 print(f"{symbol}: SEC data unavailable ({exc})", file=sys.stderr)
                 issuers[cik] = None
+        if cik in no_facts:
+            no_eligible.append(symbol)
         current = issuers.get(cik)
         if current:
             successes += 1
@@ -198,7 +227,7 @@ def main():
             rows[symbol] = stored
     if not successes:
         raise RuntimeError("No eligible SEC filings retrieved; kept the previous snapshot")
-    save_snapshot(rows, successes)
+    save_snapshot(rows, successes, no_eligible)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as out:
             print("no_eligible=" + ",".join(s for s in no_eligible if re.fullmatch(r"[A-Z0-9.-]+", s)), file=out)

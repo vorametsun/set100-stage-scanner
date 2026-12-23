@@ -27,3 +27,24 @@ for(const market of ["th","us"]){
   });
   console.log(market,"holdout isolation passed");
 }
+
+// Replay downloads recover once from connection loss, never loop on a missing file.
+const loader = new Function("fetch","setTimeout",
+  html.slice(html.indexOf("async function replayFile("),html.indexOf("function replayPanel("))+";return replayFile;");
+(async()=>{
+  for(const status of [0,503,404]){
+    let calls=0;
+    const get=loader(async url=>{
+      assert.equal(url,"data/replay/us-0.json");
+      if(++calls===1){
+        if(!status)throw new TypeError("connection reset");
+        return {ok:false,status};
+      }
+      return {ok:true,json:async()=>({ok:1})};
+    },fn=>fn());
+    if(status===404)await assert.rejects(get("us-0.json"));
+    else assert.deepEqual(await get("us-0.json"),{ok:1});
+    assert.equal(calls,status===404?1:2);
+  }
+  console.log("Replay transient error recovery passed");
+})().catch(error=>{console.error(error);process.exitCode=1});

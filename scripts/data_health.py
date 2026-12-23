@@ -5,13 +5,14 @@ import json
 import os
 from pathlib import Path
 
+from nasdaq100 import additional_ndx_stocks
 from us_dr import additional_dr_stocks
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 TARGET = DATA / "health.json"
 FILES = {"th": "data/th.json", "thFund": "data/fund_th.json",
-         "members": "config/sp500.txt", "us": "data/us.json",
+         "ndxMembers": "config/nasdaq100.json", "members": "config/sp500.txt", "us": "data/us.json",
          "usFund": "data/fund_us.json", "sec": "data/fundamentals-us.json"}
 
 
@@ -21,6 +22,8 @@ def expected_symbols(market):
     lines = (ROOT / config["universe_file"]).read_text().splitlines()
     primary = {line.strip() for line in lines if line.strip() and not line.strip().startswith("#")}
     extra = set(additional_dr_stocks(primary)) if market == "us" else set()
+    if market == 'us' and config.get('nasdaq_file'):
+        extra.update(additional_ndx_stocks(primary, extra, ROOT / config['nasdaq_file']))
     indices = {row[0] for row in config.get("indices", [])}
     return primary, extra, indices
 
@@ -38,8 +41,8 @@ def price_coverage(doc, expected):
         date.fromisoformat(session or "")
     except (ValueError, TypeError):
         session = None
-    missing = set(doc.get("missing", [])) | set(doc.get("drMissing", []))
-    for symbols, group in ((primary, rows), (extra, doc.get("drRows", [])),
+    missing = set(doc.get("missing", [])) | set(doc.get("drMissing", [])) | set(doc.get("ndxMissing", []))
+    for symbols, group in ((primary, rows), (extra, doc.get("drRows", []) + doc.get("ndxRows", [])),
                            (indices, doc.get("indices", []))):
         missing.update(symbols.difference(row["sym"] for row in group))
         missing.update(row["sym"] for row in group
@@ -74,7 +77,7 @@ def report(steps, now):
         ok = outcome == "success" and file.is_file()
         status = "Updated" if ok else "Stale" if file.exists() else "Failed"
         missing = set()
-        if ok and name != "members":
+        if ok and name not in ("members", "ndxMembers"):
             doc = json.loads(file.read_text())
             expected = expected_symbols("th" if name.startswith("th") else "us")
             if name == "sec" or name.endswith("Fund"):

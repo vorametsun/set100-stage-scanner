@@ -1,5 +1,5 @@
 """Offline tests for scheduled market checks. No writes to generated files."""
-from datetime import date
+from datetime import date, timedelta
 import json
 from pathlib import Path
 import sys
@@ -22,7 +22,7 @@ def fixture(market):
     ref = "^GSPC" if us else "TDEX.BK"
     primary = {"SYY"} if us else {"TTB"}
     extra = {"EXTRA"} if us else set()
-    names = (primary, extra, {ref} if us else {ref, "^SET.BK"})
+    names = (primary, extra, {ref, "^NDX"} if us else {ref, "^SET.BK"})
     status = {k: {"state": "Updated", "checked": NOW} for k in monitor.ACTIVE[market]}
     bar = {"week": WEEK, "stage": 2, "age": 7}
     quote = {"c": 8, "date": DAY, "orbitWeeks": [bar]}
@@ -45,11 +45,15 @@ def fixture(market):
     for symbol in primary | extra:
         files[f"data/charts/{market}/{symbol}.json"] = {"c": [8], "t": [1798761600]}
     if us:
+        doc["indices"].append(dict(quote, sym="^NDX", p6=2))
+        doc.update(nasdaq100=["SYY", "EXTRA"], nasdaqAsOf=DAY,
+                   nasdaqBreadth=[dict(week=(date.fromisoformat(WEEK) - timedelta(weeks=i)).isoformat(),
+                                       price=8, staged=2, s2=2, s4=0) for i in reversed(range(52))])
         doc["risk"] = {"history": [{"week": WEEK, "score": 0}]}
         status["sec"].update(state="Partial", missing=["SYY"], coverage=[1, 2])
         files["data/portfolio-us.json"]["fx"] = {DAY: 31}
         files["data/global.json"] = {"week": WEEK, "indices": [{"history": [[WEEK]]}]}
-        files["data/fundamentals-us.json"] = {"updated": DAY, "refreshed": 1, "rows": {"EXTRA": {"cik": 1}}}
+        files["data/fundamentals-us.json"] = {"updated": DAY, "refreshed": 1, "noEligible": ["SYY"], "rows": {"EXTRA": {"cik": 1}}}
     else:
         doc["spot"] = dict(sym="^SET.BK", date=DAY, c=1450)
         status["th"].update(state="Partial", missing=["^SET.BK"])
@@ -61,6 +65,8 @@ def run(market, modify=None, day=DAY, no_eligible="SYY", previous=None):
     if modify:
         modify(files)
     with patch.object(monitor, "read", files.__getitem__), patch.object(monitor, "expected_symbols", return_value=names), \
+            patch.object(monitor, "additional_dr_stocks", return_value={"EXTRA": {}}), \
+            patch.object(monitor, "load_catalog", return_value={"asOf": DAY, "stocks": {"SYY": {}, "EXTRA": {}}}), \
             patch.dict("os.environ", SEC_NO_ELIGIBLE=no_eligible):
         return monitor.verify(market, day, previous)
 
@@ -81,6 +87,11 @@ assert run("us", lambda f: f["data/us.json"]["drRows"].clear())["issues"]
 assert run("us", lambda f: f["data/portfolio-us.json"]["fx"].clear())["issues"]
 assert run("us", lambda f: f["data/fundamentals-us.json"].update(refreshed=0))["issues"]
 assert run("us", lambda f: f["data/global.json"].update(week="2026-12-18"))["issues"]
+assert run("us", lambda f: f["data/us.json"]["indices"][-1].update(p6=None))["issues"]
+assert run("us", lambda f: f["data/us.json"].update(nasdaq100=["SYY", "SYY"]))["issues"]
+assert run("us", lambda f: f["data/us.json"]["nasdaqBreadth"][-1].update(s2=0))["issues"]
+assert run("us", lambda f: f["data/us.json"].update(ndxRows=f["data/us.json"]["drRows"]))["issues"]
+assert run("us", lambda f: f["data/fundamentals-us.json"].update(noEligible=[]))["issues"]
 assert run("us", no_eligible="")["issues"]
 
 

@@ -33,6 +33,7 @@ with TemporaryDirectory() as tmp:
     output = sec.ROOT / "output.txt"
     with patch.dict(os.environ, GITHUB_OUTPUT=str(output)), patch.object(sec, "CONTACT", "offline@example.invalid"), \
             patch.object(sec, "additional_dr_stocks", return_value={}), \
+            patch.object(sec, "additional_ndx_stocks", return_value={}), \
             patch.object(sec, "download", side_effect=fixture.__getitem__), redirect_stderr(log):
         sec.main()
         assert set(json.loads(sec.OUTPUT.read_text())["rows"]) == {"BASE"}

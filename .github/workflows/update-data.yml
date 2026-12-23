@@ -20,6 +20,8 @@ concurrency:
 
 jobs:
   plan:
+    # A release can already include a verified data snapshot.
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip data refresh]')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -67,6 +69,8 @@ jobs:
           node tests/portfolio.cjs
           node tests/strategy-study.cjs
           node tests/freshness.cjs
+          node tests/ndx_comparison.cjs
+          node tests/ndx_ui.cjs
           python tests/sec_coverage.py
           python tests/integrity.py
           python tests/market_calendar.py
@@ -74,7 +78,10 @@ jobs:
           python tests/check_published.py
           python tests/stage_round.py
       - run: pip install -r requirements.txt
-      - run: python tests/price_quality.py
+      - run: |
+          python tests/price_quality.py
+          python tests/nasdaq100.py
+          python tests/ndx_data.py
       - name: Fetch SET100
         id: th
         if: github.event_name != 'schedule' || env.MARKET == 'th'
@@ -90,12 +97,22 @@ jobs:
         if: github.event_name != 'schedule' || env.MARKET == 'us'
         run: python scripts/fetch_sp500_sectors.py
         continue-on-error: true
-      - name: Fetch S&P 500
+      - name: Refresh Nasdaq-100 members
+        id: ndxMembers
+        if: github.event_name != 'schedule' || env.MARKET == 'us'
+        run: |
+          if [ -n "$SESSION" ]; then
+            python scripts/fetch_nasdaq100.py --session "$SESSION"
+          else
+            python scripts/fetch_nasdaq100.py
+          fi
+        continue-on-error: true
+      - name: Fetch US stocks and both indices
         id: us
         if: github.event_name != 'schedule' || env.MARKET == 'us'
         run: python scripts/fetch_data.py us
         continue-on-error: true
-      - name: Fetch S&P 500 fundamentals
+      - name: Fetch US stock fundamentals
         id: usFund
         if: github.event_name != 'schedule' || env.MARKET == 'us'
         run: python scripts/fetch_fundamentals.py us
@@ -120,6 +137,7 @@ jobs:
           SOURCE_FAILED: ${{ steps.health.outputs.failed }}
         run: |
           python scripts/check_market.py "$MARKET" "$SESSION" --previous "$(git rev-parse HEAD)"
+          if [ "$MARKET" = us ]; then node tests/ndx_ui.cjs --snapshot; fi
           test "$SOURCE_FAILED" = false
       - name: Commit data if it changed
         run: |

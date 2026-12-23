@@ -12,6 +12,7 @@ The weekly Stage engine follows the default settings in ORBIT V2.0.
 from phase4 import radar, risk_snapshot, stats
 from price_quality import checked_prices, closed_day, OlderSession, us_close
 from bisect import bisect_right
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 import csv
@@ -29,6 +30,7 @@ import pandas as pd
 import requests
 import yfinance as yf
 
+from nasdaq100 import load_catalog
 from us_dr import additional_dr_stocks
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -242,13 +244,12 @@ def trend_template(d):
     )))
 
 
-def collect_breadth(bucket, d, weekly, cutoff):
-    """Aggregate one fresh constituent. Only closed weekly bars enter the totals."""
+def collect_breadth(buckets, d, weekly, cutoff, history):
+    """Calculate each fresh stock's closed-week counts once for all its indexes."""
     dates = list(weekly.index.date)
     closes = weekly["Close"].tolist()
     highs, lows = weekly["High"].tolist(), weekly["Low"].tolist()
-    stages = {x["week"]: x["stage"] for x in orbit_weeks(
-        dates, closes, highs, lows, weekly["Volume"].tolist(), cutoff, history=53)}
+    stages = {x["week"]: x["stage"] for x in history}
     days = list(d.index.date)
     daily = d["Close"].tolist()
     fast = slow = closes[0]
@@ -261,9 +262,8 @@ def collect_breadth(bucket, d, weekly, cutoff):
             continue
         day = dates[i]
         key = day.isoformat()
-        b = bucket.setdefault(key, dict(total=0, n50=0, n200=0, above50=0, above200=0,
-            staged=0, s2=0, s4=0, macd=0, nMacd=0, high=0, low=0, n52=0, up=0, down=0, compared=0))
-        b["total"] += 1
+        b = dict(total=1, n50=0, n200=0, above50=0, above200=0,
+                 staged=0, s2=0, s4=0, macd=0, nMacd=0, high=0, low=0, n52=0, up=0, down=0, compared=0)
         j = bisect_right(days, day)
         for period in (50, 200):
             if j >= period:
@@ -286,6 +286,8 @@ def collect_breadth(bucket, d, weekly, cutoff):
             b["compared"] += 1
             b["up"] += int(c > closes[i-1])
             b["down"] += int(c < closes[i-1])
+        for bucket in buckets:
+            bucket.setdefault(key, Counter()).update(b)
 
 
 def breadth_series(bucket, frame, size):
@@ -303,13 +305,18 @@ def breadth_series(bucket, frame, size):
     return result
 
 
-def summarize(d, market, now, breadth=None, outcomes=None):
+def summarize(d, market, now, breadth=None, outcomes=None, ndx_breadth=None):
     """Compute the fields the page needs from a daily DataFrame."""
     close = d["Close"]
     weekly = d.resample("W-FRI").agg({"Close": "last", "High": "max", "Low": "min", "Volume": "sum"}).dropna(subset=["Close"])
-    if breadth is not None:
-        collect_breadth(breadth, d, weekly, completed_cutoff(d.index[-1].date(), market, now))
+    cutoff = completed_cutoff(d.index[-1].date(), market, now)
+    buckets = [b for b in (breadth, ndx_breadth) if b is not None]
     wc = weekly["Close"]
+    history = orbit_weeks(weekly.index.date, wc.tolist(), weekly["High"].tolist(),
+                          weekly["Low"].tolist(), weekly["Volume"].tolist(), cutoff,
+                          history=53 if buckets else 2)
+    if buckets:
+        collect_breadth(buckets, d, weekly, cutoff, history)
 
     def sma(n, back=0):
         s = wc.iloc[: len(wc) - back] if back else wc
@@ -327,9 +334,7 @@ def summarize(d, market, now, breadth=None, outcomes=None):
     summary = {
         "c": r(close.iloc[-1]),
         "trendTemplate": trend_template(d),
-        "orbitWeeks": orbit_weeks(weekly.index.date, wc.tolist(), weekly["High"].tolist(),
-                                 weekly["Low"].tolist(), weekly["Volume"].tolist(),
-                                 completed_cutoff(d.index[-1].date(), market, now)),
+        "orbitWeeks": history[-2:],
         "s10": r(sma(10)),
         "s30": r(sma(30)),
         "s40": r(sma(40)),
@@ -349,7 +354,7 @@ def summarize(d, market, now, breadth=None, outcomes=None):
         "v": [int(x) if not math.isnan(x) else 0 for x in w["Volume"]],
     }
     if outcomes is not None:
-        summary["radar"] = radar(weekly, completed_cutoff(d.index[-1].date(), market, now), orbit_weeks, outcomes)
+        summary["radar"] = radar(weekly, cutoff, orbit_weeks, outcomes)
     return summary, chart
 
 
@@ -537,7 +542,7 @@ def retain_current(path, previous, session):
     """Preserve a complete newer close. Migrate legacy long Stage ages using paired Replay weeks."""
     rows = previous.get("rows", [])
     if not rows or any(row.get("stale") or row.get("date") != session
-                       for row in rows + previous.get("drRows", []) + previous.get("indices", [])):
+                       for row in rows + previous.get("drRows", []) + previous.get("ndxRows", []) + previous.get("indices", [])):
         return False
     if not previous.get("sessionDate"):
         folder = path.parent / "replay"
@@ -575,7 +580,12 @@ def main():
     cfg = json.loads((ROOT / "config/markets.json").read_text(encoding="utf-8"))[market]
     names = load_universe(cfg["universe_file"])
     dr_stocks = additional_dr_stocks(names) if market == "us" else {}
-    symbols = [*names, *dr_stocks]
+    catalog = load_catalog(ROOT / cfg["nasdaq_file"]) if market == "us" else {}
+    # Keep the ticker spelling already used for charts, the watchlist and the portfolio.
+    aliases = {n.replace("-", "."): n for n in [*names, *dr_stocks]}
+    nasdaq = {aliases.get(n.replace("-", "."), n): info for n, info in catalog.get("stocks", {}).items()}
+    ndx_stocks = {n: info for n, info in nasdaq.items() if n.replace("-", ".") not in aliases}
+    symbols = [*names, *dr_stocks, *ndx_stocks]
     suffix = cfg.get("yahoo_suffix", "")
     # Yahoo writes class shares with a dash (BRK.B -> BRK-B)
     conv = (lambda n: n.replace(".", "-")) if cfg.get("dot_to_dash") else (lambda n: n)
@@ -593,7 +603,7 @@ def main():
     previous = {}
     if prev_path.exists():
         previous = json.loads(prev_path.read_text(encoding="utf-8"))
-        prev = {row["sym"]: row for key in ("rows", "drRows", "indices") for row in previous.get(key, [])}
+        prev = {row["sym"]: row for key in ("rows", "drRows", "ndxRows", "indices") for row in previous.get(key, [])}
 
     history_starts = cfg.get("history_starts", {})
     supplement = {} if cfg.get("tradingview_fallback") else None
@@ -633,19 +643,24 @@ def main():
         themes = json.loads(tp.read_text(encoding="utf-8")).get(market, {})
 
     rows, missing, dr_rows, dr_missing = [], [], [], []
-    breadth = {}
+    ndx_rows, ndx_missing = [], []
+    breadth, ndx_breadth = {}, {}
     outcomes = []
     for n in symbols:
-        dr_stock = dr_stocks.get(n)
-        destination = dr_rows if dr_stock else rows
-        missing_list = dr_missing if dr_stock else missing
+        if n in dr_stocks:
+            destination, missing_list, extra = dr_rows, dr_missing, dr_stocks[n]
+        elif n in ndx_stocks:
+            destination, missing_list, extra = ndx_rows, ndx_missing, ndx_stocks[n]
+        else:
+            destination, missing_list, extra = rows, missing, None
         d = frames.get(ysym[n])
         if d is None:
             missing_list.append(n)
             if n in prev:
                 destination.append({**prev[n], "stale": True})
             continue
-        s, ch = summarize(d, market, now, None if dr_stock else breadth, [] if dr_stock else outcomes)
+        s, ch = summarize(d, market, now, breadth if extra is None else None,
+                          outcomes if extra is None else [], ndx_breadth if n in nasdaq else None)
         row = {"sym": n, "n": n, **s}
         if ysym[n] in fallback:
             row["source"] = "TradingView"
@@ -653,8 +668,8 @@ def main():
             row["sec"], row["sub"], company = sectors[n]
             if company:
                 row["company"] = company
-        if dr_stock:
-            row.update(company=dr_stock["name"], sec=dr_stock.get("sector", ""), sub=dr_stock.get("industry", ""))
+        if extra is not None:
+            row.update(company=extra["name"], sec=extra.get("sector", ""), sub=extra.get("industry", ""))
         destination.append(row)
         charts[n] = json.dumps(ch, allow_nan=False, separators=(",", ":"))
 
@@ -723,6 +738,12 @@ def main():
             out["riskStale"] = True
         out["drRows"] = dr_rows
         out["drMissing"] = dr_missing
+        out["nasdaq100"] = list(nasdaq)
+        out["nasdaqAsOf"] = catalog["asOf"]
+        out["ndxRows"] = ndx_rows
+        out["ndxMissing"] = ndx_missing
+        out["nasdaqBreadth"] = breadth_series(ndx_breadth, frames.get("^NDX"), len(nasdaq))
+        print(f"Nasdaq-100: {len(nasdaq)} members, {len(ndx_rows)} supplemental price rows; missing fresh prices: {ndx_missing}")
         print(f"US DR supplements: {len(dr_rows)}/{len(dr_stocks)} with price rows; missing fresh prices: {dr_missing}")
         out["sp500Monthly"] = closed_month_prices(frames.get("^GSPC"), now) or previous.get("sp500Monthly", [])
         out["cfnaiMonthly"], out["cfnaiMonthlyStale"] = fetch_cfnai_monthly(
