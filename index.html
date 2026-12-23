@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stage Scanner SET100</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2306222e'/%3E%3Cpath d='M5 23L12 14L18 18L27 7' fill='none' stroke='%233fd6a8' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <meta name="description" content="Stage Analysis scanner for SET100 stocks: classifies each stock into Stage 1-4 using the 30-week moving average, with market overview, filters, watchlist, weekly charts and a position-size calculator. Static site, data refreshed daily by GitHub Actions.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
@@ -372,6 +373,9 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
 #pf-add,#pf-form button[type=submit]{background:var(--ink);color:var(--card)}
 #pf-message:empty,#pf-allocation:empty,#pf-alerts:empty{display:none}
 #pf-message{font-weight:600}
+#pf-save:disabled{opacity:.55;cursor:wait}
+#watch-error:empty{display:none}
+#watch-error{position:fixed;z-index:10;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92vw,450px);box-shadow:var(--sh);pointer-events:none}
 @media(max-width:680px){.pf-grid,.pf-columns{grid-template-columns:minmax(0,1fr)}}
 .so-options,.so-checks,#so-list{display:grid;gap:12px;margin:14px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
 #so-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))}
@@ -386,6 +390,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
 </style>
 </head>
 <body>
+<div id="watch-error" class="wf-warn" role="alert"></div>
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gt">
   <div class="card">
     <h2 id="gt">ใช้เพื่อการศึกษาเท่านั้น</h2>
@@ -458,10 +463,11 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
  <details class="card small" id="data-health" style="margin:10px 0;padding:10px 14px">
   <summary id="health-summary">สถานะข้อมูล · กำลังตรวจสอบ</summary>
   <div id="health-sources" class="kgrid"></div>
-  <p class="mute">เวลาที่แสดงคือเวลาตรวจแหล่งข้อมูล ตรวจวันที่ราคาและสัปดาห์ปิดของหุ้นแต่ละตัวประกอบ</p>
+  <p class="mute">เวลาที่แสดงคือเวลาตรวจแหล่งข้อมูล ตั้งรอบไทย 18:30 น. และสหรัฐฯ 05:30 น. ตามเวลาไทย ข้อมูลขึ้นหลังประมวลผลเสร็จ ตรวจวันที่ราคาปิดที่แสดงแยกในแต่ละตลาด</p>
  </details>
  <section class="view" id="v-market">
   <div class="stack">
+   <div class="small mute" id="price-session"></div>
    <div class="card alert hide" id="alerts" aria-live="polite"><b>หุ้นที่จับตามีความเปลี่ยนแปลง</b><ul id="alist"></ul></div>
    <div class="two">
     <div class="card">
@@ -589,13 +595,16 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
      <h3>หุ้นในสัปดาห์ที่เลือก</h3>
      <div id="rp-list" class="rp-scroll"></div>
      <p class="small mute">ใช้รายชื่อสมาชิกปัจจุบันย้อนหลัง จึงขาดหุ้นที่ออกจากดัชนีและอาจรวมหุ้นก่อนเข้าดัชนี สัญญาณซ้ำและช่วงถือทับซ้อนกันได้ ผลตอบแทนราคาไม่รวมปันผล ค่าธรรมเนียม หรือความคลาดเคลื่อนในการซื้อขาย ไม่ใช่ผลตอบแทนพอร์ต</p>
-     <details class="small"><summary>วิธีอ่านและข้อจำกัด</summary>เลือกวันแล้วระบบจะย้อนถึงวันศุกร์ล่าสุดไม่เกินวันนั้น กราฟแสดงราคาอ้างอิงถึงสัปดาห์ที่เลือกเท่านั้น ใช้ ORBIT และ Radar จากราคาย้อนหลังสูงสุด 10 ปี ช่วงตั้งต้นยาวกว่าหน้าสแกนและผู้ให้ข้อมูลอาจปรับราคาเก่า จึงอาจต่างจากสัญญาณที่เคยเผยแพร่ ราคาเริ่มต้นปกติใช้ราคาปิดสัปดาห์ถัดไป ตัวเลือกราคาปิดสัปดาห์สัญญาณใช้ศึกษาทางสถิติเท่านั้น 1/3/6/12 เดือนประมาณด้วย 4/13/26/52 สัปดาห์ ตารางรายตัวแสดงผลเฉพาะหุ้น ส่วนตารางรวมเปรียบเทียบกับตัวอ้างอิงในวันเดียวกัน</details>
+     <details class="small"><summary>วิธีอ่านและข้อจำกัด</summary>เลือกวันแล้วระบบจะย้อนถึงวันศุกร์ล่าสุดไม่เกินวันนั้น กราฟแสดงราคาอ้างอิงถึงสัปดาห์ที่เลือกเท่านั้น ใช้ ORBIT และ Radar จากราคาย้อนหลังสูงสุด 10 ปี ใช้ช่วงตั้งต้นเดียวกับหน้าสแกน ผู้ให้ข้อมูลอาจปรับราคาเก่า จึงอาจต่างจากสัญญาณที่เคยเผยแพร่ ราคาเริ่มต้นปกติใช้ราคาปิดสัปดาห์ถัดไป ตัวเลือกราคาปิดสัปดาห์สัญญาณใช้ศึกษาทางสถิติเท่านั้น 1/3/6/12 เดือนประมาณด้วย 4/13/26/52 สัปดาห์ ตารางรายตัวแสดงผลเฉพาะหุ้น ส่วนตารางรวมเปรียบเทียบกับตัวอ้างอิงในวันเดียวกัน</details>
     </section>
    </div>
   </div>
  </section>
- <section class="view" id="v-analysis" aria-labelledby="analysis-title">
+ <section class="view" id="v-analysis" aria-label="วิเคราะห์ตลาด">
   <div class="stack">
+   <article class="analysis-banner" id="daily-brief" aria-live="polite"></article>
+   <details class="card analysis-panel" id="analysis-archive">
+    <summary id="archive-label">รายงาน NEXUS ที่ผ่านการตรวจ</summary>
    <div class="analysis-banner">
     <div class="stack">
      <div class="analysis-meta"><span id="analysis-status" class="analysis-status"></span><span class="small" id="analysis-asof"></span></div>
@@ -607,20 +616,12 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
      <div id="analysis-returns" class="analysis-returns"></div>
     </div>
    </div>
-  <a class="rp-link" href="#smart">Smart Opportunity · คัดหุ้นเริ่มขาขึ้น ›</a>
-  <a class="rp-link" href="#fundamental">วิเคราะห์พื้นฐานและจำลองมูลค่า ›</a>
-  <a class="rp-link" href="#replay">ย้อนดูสัญญาณและทดสอบย้อนหลัง ›</a>
-   <article class="card analysis-panel" id="analysis-risk"></article>
-   <article class="card analysis-panel" id="breadth-history"></article>
-   <div class="analysis-columns">
+   <div class="stack">
     <article class="card analysis-panel" aria-labelledby="analysis-brief-title">
      <h3 id="analysis-brief-title">มุมมองตลาดจาก NEXUS</h3>
      <ul class="analysis-note" id="analysis-brief"></ul>
     </article>
-    <article class="card analysis-panel" aria-labelledby="analysis-breadth-title">
-     <h3 id="analysis-breadth-title">หุ้นแต่ละ Stage · ORBIT</h3>
-     <div id="analysis-breadth"></div>
-    </article>
+
    </div>
    <article class="card analysis-panel" aria-labelledby="analysis-sector-title">
     <div class="analysis-sector-head">
@@ -638,6 +639,16 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
     <ul class="analysis-note" id="analysis-macro"></ul>
    </article>
    <p class="small mute analysis-source" id="analysis-source"></p>
+   </details>
+  <a class="rp-link" href="#smart">Smart Opportunity · คัดหุ้นเริ่มขาขึ้น ›</a>
+  <a class="rp-link" href="#fundamental">วิเคราะห์พื้นฐานและจำลองมูลค่า ›</a>
+  <a class="rp-link" href="#replay">ย้อนดูสัญญาณและทดสอบย้อนหลัง ›</a>
+   <article class="card analysis-panel" id="analysis-risk"></article>
+   <article class="card analysis-panel" id="breadth-history"></article>
+    <article class="card analysis-panel" aria-labelledby="analysis-breadth-title">
+     <h3 id="analysis-breadth-title">หุ้นแต่ละ Stage · ORBIT</h3>
+     <div id="analysis-breadth"></div>
+    </article>
   </div>
  </section>
 
@@ -775,8 +786,8 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
      <label id="pf-pricebox">ราคา DR ล่าสุด (บาท)<input type="number" id="pf-price" min="0.00000001" step="any"></label>
      <label id="pf-asofbox">วันที่ราคา DR<input type="date" id="pf-asof"></label>
     </div>
-    <p class="small mute" id="pf-hint"></p>
-    <div class="rp-controls"><button type="submit">บันทึก</button><button type="button" id="pf-cancel">ยกเลิก</button></div>
+    <p class="small mute" id="pf-hint" role="status"></p>
+    <div class="rp-controls"><button type="submit" id="pf-save">บันทึก</button><button type="button" id="pf-cancel">ยกเลิก</button></div>
    </form>
    <div id="pf-alerts"></div>
    <div class="pf-columns" id="pf-allocation"></div>
@@ -911,7 +922,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
    </div>
    <div class="kgrid" id="dkv"></div>
    <section id="nexus" class="hide" aria-labelledby="nexus-title">
-    <h3 id="nexus-title">บริบทจาก NEXUS</h3>
+    <h3 id="nexus-title">ข่าวรายบริษัทและบริบทจาก NEXUS</h3>
     <p class="small mute" id="nexus-price"></p>
     <p id="nexus-week"></p>
     <p class="small mute" id="nexus-stage-review"></p>
@@ -938,7 +949,7 @@ async function refreshHealth(){
   const id=++healthSequence;
   const sources={th:"หุ้นไทย",thFund:"พื้นฐานไทย",members:"สมาชิก S&P 500",us:"หุ้นสหรัฐฯ และ DR",usFund:"พื้นฐานสหรัฐฯ",sec:"งบ SEC",global:"ตลาดโลก",risk:"ความเสี่ยงตลาด"};
   const labels={Updated:"อัปเดตแล้ว",Partial:"ข้อมูลบางส่วน",Stale:"ใช้รอบก่อน",Failed:"โหลดไม่สำเร็จ",Pending:"รอตรวจ"};
-  const detail=item=>item?.reason==="contact"?"รอตั้งค่าอีเมลติดต่อ SEC":item?.missing?.length?"ขาด "+item.missing.slice(0,6).join(", ")+(item.missing.length>6?" …":""):"";
+  const detail=item=>item?.reason==="retained"?"ต้นทางส่งราคาเก่า จึงคงราคาปิดที่ใหม่กว่าไว้":item?.reason==="contact"?"รอตั้งค่าอีเมลติดต่อ SEC":item?.missing?.length?"ขาดหรือเก่ากว่ารอบตลาด · "+item.missing.slice(0,6).map(x=>x==="^SET.BK"?"ประวัติดัชนี SET":x).join(", ")+(item.missing.length>6?" …":""):"";
   const stamp=d=>d?new Date(d).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Bangkok"}):"";
   try{
     const res=await fetch("data/health.json",{cache:"no-store"});
@@ -1038,7 +1049,7 @@ function renderRating(row){
   const value=n=>n==null?"ข้อมูลไม่พอ":n+"/50";
   const grade=p.total==null?"ข้อมูลไม่พอสำหรับเรตติ้งรวม":`${ratingGrade(p.total)} · ${p.total}/100`;
   const orbitPoints=p.stagePoints==null||p.technical==null?"ข้อมูลไม่พอ":p.stagePoints+"/25";
-  const trend=row.trendTemplate?.length===7
+  const trend=!row.stale&&row.trendTemplate?.length===7
     ? `<ul class="rating-breakdown">${trendLabels.map((name,i)=>{
       const passed=row.trendTemplate[i];
       const label=passed===true?"ผ่าน":passed===false?"ไม่ผ่าน":"ข้อมูลไม่พอ";
@@ -1080,10 +1091,10 @@ function enrich(list,bench,reference=null){
     Object.assign(r,classify(r));
     const ma=latestOrbitWeek(r)?.s30;
     r.d30=ma?(r.c/ma-1)*100:null;
-    r.dh=r.h52?(r.c/r.h52-1)*100:null;
-    r.dl=r.l52?(r.c/r.l52-1)*100:null;
+    r.dh=!r.stale&&r.h52?(r.c/r.h52-1)*100:null;
+    r.dl=!r.stale&&r.l52?(r.c/r.l52-1)*100:null;
     r.raw=!r.stale&&[r.p3,r.p6,r.pY].every(Number.isFinite)?0.4*r.p3+0.3*r.p6+0.3*r.pY:null;
-    r.vsB=bench&&r.p6!=null&&bench.p6!=null&&r.date===bench.date?r.p6-bench.p6:null;
+    r.vsB=bench&&!bench.stale&&!r.stale&&r.p6!=null&&bench.p6!=null&&r.date===bench.date?r.p6-bench.p6:null;
   });
   const universe=reference||list,dates=new Map();
   for(const x of universe)if(x.date&&!x.stale)dates.set(x.date,(dates.get(x.date)||0)+1);
@@ -1094,7 +1105,7 @@ function enrich(list,bench,reference=null){
   }
   list.forEach(r=>{
     r.bo=!r.stale&&Boolean(latestOrbitWeek(r)?.breakout);
-    r.nh=r.dh!=null&&r.dh>=-5;
+    r.nh=!r.stale&&!!session&&r.date===session&&r.dh!=null&&r.dh>=-5;
     r.pick=r.st===pickRule.stage&&r.rs>=pickRule.minRS&&r.dh!=null&&r.dh>=-pickRule.withinHigh;
     r.investmentRating=ratingParts(r).total;
     r.hd=r.st===2?(r.d30>=0?"ถือต่อ":"ระวัง"):r.st===3?"ลดน้ำหนัก":r.st===4?"ไม่ถือ":r.st===1?"รอ":"–";
@@ -1120,10 +1131,14 @@ async function loadData(force){
   const request=++loadId;
   $("#err").textContent="";
   try{
-    const res=await fetch(MARKETS[market].file+(force?"?t="+Date.now():""),{cache:force?"no-store":"default"});
+    const res=await fetch(MARKETS[market].file+(force?"?t="+Date.now():""),{cache:force?"no-store":"no-cache"});
     if(!res.ok)throw new Error("HTTP "+res.status);
     const d=await res.json();
     if(request!==loadId)return;
+    markPriceDates(d);
+    if(meta.market===d.market&&meta.sessionDate&&(!d.sessionDate||d.sessionDate<meta.sessionDate)){
+      $("#err").textContent="ข้อมูลที่รับมาเก่ากว่าวันที่แสดง จึงคงชุดเดิมไว้";return
+    }
     meta=d;rows=d.rows||[];idxRows=d.indices||[];
     MK[market]={bench:d.benchmark,cur:d.currency||"",lot:d.lot||1};
     srcInfo={live:true,at:Date.parse(d.updated)};
@@ -1131,9 +1146,8 @@ async function loadData(force){
     if(request!==loadId)return;
     render();
     loadEarlyMacdMatches(stockRows(),market,request);
-    // only report stocks that fell back to the previous day's row
-    const miss=rows.filter(r=>r.stale).map(r=>r.n);
-    if(miss.length)$("#err").textContent="วันนี้ดึงข้อมูลไม่ได้ ใช้ข้อมูลรอบก่อน: "+miss.join(", ");
+    const miss=stockRows().filter(r=>r.stale).map(r=>r.n+" ("+(r.date||"–")+")");
+    if(miss.length)$("#err").textContent="ราคาไม่ตรงรอบตลาด · งดใช้คัดหุ้นและรวมยอดพอร์ต · "+miss.slice(0,6).join(", ")+(miss.length>6?" …":"");
   }catch(e){if(request===loadId)$("#err").textContent="โหลดข้อมูลไม่สำเร็จ ("+e.message+") ถ้าเปิดไฟล์จากเครื่องโดยตรง ให้รันเว็บเซิร์ฟเวอร์ เช่น python -m http.server";}
 }
 
@@ -1297,11 +1311,11 @@ function card(r,showWeekly=false,showMarketCap=false){
     ? `<div class="sub">มูลค่าตลาด ${esc(formatMarketCap(cap))}${cap!==null&&r.fund.stale?" · ข้อมูลรอบก่อน":""}</div>`
     : "";
   const rating=r.investmentRating;
-  const trend=r.trendTemplate?.filter(Boolean).length;
+  const trend=r.stale?null:r.trendTemplate?.filter(Boolean).length;
   const ratingLine=[rating!=null?`เรตติ้ง ${ratingGrade(rating)} · ${rating}/100`:"",trend!=null?`Minervini ${trend}/7`:""].filter(Boolean).join(" · ");
   const distanceText=sortK==="dl" ? "Low "+pc(r.dl,1)
     : highLabel(r.dh);
-  const tag=oldWeek(r)?'<span class="tag c3">ข้อมูลสัปดาห์ไม่เป็นปัจจุบัน</span>':r.bo?'<span class="tag c2">Breakout</span>':r.nh&&r.st===2?'<span class="tag c2">ใกล้ High</span>':"";
+  const tag=r.stale?'<span class="tag c3">ราคาค้าง · '+esc(r.date||"–")+'</span>':oldWeek(r)?'<span class="tag c3">ข้อมูลสัปดาห์ไม่เป็นปัจจุบัน</span>':r.bo?'<span class="tag c2">Breakout</span>':r.nh&&r.st===2?'<span class="tag c2">ใกล้ High</span>':"";
   return `<div class="stk" role="button" tabindex="0" data-s="${esc(r.sym)}" aria-label="${esc(r.n)} Stage ${r.st}">
 <span class="bar k${r.st}"></span>
 <div><div class="nm">${esc(r.n)} <span class="pill k${r.st}">S${r.st||"–"}</span> ${tag} <orbit-macd class="tag">MACD Wk …</orbit-macd></div>
@@ -1518,11 +1532,11 @@ function render(){
   enrich(drPriceRows(),bench,rows);
   // hero
   if(bench){
-    $("#mname").textContent="สภาพตลาด · วัดจาก "+bench.n;
+    $("#mname").textContent="สภาพตลาด · วัดจาก "+bench.n+(market==="th"&&bench.sym==="TDEX.BK"?" · ใช้แทน SET":"");
     $("#ring").className="ring k"+bench.st;$("#ring").innerHTML=`<span>S${bench.st||"–"}<small>${STN[bench.st]}</small></span>`;
     const week=latestOrbitWeek(bench);
     $("#mtitle").textContent=week?"ORBIT Stage "+bench.st+" "+STN[bench.st]+" · "+week.week:"รอข้อมูล ORBIT สัปดาห์ปิด";
-    $("#mtext").textContent=MTX[bench.st];
+    $("#mtext").textContent=bench.stale?"ดัชนีวันที่ "+(bench.date||"–")+" ไม่ตรงวันที่ราคา "+(meta.sessionDate||"–")+" · งดเทียบผลตอบแทน":MTX[bench.st];
     $("#facts").innerHTML=[["ราคา",f(bench.c)],["SMA30W สัปดาห์ปิด",f(week?.s30)],["ห่างเส้น",pc(week?.s30?(bench.c/week.s30-1)*100:null)]].map(([k,v])=>`<div class="fact"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
   }else{$("#ring").className="ring k0";$("#ring").textContent="–";$("#mtitle").textContent=rows.length?"ไม่มีข้อมูลดัชนี":"ยังไม่มีข้อมูล";$("#mtext").textContent=rows.length?"":"รอข้อมูลจาก data/th.json";$("#facts").innerHTML=""}
   const cnt=[1,2,3,4].map(s=>rows.filter(r=>r.st===s).length), tot=cnt.reduce((a,b)=>a+b,0)||1;
@@ -1536,7 +1550,10 @@ function render(){
     return r.gics&&n?`<button class="sec" data-go="scan" data-sec="${esc(r.gics)}"><span>${esc(r.n)} <span class="mute small">${n} ตัว ›</span></span><span class="pill k${r.st}">S${r.st||"–"}</span></button>`:`<div class="sec"><span>${esc(r.n)}</span><span class="pill k${r.st}">S${r.st||"–"}</span></div>`}).join("")||'<span class="mute small">ไม่มีข้อมูล</span>';
   renderRotation(bench);
   // status
-  $("#dot").className="dot"+(srcInfo.live?" on":"");
+  $("#dot").className="dot"+(srcInfo.live&&meta.sessionDate&&!stockRows().some(r=>r.stale)&&!bench?.stale?" on":"");
+  const spot=meta.spot;
+  const setClose=market==="th"&&spot?.date&&spot.date===meta.sessionDate&&spot.sym==="^SET.BK"?" · SET "+f(spot.c,2)+" จุด ("+spot.source+")":"";
+  $("#price-session").textContent=meta.market===market?"ราคาปิด "+(meta.sessionDate||"ยังยืนยันวันไม่ได้")+setClose:"";
   $("#src").textContent=srcInfo.live?"อัปเดต "+new Date(srcInfo.at).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"ยังไม่มีข้อมูล";
   checkAlerts();scan();wl();
   if(view==="scan")drawRadar();
@@ -1585,9 +1602,29 @@ function watchDelta(row, marketKey, today, items) {
   }).sort((a,b)=>b.date.localeCompare(a.date));
   return {stage,news};
 }
+function currentEvents(row){
+  const today=calToday(),start=calOffset(today,-6);
+  const events=nexusItems.filter(item=>item.date>=start&&item.date<=today);
+  const doc=market==="us"&&row.secReport;
+  if(doc&&doc.filed>=start&&doc.filed<=today&&/^https:\/\/www\.sec\.gov\/Archives\//.test(doc.url)){
+    events.push({market:"us",scope:"stock",symbol:row.sym,label:"FACT",source:"SEC EDGAR",date:doc.filed,
+      title:"ยื่นงบ "+doc.form+" งวดสิ้นสุด "+doc.end,url:doc.url});
+  }
+  return events;
+}
+function refreshWatchedFilings(){
+  if(market!=="us"||!watch.size||meta.market!=="us")return;
+  const request=loadId;
+  getSecFundamentals().then(snapshot=>{
+    if(!snapshot||market!=="us"||loadId!==request)return;
+    for(const row of stockRows())row.secReport=snapshot.rows?.[row.sym];
+    renderWatchDelta(stockRows().filter(row=>watch.has(row.sym)).sort(sorter));
+    if(selSym&&watch.has(selSym)&&stockRow(selSym))renderNexus(stockRow(selSym),true);
+  });
+}
 function renderWatchDelta(list){
   const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-  const entries=list.map(row=>({row,...watchDelta(row,market,today,nexusItems)}))
+  const entries=list.map(row=>({row,...watchDelta(row,market,today,currentEvents(row))}))
     .filter(({stage,news})=>stage||news.length);
   $("#watch-delta").classList.toggle("hide",!list.length);
   const emptyText=list.some(row=>weeklyComparison(row).to) ? "ยังไม่มีสัญญาณเข้า/ออก Stage 2 หรือข่าวรายบริษัทในช่วงที่ตรวจ" : "รอข้อมูลสัปดาห์ปิดสำหรับตรวจ Stage · ยังไม่มีข่าวรายบริษัทในช่วงที่ตรวจ";
@@ -1595,22 +1632,24 @@ function renderWatchDelta(list){
     <article class="card">
       <button class="ghost delta-stock" type="button" data-s="${esc(row.sym)}">${esc(row.n)}${companyName(row)? " · "+esc(companyName(row)) : ""}</button>
       ${stage?`<div class="small">ORBIT Stage ${stage.from} → ${stage.to} · สัปดาห์สิ้นสุด ${esc(stage.week)} · Yahoo Finance</div>`:""}
-      ${news.map(item=>`<div class="small">FACT · ${esc(item.date)} · ${esc(item.title)} · NEXUS · <a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.source)} ↗</a></div>`).join("")}
+      ${news.map(item=>`<div class="small">FACT · ${esc(item.date)} · ${esc(item.title)} · <a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.source)} ↗</a></div>`).join("")}
     </article>`).join("")||`<p class="small mute">${emptyText}</p>`;
 }
 function wl(){
   const L=stockRows().filter(r=>watch.has(r.sym)).sort(sorter);
   renderWatchDelta(L);
+  refreshWatchedFilings();
   $("#wcnt").textContent=L.length?L.length+" ตัว":"";
   $("#wlist").innerHTML=L.map(r=>card(r,true,sortK==="mcap")).join("")||'<div class="empty card">ยังไม่มีหุ้นในรายการจับตา<br>ไปที่ “สแกนหุ้น” แล้วกด ☆ ที่หุ้นที่สนใจ</div>';
 }
 /* ---------- alerts ---------- */
-function checkAlerts(){
-  const key="ss_seen_"+market, seen=ls.get(key,{}), out=[];
+function checkAlerts(added=null){
+  const key="ss_seen_"+market,saved=ls.get(key,{}),out=[];
+  const seen=saved&&typeof saved==="object"&&!Array.isArray(saved)?saved:{};
   stockRows().forEach(r=>{if(!watch.has(r.sym))return;const o=seen[r.sym];
     const week=latestOrbitWeek(r);
     if(r.stale||!week)return;
-    if(o?.orbitWeek && o.orbitWeek < week.week){
+    if(r.sym!==added&&o?.orbitWeek && o.orbitWeek < week.week){
       if(o.st!==r.st)out.push(`${r.n}: ORBIT Stage ${o.st} → ${r.st}`);
       if(r.bo)out.push(`${r.n}: Breakout สัปดาห์ปิด · วอลุ่ม ${f(week.rvol,2)} เท่า`);
     }
@@ -1646,11 +1685,11 @@ function nexusMatches(item, marketKey, row) {
 function renderNexus(row, watched) {
   $("#nexus").classList.toggle("hide", !watched);
   if (!watched) return;
-  $("#nexus-price").textContent = "ราคาปิดจาก Yahoo Finance · " + (row.date || "ไม่ระบุวันที่") +
+  $("#nexus-price").textContent = "ราคาปิดจาก "+(row.source||"Yahoo Finance")+" · " + (row.date || "ไม่ระบุวันที่") +
     (row.stale ? " · ข้อมูลจากรอบก่อน" : "");
   $("#nexus-week").textContent = "ORBIT · " + weeklyChange(row);
   const scopeNames = {stock: "ข่าวรายบริษัท", sector: "บริบทกลุ่ม", market: "ปฏิทินตลาด"};
-  const items = nexusItems.filter(item => nexusMatches(item, market, row))
+  const items = currentEvents(row).filter(item => nexusMatches(item, market, row))
     .sort((a,b) => b.date.localeCompare(a.date));
   const week=latestOrbitWeek(row)?.week;
   const review=week && items.find(item=>item.scope==="stock" && item.stageWeek===week &&
@@ -1724,7 +1763,7 @@ const secMetrics={
 let secFundamentals;
 function getSecFundamentals(){
   if(!secFundamentals){
-    secFundamentals=fetch("data/fundamentals-us.json").then(response=>{
+    secFundamentals=fetch("data/fundamentals-us.json",{cache:"no-cache"}).then(response=>{
       if(!response.ok) throw Error("SEC snapshot unavailable");
       return response.json();
     }).catch(()=>{
@@ -1820,7 +1859,10 @@ function fillSheet(r){
   const stageTitle=week ? `ORBIT Stage ${r.st} ${STN[r.st]} · ${week.week} · อยู่ ${week.age} สัปดาห์` : oldWeek(r)?"ORBIT · ข้อมูลไม่เป็นปัจจุบัน · สัปดาห์สุดท้าย "+(r.orbitWeeks?.at(-1)?.week||"–"):"ORBIT · รอข้อมูลสัปดาห์ปิด";
   $("#verdict").innerHTML=`<b>${esc(stageTitle)}${r.stale?" · ข้อมูลรอบก่อน":""}</b><span>${esc(STX[r.st])}</span>`;
   const stop=week?.s30?week.s30*0.97:null;
-  $("#dkv").innerHTML=[["ราคา",px(r.c)],["SMA30W สัปดาห์ปิด",px(week?.s30)],["ห่างเส้น",pc(r.d30)],["RS อันดับ",r.rs],["เทียบดัชนี 6 เดือน",pc(r.vsB)],["วอลุ่ม/เฉลี่ย 10 วัน",r.vr==null?"–":f(r.vr,1)+" เท่า"],["52W High / Low",px(r.h52)+" / "+px(r.l52)],["ผลตอบแทน 3/6/12 ด.",pc(r.p3,0)+" "+pc(r.p6,0)+" "+pc(r.pY,0)],["จุดตัดขาดทุนตั้งต้น",px(stop)],["ความชัน SMA30W ย้อน 4 สัปดาห์",pc(r.sl,2)]].map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join("");
+  const ref=idxRows.find(x=>x.sym===meta.benchmark);
+  $("#tosize").disabled=!!r.stale;
+  const comparison=r.stale?"ราคาไม่ตรงรอบ":!ref?"ไม่มีดัชนี":ref.stale||ref.date!==r.date?"ดัชนีคนละวัน":r.vsB==null?"ประวัติไม่พอ":pc(r.vsB);
+  $("#dkv").innerHTML=[["ราคา · "+(r.date||"–")+(r.source?" · "+r.source:""),px(r.c)],["SMA30W สัปดาห์ปิด",px(week?.s30)],["ห่างเส้น",pc(r.d30)],["RS อันดับ",r.rs],["เทียบดัชนี 6 เดือน",comparison],["วอลุ่ม/เฉลี่ย 10 วัน",r.vr==null?"–":f(r.vr,1)+" เท่า"],["52W High / Low",px(r.h52)+" / "+px(r.l52)],["ผลตอบแทน 3/6/12 ด.",pc(r.p3,0)+" "+pc(r.p6,0)+" "+pc(r.pY,0)],["จุดตัดขาดทุนตั้งต้น",px(stop)],["ความชัน SMA30W ย้อน 4 สัปดาห์",pc(r.sl,2)]].map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join("");
 }
 function openSheet(sym){
   const r=stockRow(sym);if(!r)return;
@@ -1836,7 +1878,19 @@ function calc(){
     $("#pres").textContent="สัดส่วนความเสี่ยงและไม้สูงสุดต้องมากกว่า 0 และไม่เกิน 100% หน่วยซื้อขายต้องเป็นจำนวนเต็มบวก";return
   }
   if(!(cap>0&&risk>0&&e>0&&s>0&&e>s)){$("#pres").innerHTML='<div class="small mute">ผลลัพธ์</div><p class="mute">ใส่ราคาซื้อให้สูงกว่าจุดตัดขาดทุน แล้วจำนวนหุ้นที่ซื้อได้จะแสดงที่นี่</p>';return}
-  let sh=Math.floor(cap*risk/(e-s)/lot)*lot;const cap2=Math.floor(cap*mx/e/lot)*lot,capped=sh>cap2;sh=Math.min(sh,cap2);
+  // Align the original decimal inputs before subtraction. Divide only once per lot limit.
+  const inputs=["#pc","#pr","#pe","#ps","#pm"].map(id=>String($(id).value));
+  if(inputs.some(v=>v.length>512)){$("#pres").textContent="ตัวเลขเกินช่วงที่คำนวณได้";return}
+  const decimals=inputs.map(v=>{
+    const [mantissa,exponent=0]=v.toLowerCase().split("e");
+    const [whole,frac=""]=mantissa.split(".");
+    return {digits:BigInt(whole+frac),places:frac.length-Number(exponent)};
+  });
+  const places=Math.max(0,...decimals.map(x=>x.places)),scale=10n**BigInt(places);
+  const [capital,riskPct,entry,stop,maxPct]=decimals.map(x=>x.digits*10n**BigInt(places-x.places));
+  const unit=100n*scale*BigInt(lot);
+  const byRisk=capital*riskPct/((entry-stop)*unit),byCap=capital*maxPct/(entry*unit);
+  const capped=byRisk>byCap,sh=Number((capped?byCap:byRisk)*BigInt(lot));
   const val=sh*e,loss=sh*(e-s);
   if(!Number.isSafeInteger(sh)||sh<0||!Number.isFinite(val+loss)){$("#pres").textContent="ตัวเลขเกินช่วงที่คำนวณได้";return}
   $("#pres").innerHTML=`<div class="small mute">ซื้อได้</div><div class="big">${f(sh,0)}<span style="font-size:20px"> หุ้น</span></div>
@@ -1965,8 +2019,31 @@ function renderSectorChart(){
   }).join("");
   $$("[data-sector-metric]").forEach(button=>button.setAttribute("aria-pressed",button.dataset.sectorMetric===sectorMetric));
 }
+function paintDailyBrief(data,previous=false){
+  const host=$("#daily-brief"),bars=data?.breadth||[],end=bars.at(-1),prior=bars.at(-2);
+  if(!end){host.textContent=previous?"โหลดบทสรุปตลาดไม่สำเร็จ ลองกดรีเฟรช":"กำลังอ่านข้อมูลตลาดสหรัฐฯ";return}
+  const week=end.week,valid=Date.parse(week)-Date.parse(prior?.week)===604800000;
+  const change=valid&&end.price>0&&prior.price>0?100*(end.price/prior.price-1):null;
+  const bench=data.indices?.find(x=>x.sym===data.benchmark);
+  const date=data.sessionDate||bench?.date;
+  const sectors=(data.indices||[]).filter(x=>x.gics&&!x.stale&&date&&x.date===date&&Number.isFinite(x.p3)).sort((a,b)=>b.p3-a.p3);
+  const extremes=sectors.length>1?[sectors[0],sectors.at(-1)]:[];
+  const name=data.benchmark==="^GSPC"?"S&P 500":data.benchmark;
+  const stats=[[name+" · 1 สัปดาห์",pc(change,2)],["เหนือเส้น 200 วัน",end.n200?f(100*end.above200/end.n200,1)+"%":"–"]];
+  const late=previous||Date.parse(week)<Date.now()-10*86400000;
+  host.innerHTML=`<div class="stack">
+    <div class="analysis-meta"><span class="analysis-status">STAGE</span> <span class="small">${late?"ข้อมูลรอบก่อน · ":""}ปิดสัปดาห์ ${esc(week)}</span></div>
+    <h2>สรุปตลาดสหรัฐฯ</h2>
+    <p>Stage 2 มี ${f(end.s2,0)} ตัว · Stage 4 มี ${f(end.s4,0)} ตัว จาก ${f(end.staged,0)} ตัวที่จัด Stage ได้</p>
+    <div class="analysis-returns">${stats.map(([label,value])=>`<div class="analysis-return"><span class="small">${esc(label)}</span><b>${esc(value)}</b></div>`).join("")}</div></div>
+    <div class="stack"><h3>ผลตอบแทนกลุ่ม 3 เดือน</h3><p class="small">ราคา ${esc(date||"–")} · มีข้อมูล ${sectors.length}/11 กลุ่ม</p>
+    ${extremes.map((r,i)=>`<button type="button" class="sec" data-analysis-sector="${esc(r.gics)}"><span>${i?"ต่ำสุด":"สูงสุด"} · ${esc(r.n)} (${esc(r.sym)})</span><b>${pc(r.p3)} ›</b></button>`).join("")||"รอราคาที่ตรงกัน"}
+    <p class="small">คำนวณจากข้อมูลตลาด STAGE · Yahoo Finance</p></div>`;
+}
 function renderAnalysis(){
   const a=publicAnalysis;
+  $("#archive-label").textContent="คลังรายงาน NEXUS · "+a.cutoff+" · "+a.status;
+  paintDailyBrief(riskCache);
   $("#analysis-status").textContent=a.status;
   $("#analysis-asof").textContent="NEXUS · "+a.cutoff;
   $("#analysis-integrity").textContent=a.integrity;
@@ -2016,7 +2093,7 @@ function drawRadar(dr=false){
   1B คือ Stage 1 ที่ปิดตั้งแต่ SMA30W ถึงเหนือเส้น 5% ความชันไม่ติดลบและราคาสูงกว่า 4 สัปดาห์ก่อน<br>
   2A คือ Stage 2 อายุ 1–4 สัปดาห์ ยังปิดเหนือแนวต้านสูงสุด 13 สัปดาห์ก่อนทะลุ โดยทะลุในสัปดาห์เข้า Stage 2 หรือ 3 สัปดาห์ก่อนหน้า<br>
   2C คือ Stage 2 ที่ไม่เข้า 2A และมีอายุอย่างน้อย 26 สัปดาห์หรือสูงกว่า SMA30W ตั้งแต่ 25% ส่วน 2B คือ Stage 2 ที่เหลือ อายุวัดจาก Stage หลัก เครื่องหมาย – คือไม่มีข้อมูลยืนยันจุดทะลุ<br>
-  ${dr?"ใช้สัญญาณหุ้นแม่ ไม่รวมผลค่าเงินและอัตราแปลง DR":`ผลตอบแทนราคา 4 สัปดาห์หลังเข้า 2A ในสัปดาห์แรกของ Stage 2 · ${sample4(meta.earlyForward)} · ใช้สมาชิกปัจจุบันย้อนหลังจากข้อมูลประมาณ 3 ปี ตัวอย่างอาจทับซ้อน ไม่รวมต้นทุนและเงินปันผล`}</details>`;
+  ${dr?"ใช้สัญญาณหุ้นแม่ ไม่รวมผลค่าเงินและอัตราแปลง DR":`ผลตอบแทนราคา 4 สัปดาห์หลังเข้า 2A ในสัปดาห์แรกของ Stage 2 · ${sample4(meta.earlyForward)} · ใช้สมาชิกปัจจุบันย้อนหลังจากข้อมูลที่มีสูงสุด 10 ปี ตัวอย่างอาจทับซ้อน ไม่รวมต้นทุนและเงินปันผล`}</details>`;
   host.querySelectorAll("[data-radar]").forEach(b=>b.onclick=()=>{
     host.dataset.group=b.dataset.radar;
     drawRadar(dr);
@@ -2057,15 +2134,20 @@ async function showRisk(force=false){
     if(!force&&meta.market==="us"&&meta.risk&&(!riskCache||meta.updated>=riskCache.updated))riskCache=meta;
     if(force||!riskCache){
       host.textContent="กำลังโหลด Global Risk";
-      const res=await fetch("data/us.json",{cache:force?"no-store":"default"});
+      const res=await fetch("data/us.json",{cache:force?"no-store":"no-cache"});
       if(!res.ok)throw Error("risk");
       const d=await res.json();
       if(id!==riskRequest)return;
-      riskCache={risk:d.risk,riskStale:d.riskStale,updated:d.updated};
+      markPriceDates(d);
+      riskCache=d;
     }
+    if(view==="analysis")paintDailyBrief(riskCache);
     paintRisk(host,riskCache.risk,riskCache.riskStale);
   }catch{
-    if(id===riskRequest)paintRisk(host,riskCache?.risk,true);
+    if(id===riskRequest){
+      paintRisk(host,riskCache?.risk,true);
+      if(view==="analysis")paintDailyBrief(riskCache,true);
+    }
   }
 }
 function drawBreadth(){
@@ -2233,7 +2315,7 @@ function eventTime(event){
 }
 function renderCalendar(){
   const today=calToday();
-  const watches={th:new Set(ls.get("ss_watch_th",[])),us:new Set(ls.get("ss_watch_us",[]))};
+  const watches={th:readWatch("th")??new Set(),us:readWatch("us")??new Set()};
   const m=$("#cal-market").value,kind=$("#cal-kind").value;
   calEvents=[...macroEvents(),...earningsEvents(calSnap)].sort(calendarOrder);
   const visible=calendarItems(calEvents,m,kind,$("#cal-watch").checked,watches);
@@ -2440,7 +2522,7 @@ async function openUsDr(force=false){
   drRequest=null;
 }
 function loadMarket(){
-  watch=new Set(ls.get("ss_watch_"+market,[]));
+  watch=readWatch(market)??new Set();
   $("#mk").value=view==="portfolio"?"portfolio":view==="global"?"global":view==="dr"?"dr":market;
   loadData(false);
 }
@@ -3100,6 +3182,19 @@ function portfolioLots(input,today){
     return {kind,symbol,date,qty,cost,sector,fx:kind==="us"?fx:null,price:kind==="dr"?price:null,asof:kind==="dr"?asof:null};
   });
 }
+// Legacy snapshots have no sessionDate. Never infer it from indices or DR supplements.
+function markPriceDates(d){
+  if(!d?.rows)return;
+  const days=new Map();
+  for(const r of d.rows)if(!r.stale&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)){
+    days.set(r.date,(days.get(r.date)||0)+1);
+  }
+  const common=[...days].find(([,n])=>n>d.rows.length/2)?.[0];
+  d.sessionDate=common&&(!d.sessionDate||d.sessionDate===common)?common:null;
+  for(const r of [...d.rows,...(d.drRows||[]),...(d.indices||[])]){
+    if(!d.sessionDate||r.date!==d.sessionDate)r.stale=true;
+  }
+}
 function positionValues(lots,feed){
   function quote(series,date){
     if(!date||!series)return null;
@@ -3118,16 +3213,19 @@ function positionValues(lots,feed){
     const asof=dr?drQuotes.get(symbol).asof:row?.date;
     const close=dr?drQuotes.get(symbol).price:row?.c;
     const fx=feed.usTech?.fx,buy=us?lot.fx||quote(fx,date):1,now=us?quote(fx,asof):1;
-    const value=close>0&&now&&asof>=date?qty*close*now:null;
+    const oldPrice=!dr&&!!row&&(row.stale||!!feed[market+"Session"]&&asof!==feed[market+"Session"]);
+    const value=!oldPrice&&close>0&&now&&asof>=date?qty*close*now:null;
     const capital=buy?qty*cost*buy:null;
-    const a=quote(snap?.prices,date),b=quote(snap?.prices,asof);
+    const a=quote(snap?.prices,date);
+    // A stale benchmark must not be compared to a newer closing price.
+    const b=dr?quote(snap?.prices,asof):snap?.prices?.[asof];
     const startFX=dr?quote(fx,date):buy,endFX=dr?quote(fx,asof):now;
     const equivalent=a&&b&&startFX&&endFX&&capital&&value?capital*b/a*endFX/startFX:null;
     const alerts=[],prev=row?.orbitWeeks?.at(-2),last=row?.orbitWeeks?.at(-1);
     const [before,rs]=tech?.rs||[],[oldGap,gap]=tech?.gap||[];
     const level=tech&&date>=tech.first?tech.trail.find(([day])=>day>=date)?.[1]:null;
     const stop=level>0?level:null;
-    const validWeek=!!(row&&!row.stale&&tech&&last&&tech.week===snap.week&&tech.week===last.week&&(!feed[market+"Week"]||last.week===feed[market+"Week"]));
+    const validWeek=!!(row&&!row.stale&&!oldPrice&&tech&&!tech.stale&&last&&tech.week===snap.week&&tech.week===last.week&&(!feed[market+"Week"]||last.week===feed[market+"Week"]));
     if(!validWeek)alerts.push("ข้อมูลสัญญาณไม่ครบหรือคนละสัปดาห์");
     else{
       if(rs==null||gap==null)alerts.push("ประวัติ RS หรือ MACD ยังไม่ครบ");
@@ -3138,7 +3236,9 @@ function positionValues(lots,feed){
       if(stop&&row.c<=stop)alerts.push("ราคาปิดแตะหรือต่ำกว่า ATR Stop");
     }
     if(dr&&asof<feed.usTech?.week)alerts.push("ราคา DR เก่ากว่าสัปดาห์ล่าสุด");
-    if(value==null||capital==null)alerts.push("ไม่รวมในยอดพอร์ต เพราะราคาหรือค่าเงินไม่ครบ");
+    if(oldPrice)alerts.push("ไม่รวมในยอดพอร์ต · ราคาค้างวันที่ "+(asof||"–")+" · รอราคาตรงรอบตลาด");
+    else if(value==null||capital==null)alerts.push("ไม่รวมในยอดพอร์ต เพราะราคาหรือค่าเงินไม่ครบ");
+    else if(!b)alerts.push("งดเทียบตลาด เพราะไม่มีราคาดัชนีตรงวัน");
     return {lot,market,key,asof,close,capital,value,equivalent,alerts,stop:validWeek?stop:null,rs:validWeek?rs:null,stage:validWeek?last.stage:null,week:last?.week,
       sector:lot.sector||row?.sec||"ไม่ระบุกลุ่ม",base:snap?.benchmark};
   });
@@ -3150,7 +3250,7 @@ function portfolioPanel(){
   const pct=n=>Number.isFinite(n)?(n>0?"+":"")+f(n)+"%":"–";
   const change=(a,b)=>a&&b?pct(100*(a/b-1)):"–";
   const amount=n=>n==null?"–":f(n)+" ฿";
-  let feed={th:new Map(),us:new Map(),dr:new Map()},lots=[],editing=-1,raw=null,request=0,blocked=false;
+  let feed={th:new Map(),us:new Map(),dr:new Map()},lots=[],editing=-1,raw=null,request=0,blocked=false,loading=false;
   function read(){
     try{
       raw=localStorage.getItem(storage);
@@ -3207,7 +3307,10 @@ function portfolioPanel(){
     el("unit").textContent="ต้นทุนต่อหน่วย ("+(usd?"USD":"THB")+")";
     el("symbol").placeholder=usd?"AAPL":dr?"รหัส DR":"ADVANC";
     el("codes").innerHTML=[...feed[k].keys()].sort().map(sym=>`<option value="${esc(sym)}"></option>`).join("");
-    el("hint").textContent=dr?"กรอกราคา DR ล่าสุดเป็นบาท สัญญาณเทคนิคใช้หุ้นแม่":"เลือกสัญลักษณ์ในรายการที่ระบบมีราคา";
+    el("save").disabled=loading;
+    el("hint").textContent=loading?"กำลังโหลดรายชื่อหุ้น กรุณารอก่อนบันทึก":
+      !feed[k].size?"โหลดรายชื่อไม่สำเร็จ โปรดลองโหลดข้อมูลใหม่":
+      dr?"กรอกราคา DR ล่าสุดเป็นบาท สัญญาณเทคนิคใช้หุ้นแม่":"เลือกสัญลักษณ์ในรายการที่ระบบมีราคา";
   }
   function edit(i){
     editing=i;
@@ -3223,8 +3326,9 @@ function portfolioPanel(){
   el("cancel").onclick=()=>{form.hidden=true;editing=-1;note("")};
   form.onsubmit=e=>{
     e.preventDefault();
+    if(loading)return;
     const kind=el("kind").value,symbol=el("symbol").value.trim().toUpperCase();
-    if(!feed[kind].has(symbol)&&!(lots[editing]?.symbol===symbol&&lots[editing].kind===kind))return note("ไม่พบสัญลักษณ์ในตลาดที่เลือก โปรดเลือกจากรายการ");
+    if(!feed[kind].has(symbol)&&!(lots[editing]?.symbol===symbol&&lots[editing].kind===kind))return note(feed[kind].size?"ไม่พบสัญลักษณ์ในตลาดที่เลือก โปรดเลือกจากรายการ":"โหลดรายชื่อไม่สำเร็จ โปรดลองโหลดข้อมูลใหม่");
     const lot={kind,symbol,qty:+el("qty").value,cost:+el("cost").value,date:el("date").value,sector:el("sector").value.trim(),fx:kind==="us"?+el("fx").value||null:null,price:kind==="dr"?+el("price").value:null,asof:kind==="dr"?el("asof").value:null};
     if(kind==="dr"&&lot.asof<lot.date)return note("วันที่ราคา DR ต้องไม่ก่อนวันที่ซื้อ");
     const next=lots.slice();
@@ -3262,17 +3366,23 @@ function portfolioPanel(){
   };
   return async function open(){
     const id=++request;
+    loading=true;
+    el("save").disabled=true;
     form.hidden=true;editing=-1;note("");read();
     el("data").textContent="กำลังโหลดราคาและสัญญาณ";renderBook();
     const results=await Promise.allSettled(["data/th.json","data/us.json","data/portfolio-th.json","data/portfolio-us.json","config/us-dr.json"].map(async url=>{
       const res=await fetch(url,{cache:"no-cache"});if(!res.ok)throw Error();return res.json();
     }));
     if(id!==request)return;
+    loading=false;
     const [th,us,thTech,usTech,dr]=results.map(x=>x.value);
+    markPriceDates(th);markPriceDates(us);
     const map=d=>new Map([...(d?.rows||[]),...(d?.drRows||[])].map(x=>[x.sym,x]));
-    feed={th:map(th),us:map(us),thWeek:th?.breadth?.at(-1)?.week,usWeek:us?.breadth?.at(-1)?.week,thTech,usTech,dr:new Map()};
+    feed={th:map(th),us:map(us),thSession:th?.sessionDate,usSession:us?.sessionDate,
+      thWeek:th?.breadth?.at(-1)?.week,usWeek:us?.breadth?.at(-1)?.week,
+      thTech:th?.portfolioStale?null:thTech,usTech:us?.portfolioStale?null:usTech,dr:new Map()};
     for(const [sym,item] of Object.entries(dr?.stocks||{}))for(const code of item.dr)feed.dr.set(code,feed.us.has(sym)?sym:sym.replaceAll(".","-"));
-    el("data").textContent=(results.some(x=>x.status==="rejected")?"ข้อมูลบางส่วนโหลดไม่สำเร็จ · ":"")+"สัปดาห์ไทย "+(thTech?.week||"–")+" · สหรัฐฯ "+(usTech?.week||"–");
+    el("data").textContent=(results.some(x=>x.status==="rejected")?"ข้อมูลบางส่วนโหลดไม่สำเร็จ · ":"")+"ราคาไทย "+(th?.sessionDate||"–")+" · สหรัฐฯ "+(us?.sessionDate||"–")+(th?.portfolioStale||us?.portfolioStale?" · งดใช้สัญญาณที่อัปเดตไม่สำเร็จ":"");
     fields();renderBook();
   };
 }
@@ -3438,6 +3548,7 @@ $("#rf").onclick=()=>{
   loadData(true);
 };
 function selectMarket(value){
+  resetScan();
   if(value!==market){
     for(const key of ["#pe","#ps","#pc"])$(key).value="";
     delete $("#pl").dataset.touched;
@@ -3451,20 +3562,22 @@ function selectMarket(value){
   loadMarket();
   if(view==="replay")openReplay();
 }
+function resetScan({sec="all",stage="all",preset:choice="all"}={}){
+  fSec=sec;fSub="all";preset=choice;fStage=stage;limit=60;$("#q").value="";
+}
 function openAnalysisSector(gics){
-  if(gics){
-    fSec=gics;fSub="all";preset="all";fStage="all";limit=60;$("#q").value="";
-  }
   if(market!=="us"){selectMarket("us");render()}
-  else if(gics)scan();
-  if(gics)go("scan");
+  if(gics){resetScan({sec:gics});scan();go("scan")}
 }
 $("#mk").onchange=e=>{
   const selected=e.target.value;
   if(selected==="portfolio"){go("portfolio");return}
   if(selected==="global"){go("global");return}
-  if(selected==="dr"){go("dr");return}
-  fSec="all";fSub="all";
+  if(selected==="dr"){
+    $("#dr-query").value="";
+    drSector=drSubsector=drTheme="all";
+    go("dr");return;
+  }
   if(view==="dr"||view==="global"||view==="portfolio")go("market");
   selectMarket(selected);
   render();
@@ -3506,9 +3619,63 @@ $("#sort-direction").onclick=()=>{
 };
 updateSortDirection();
 $("#more").onclick=()=>{limit+=60;scan()};
-const toggleWatch=s=>{watch.has(s)?watch.delete(s):watch.add(s);ls.set("ss_watch_"+market,[...watch]);
-  const seen=ls.get("ss_seen_"+market,{}),r=stockRow(s);const week=r&&!r.stale&&latestOrbitWeek(r);if(week){seen[s]={st:r.st,orbitWeek:week.week};ls.set("ss_seen_"+market,seen)}
-  render()};
+let watchErrorTimer;
+function watchError(message){
+  $("#watch-error").textContent=message;
+  clearTimeout(watchErrorTimer);
+  if(message)watchErrorTimer=setTimeout(()=>$("#watch-error").textContent="",7000);
+}
+function readWatch(mkt){
+  try{
+    const saved=JSON.parse(localStorage.getItem("ss_watch_"+mkt)??"[]");
+    if(!Array.isArray(saved)||!saved.every(s=>typeof s==="string"))throw Error();
+    return new Set(saved);
+  }catch{
+    watchError("อ่านรายการจับตาไม่ได้ ระบบหยุดบันทึกเพื่อป้องกันข้อมูลเดิม");
+    return null;
+  }
+}
+function syncWatch(mkt){
+  if(market===mkt){
+    const latest=readWatch(mkt);
+    if(!latest)return;
+    watch=latest;
+    wl();
+    for(const button of $$("[data-w]")){
+      const symbol=button.dataset.w,on=watch.has(symbol);
+      button.classList.toggle("on",on);
+      button.textContent=on?"★":"☆";
+      button.setAttribute("aria-pressed",String(on));
+      button.setAttribute("aria-label",(on?"เลิกจับตา ":"จับตา ")+symbol);
+    }
+    if(selSym&&stockRow(selSym))fillSheet(stockRow(selSym));
+  }
+  if(view==="calendar")renderCalendar();
+}
+addEventListener("storage",event=>{
+  if(event.key===null)syncWatch(market);
+  else if(event.key==="ss_watch_th"||event.key==="ss_watch_us")syncWatch(event.key.slice(-2));
+});
+async function toggleWatch(s){
+  const mkt=market,key="ss_watch_"+mkt,add=!watch.has(s);
+  // Serialize same-origin writers where available and merge only the clicked symbol.
+  function save(){
+    const next=readWatch(mkt);
+    if(!next)return false;
+    if(add)next.add(s);else next.delete(s);
+    localStorage.setItem(key,JSON.stringify([...next]));
+    return true;
+  }
+  try{
+    if(!(await (navigator.locks?navigator.locks.request(key,save):save())))return;
+  }catch{
+    watchError("บันทึกรายการจับตาไม่สำเร็จ ตรวจพื้นที่ว่างและสิทธิ์จัดเก็บข้อมูลในเบราว์เซอร์");
+    return;
+  }
+  watchError("");
+  syncWatch(mkt);
+  if(market===mkt)checkAlerts(add?s:null);
+}
 $("#cal-prev").onclick=()=>moveCalendarMonth(-1);
 $("#cal-next").onclick=()=>moveCalendarMonth(1);
 $("#cal-today").onclick=()=>goCalendarMonth(calToday().slice(0,7));
@@ -3538,7 +3705,8 @@ document.addEventListener("click",e=>{
   const p=e.target.closest("[data-p]");if(p){preset=p.dataset.p;limit=60;scan();return}
   const st=e.target.closest("[data-st]");if(st){fStage=st.dataset.st;limit=60;scan();return}
   const sb=e.target.closest("[data-sub]");if(sb){fSub=sb.dataset.sub;limit=60;scan();return}
-  const g=e.target.closest("[data-go]");if(g){if(g.dataset.preset){preset=g.dataset.preset;fStage="all"}if(g.dataset.stage){fStage=g.dataset.stage;preset="all"}if(g.dataset.sec){fSec=g.dataset.sec;fSub="all";preset="all";fStage="all"}scan();go(g.dataset.go);return}
+  const g=e.target.closest("[data-go]");
+  if(g){resetScan(g.dataset);scan();go(g.dataset.go);return}
   const c=e.target.closest(".stk, .delta-stock");if(c)openSheet(c.dataset.s);
 });
 document.addEventListener("keydown",e=>{
@@ -3547,7 +3715,7 @@ document.addEventListener("keydown",e=>{
 });
 $("#scrim").onclick=closeSheet;$("#close").onclick=closeSheet;
 $("#dstar").onclick=()=>{if(selSym)toggleWatch(selSym)};
-$("#tosize").onclick=()=>{const r=stockRow(selSym);if(!r)return;$("#pe").value=r.c??"";const ma=latestOrbitWeek(r)?.s30;$("#ps").value=ma?+(ma*0.97).toFixed(2):"";$("#pfor").textContent="กำลังคำนวณให้ "+r.n+(ma?" · จุดตัดขาดทุนตั้งไว้ใต้เส้น 30 สัปดาห์ 3% แก้ได้":" · ไม่มี SMA30W ล่าสุด โปรดกรอกจุดตัดเอง");calc();closeSheet();go("sizing")};
+$("#tosize").onclick=()=>{const r=stockRow(selSym);if(!r||r.stale)return;$("#pe").value=r.c??"";const ma=latestOrbitWeek(r)?.s30;$("#ps").value=ma?+(ma*0.97).toFixed(2):"";$("#pfor").textContent="กำลังคำนวณให้ "+r.n+(ma?" · จุดตัดขาดทุนตั้งไว้ใต้เส้น 30 สัปดาห์ 3% แก้ได้":" · ไม่มี SMA30W ล่าสุด โปรดกรอกจุดตัดเอง");calc();closeSheet();go("sizing")};
 ["#pc","#pr","#pe","#ps","#pm","#pl"].forEach(id=>$(id).addEventListener("input",()=>{if(id==="#pl")$("#pl").dataset.touched=1;calc()}));
 if(Object.keys(MARKETS).length<2)$("#mk").classList.add("hide");
 $("#rotation-csv").onchange=e=>openEconomyCsv(e.target);

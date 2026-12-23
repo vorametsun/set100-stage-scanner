@@ -166,11 +166,16 @@ def main():
     for symbol in symbols:
         cik = issuer_map.get(ticker_key(symbol))
         stored = previous.get(symbol)
+        if cik is None:
+            print(f"{symbol}: no current SEC ticker mapping", file=sys.stderr)
         if stored and cik is not None and stored.get("cik") != cik:
+            print(f"{symbol}: issuer changed to CIK {cik}, excluding predecessor filings", file=sys.stderr)
             stored = None
         if cik is not None and cik not in issuers:
             try:
                 issuers[cik] = summarize(download(FACTS.format(cik=cik)), cik)
+                if issuers[cik] is None:
+                    print(f"{symbol}: no eligible periodic facts for CIK {cik}", file=sys.stderr)
                 consecutive_errors = 0
             except (HTTPError, URLError, TimeoutError, ValueError) as exc:
                 if isinstance(exc, HTTPError) and exc.code in (403, 429):
