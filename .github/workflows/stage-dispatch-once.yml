@@ -1,0 +1,18 @@
+name: Request STAGE mobile verification once
+on:
+  push:
+    branches: [qa/stage-push-20261223-1732]
+    paths: ['.github/workflows/stage-dispatch-once.yml']
+permissions:
+  actions: write
+jobs:
+  request:
+    if: github.repository == 'vorametsun/set100-stage-scanner' && github.event.before == '6463fae935319574053dbe0c7d80d9a58634b40c' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Request the existing verification on main without updating market data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo '{"ref":"main","inputs":{"notify":true}}' | gh api --method POST repos/vorametsun/set100-stage-scanner/actions/workflows/stage-test.yml/dispatches --input -
