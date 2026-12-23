@@ -24,7 +24,7 @@ dd+dt{margin-top:1rem}p{font-size:.92rem;color:#3f5a67}
 <p role="status" id="status">กำลังตรวจข้อมูล…</p>
 </main>
 <script>
-const zone = "UTC";
+const zone = "America/New_York";
 const display = (id, value) => { document.getElementById(id).textContent = value; };
 function show(data) {
   if (data.market !== "us" || !data.sessionDate || !data.rows?.length) throw Error();
