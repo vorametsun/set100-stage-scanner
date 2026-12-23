@@ -50,7 +50,7 @@ scan.selectMarket("us");
 assert.deepEqual(scan.state(),["","all","all","all","all",60]);
 
 const saved=new Map();
-const storage={getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)};
+const storage={get length(){return saved.size},key:i=>[...saved.keys()][i],getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)};
 function tab(nav={}){
   return new Function("$","localStorage","navigator",`
     const market="th",view="scan",selSym=null,wl=()=>{},checkAlerts=()=>{},$$=()=>[];
@@ -74,6 +74,15 @@ async function watches(){
   await tab().toggleWatch("TTB");
   b.onStorage({key});
   assert.deepEqual(b.list(),["PTT","TTB"]);
+  // Closing the tab before the async legacy write must preserve the click.
+  const suspended=tab({locks:{request(){return new Promise(()=>{})}}});
+  suspended.toggleWatch("PTTEP");
+  const reloaded=tab();
+  reloaded.onStorage({key:key+":PTTEP"});
+  assert.ok(reloaded.list().includes("PTTEP"));
+  suspended.toggleWatch("PTTEP");
+  reloaded.onStorage({key:key+":PTTEP"});
+  assert.ok(!reloaded.list().includes("PTTEP"));
   const writer=storage.setItem;
   storage.setItem=()=>{throw Error("quota")};
   await b.toggleWatch("PTT");
