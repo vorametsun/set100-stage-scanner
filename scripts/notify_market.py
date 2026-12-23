@@ -33,7 +33,8 @@ def notify(market, day, state, run_id):
     if state == "test":
         key += ":" + run_id
     marker = f"<!-- {key} -->"
-    message = (f"@vorametsun {STATES[state]} · STAGE {title} {day}\n\n"
+    label = f" · {market.upper()}-{run_id[-4:]}" if state == "test" else ""
+    message = (f"@vorametsun {STATES[state]} · STAGE {title}{label} {day}\n\n"
                f"[ผลตรวจ](https://github.com/{REPO}/actions/runs/{run_id})\n\n{marker}")
     path = f"issues/{number}/comments"
     for attempt in range(3):
