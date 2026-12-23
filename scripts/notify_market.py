@@ -1,0 +1,60 @@
+"""Publish only public, structured market status. Issue discussions never control a run."""
+import argparse
+from datetime import date
+import json
+import os
+import re
+import time
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+
+REPO = "vorametsun/set100-stage-scanner"
+CHANNELS = {"th": (48, "ตลาดไทย"), "us": (49, "ตลาดสหรัฐฯ")}
+STATES = {"test": "🔔 ทดสอบ · ตรวจข้อมูลย้อนหลังผ่าน", "ok": "✅ ตรวจข้อมูลและเว็บผ่าน",
+          "failed": "⚠️ พบปัญหาในการอัปเดต", "recovered": "✅ ตรวจซ้ำผ่านหลังแก้ไข"}
+
+
+def github(path, payload=None):
+    request = Request("https://api.github.com/repos/" + REPO + "/" + path,
+                      headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                               "Accept": "application/vnd.github+json", "Content-Type": "application/json"},
+                      data=json.dumps(payload).encode() if payload is not None else None)
+    with urlopen(request, timeout=25) as response:
+        return json.load(response)
+
+
+def notify(market, day, state, run_id):
+    if os.environ.get("GITHUB_REPOSITORY") != REPO or not re.fullmatch(r"[0-9]+", run_id):
+        raise ValueError("Unexpected repository or run")
+    if date.fromisoformat(day).isoformat() != day:
+        raise ValueError("Invalid session")
+    number, title = CHANNELS[market]
+    key = f"stage:{market}:{day}:{state}"
+    if state == "test":
+        key += ":" + run_id
+    marker = f"<!-- {key} -->"
+    message = (f"@vorametsun {STATES[state]} · STAGE {title} {day}\n\n"
+               f"[ผลตรวจ](https://github.com/{REPO}/actions/runs/{run_id})\n\n{marker}")
+    path = f"issues/{number}/comments"
+    for attempt in range(3):
+        try:
+            recent = github(path + "?per_page=50&sort=created&direction=desc")
+            if any(c["user"]["login"] == "github-actions[bot]" and marker in c["body"] for c in recent):
+                print(f"Already notified: {key}")
+                return
+            posted = github(path, {"body": message})
+            print(posted["html_url"])
+            return
+        except (URLError, TimeoutError) as exc:
+            if (isinstance(exc, HTTPError) and exc.code not in (429, 500, 502, 503, 504)) or attempt == 2:
+                raise
+            time.sleep(5 * (attempt + 1))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("market", choices=CHANNELS)
+    parser.add_argument("day")
+    parser.add_argument("state", choices=STATES)
+    args = parser.parse_args()
+    notify(args.market, args.day, args.state, os.environ["GITHUB_RUN_ID"])
