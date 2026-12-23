@@ -20,10 +20,10 @@ const api=new Function(`
 const day="2026-12-22",past="2026-08-11",week="2026-12-18";
 const x={date:day,c:12.15,h52:12.25,p3:1,p6:2,pY:3,orbitWeeks:[{week,stage:2,s30:11}]};
 const d={rows:[{...x,sym:"A"},{...x,sym:"B"},{...x,sym:"BANPU",date:past,c:14.6,h52:15.3}],
-  indices:[{date:week,p6:1}],drRows:[{...x,date:past}]};
+  indices:[{date:week,p6:1}],drRows:[{...x,date:past}],ndxRows:[{...x,date:past}]};
 api.markPriceDates(d);
 assert.equal(d.sessionDate,day);
-assert.ok(d.indices[0].stale&&d.drRows[0].stale);
+assert.ok(d.indices[0].stale&&d.drRows[0].stale&&d.ndxRows[0].stale);
 const [ok,,old]=api.enrich(d.rows,d.indices[0]);
 assert.equal(ok.vsB,null);assert.ok(ok.nh);
 assert.equal(old.st,0);assert.equal(old.nh,false);assert.equal(old.rs,null);

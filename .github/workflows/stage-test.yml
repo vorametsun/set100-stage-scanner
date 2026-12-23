@@ -4,10 +4,6 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/*.yml'
-      - 'scripts/check_*.py'
-      - 'scripts/market_calendar.py'
-      - 'scripts/notify_market.py'
-      - 'scripts/stage_round.py'
       - 'tests/*.py'
       - 'tests/*.cjs'
       - 'scripts/*.py'
@@ -41,6 +37,8 @@ jobs:
           node tests/portfolio.cjs
           node tests/strategy-study.cjs
           node tests/freshness.cjs
+          node tests/ndx_comparison.cjs
+          node tests/ndx_ui.cjs --snapshot
           python tests/sec_coverage.py
           python tests/integrity.py
           python tests/market_calendar.py
@@ -51,6 +49,14 @@ jobs:
           python tests/price_quality.py
           python tests/nasdaq100.py
           python tests/ndx_data.py
+      - name: Verify the candidate before publishing
+        if: github.event_name == 'pull_request'
+        run: |
+          for market in th us; do
+            day=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["sessionDate"])' "data/$market.json")
+            python scripts/check_market.py "$market" "$day"
+          done
+          git diff --exit-code -- data config
       - name: Verify both market snapshots against public data
         if: github.event_name == 'workflow_dispatch'
         run: |

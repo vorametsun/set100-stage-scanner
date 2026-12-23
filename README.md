@@ -33,7 +33,8 @@ A static Stage Analysis scanner for Thai SET100 stocks. Plain HTML/JS, no build 
 - **รันในเครื่อง:** `pip install -r requirements.txt && python scripts/fetch_data.py th && python -m http.server` แล้วเปิด http://localhost:8000
 - **ดูหุ้นตามกลุ่ม (หุ้น US):** กดกลุ่มในหน้าภาพรวม หรือเลือกกลุ่มในหน้าสแกน กลุ่มเทคโนโลยีจะแยกกลุ่มย่อย (ชิป, ซอฟต์แวร์ ฯลฯ) และธีมที่จัดเองใน `config/themes.json`
 - **DR หุ้นสหรัฐฯ:** เลือกในเมนูตลาดหรือเปิด `#dr` ค้นจากชื่อหุ้นแม่ ชื่อบริษัท หรือรหัส DR กดการ์ดเพื่อเปิดข้อมูลหุ้นแม่ที่มีราคาและกราฟจากแหล่งข้อมูลเดิม หุ้นแม่นอก S&P 500 ได้ใช้เกณฑ์ ORBIT, Minervini และเรตติ้งเดียวกัน ค่า RS เทียบหุ้นใน S&P 500 ที่มีผลตอบแทนครบและมีวันที่ราคาเดียวกัน รายชื่อใน `config/us-dr.json` คัดจากรายการ DR โดยใช้ตลาดและรหัสหลักทรัพย์อ้างอิง ตัวกรองใช้ Sector และกลุ่มย่อยจากชุดข้อมูล S&P 500 เมื่อมีข้อมูล ส่วนหุ้นนอกชุดใช้ข้อมูลกลุ่มจาก Nasdaq Stock Screener และโปรไฟล์ที่ระบุใน `classificationSources` ของไฟล์เดียวกัน รายชื่อ Theme ใช้ชุดเดียวกับ S&P 500 ตรวจสอบสถานะและราคา DR ผ่านลิงก์ SET และอัปเดตรายการผ่าน Pull Request
-- **หุ้น US (S&P 500):** มีแล้ว เลือกที่มุมขวาบน ตั้งเวลาทำงาน 05:30 น. เวลาไทยหลังตลาด US ปิด รายชื่ออยู่ใน `config/sp500.txt`
+- **หุ้นสหรัฐฯ** เลือก S&P 500, Nasdaq-100 (`#ndx`), All US (`#all-us`) หรือหุ้นแม่ DR (`#dr`) ในเมนูตลาด หุ้นที่อยู่หลายกลุ่มใช้ราคา กราฟ และงบชุดเดียวกัน ทุกกลุ่มอัปเดตพร้อมกันรอบ 05:30 น. ตามเวลาไทยและรับแจ้งเตือนรอบสหรัฐฯ เดิม
+- **เปรียบเทียบ S&P 500 กับ Nasdaq-100** ดูสัดส่วนหุ้น Stage 2 จากหุ้นที่จัด Stage ได้ในสัปดาห์ปิดเดียวกัน กดจำนวนหุ้นที่เข้าหรือออก Stage 2 เพื่อดูรายชื่อใน Scanner ระบบนับการเปลี่ยนแปลงเฉพาะหุ้นที่มีข้อมูลสองสัปดาห์ติดกัน ในมุมมอง Nasdaq-100 ค่า RS จัดอันดับในกลุ่มสมาชิก ส่วนผลตอบแทน 6 เดือนเทียบกับดัชนี Nasdaq-100 (`^NDX`) ณ วันราคาเดียวกัน
 - **สิ่งที่เปลี่ยน:** หน้า Watchlist แสดงหุ้นที่เข้าหรือออก Stage 2 ระหว่างสองสัปดาห์ที่ปิดแล้ว หรือมีข่าว FACT รายบริษัทที่มีต้นทางและวันที่ในช่วง 7 วันปฏิทิน (ICT) หุ้นหนึ่งตัวแสดงเพียงครั้งเดียว
 - **บริษัทและพื้นฐาน:** เปิดรายละเอียดหุ้นเพื่อดูชื่อและประเภทธุรกิจ ทุกหุ้นแสดงตัวเลขพื้นฐานอัตโนมัติ (P/E, P/BV, ROE, อัตรากำไร, การเติบโต, ปันผล, มูลค่าตลาด, วันประกาศงบ) จาก TradingView สำรองด้วย Yahoo และหุ้นที่มีบันทึกคัดเองใน `fundamentalNotes` จะแสดงงวด ผลประกอบการ ประเด็นติดตาม และลิงก์ประกาศงบ หุ้นอื่นมีลิงก์โปรไฟล์เพื่อไปอ่านต้นทาง
 - **บริบทจาก NEXUS:** กดดาวหุ้น แล้วเปิดรายละเอียดเพื่อดูข่าวรายบริษัท บริบทกลุ่ม หรือปฏิทินตลาดที่ตรงกับหุ้น พร้อมวันที่และต้นทาง แสดงงบ SEC ที่เข้าเกณฑ์ในช่วง 7 วันล่าสุดแยกตามบริษัท รายการรุ่นแรกคัดจากรายงานวันที่ 8 ธ.ค. 2569 และอัปเดตผ่าน Pull Request ลิงก์บทวิเคราะห์เปิดใน Notion ตามสิทธิ์ของผู้ใช้
@@ -46,7 +47,7 @@ A static Stage Analysis scanner for Thai SET100 stocks. Plain HTML/JS, no build 
 
 ### Data checks and publication
 
-The Thai schedule only updates Thailand. The US schedule updates US members, prices, global markets, risk, filings and fundamentals. Manual runs and a main-branch push touching `scripts/data_health.py` refresh both markets. A skipped source keeps its last check time. A partial report names unavailable, stale or out-of-session symbols, including missing SEC issuers. A successor company must have its own eligible report.
+The Thai schedule only updates Thailand. The US schedule refreshes S&P 500 and Nasdaq-100 membership, prices, global markets, risk, filings and fundamentals. Manual runs and pushes to main that change `scripts/data_health.py` refresh both markets. A release which includes verified data may put `[skip data refresh]` in its commit message to skip only the redundant push refresh. A skipped source keeps its last check time. A partial report names unavailable, stale or out-of-session symbols, including missing SEC issuers. A successor company must have its own eligible report.
 
 Run from the repository root with the dependencies in `requirements.txt` installed.
 
@@ -54,6 +55,7 @@ Run from the repository root with the dependencies in `requirements.txt` install
 node tests/integrity.cjs && node tests/interaction.cjs && node tests/portfolio.cjs && node tests/strategy-study.cjs && node tests/freshness.cjs
 python3 tests/integrity.py && python3 tests/sec_coverage.py && python3 tests/price_quality.py
 python3 tests/market_calendar.py && python3 tests/check_market.py && python3 tests/check_published.py && python3 tests/stage_round.py
+python3 tests/nasdaq100.py && python3 tests/ndx_data.py && node tests/ndx_comparison.cjs && node tests/ndx_ui.cjs --snapshot
 ```
 
 The sizing tool divides exact decimal inputs in integer units before flooring lots. Watchlist clicks synchronously persist one change under `ss_watch_<market>:<symbol>` (1 for added and 0 for removed). These changes overlay the legacy list. Web Locks serialize the legacy list mirror where available. Other tabs listen for changes. Browser storage stays local.
@@ -67,23 +69,25 @@ Update `publicAnalysis` in `index.html` via PR using the matching published repo
 ### Architecture
 ```
 GitHub Actions (cron, weekdays 11:30 and 22:30 UTC)
-   └─ scripts/fetch_data.py th   (and: us)
-        ├─ reads  config/markets.json, config/set100.txt
-        ├─ fetches up to 10y of daily OHLCV from Yahoo Finance with a dated Thai fallback
-        └─ writes data/th.json  +  data/charts/th/<NAME>.json
-   └─ commits data/ back to the repo
-GitHub Pages serves index.html → fetch("data/th.json") → display generated Stage in the browser
+   ├─ refresh US membership on the US run
+   ├─ scripts/fetch_data.py th or us
+   │    ├─ read market settings and member lists from config/
+   │    ├─ fetch up to 10y of daily OHLCV for the deduplicated list
+   │    └─ write data/{market}.json and data/charts/{market}/{symbol}.json
+   └─ refresh fundamentals, check snapshots and commit data/ and config/
+GitHub Pages → verify public files → notify once per market result
 ```
 
 | Path | What it is |
 |---|---|
 | `index.html` | The whole app: CSS, HTML, JS. No framework, no build. |
-| `scripts/fetch_data.py` | Data pipeline. Only place that talks to the data source. |
+| `scripts/fetch_data.py` | Shared price, chart and weekly Stage pipeline. |
 | `config/markets.json` | Per-market settings: Yahoo suffix, universe file, benchmark, indices, currency, lot size. |
 | `config/set100.txt` | SET100 tickers, one per line. |
 | `config/sp500_sectors.csv` | S&P 500 GICS sector and sub-industry per ticker. Refreshed daily from Wikipedia by `scripts/fetch_sp500_sectors.py` (which also rewrites `sp500.txt`). |
 | `config/themes.json` | Hand-picked themes (e.g. AI chips, cybersecurity) shown as chips inside the Technology group. Edit freely. |
 | `config/sp500.txt` | S&P 500 tickers (`BRK.B` style; converted to Yahoo's `BRK-B`). |
+| `config/nasdaq100.json` | [Current constituents](https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies) refreshed by `scripts/fetch_nasdaq100.py`. `asOf` is the checked session, `effectiveDate` is the source's membership date. A failed fetch or validation keeps the previous file and flags the failure. |
 | `data/` | Generated. Do not edit by hand. |
 | `.github/workflows/update-data.yml` | Daily job. |
 | `AGENTS.md` | Short brief for AI coding assistants. |
@@ -102,7 +106,7 @@ Open `#fundamental` from Scan or DR. The sheet compares each metric against at l
 
 ### Smart Opportunity
 
-Open `#smart` from Scan, DR or Fundamentals. Includes both constituent and extra DR parent rows in the US. Both Smart and the early MACD preset require Stage 2 age 1–2 and an ORBIT week matching the latest market breadth week. Missing or mismatched weeks are excluded. Defaults are exploratory: fundamental score ≥35/50, operating cash flow / positive profit ≥1, and positive P/E ≤ the peer median (same peer fallback as #fundamental). All three are adjustable. Missing checks cannot pass. Exclude stale data and fundamentals dated more than 10 days from price. Finance companies have no conversion test. Weekly MACD is an optional filter, not a fourth check. Sort by passes, completeness, existing total rating, then symbol. No changes to ORBIT, ratings or generated data.
+Open `#smart` from Scan, DR or Fundamentals. Smart and Fundamentals use the selected scanner list for results. P/E peer comparisons use the shared market pool across those lists. Both Smart and the early MACD preset require Stage 2 age 1–2 and an ORBIT week matching the latest market breadth week. Missing or mismatched weeks are excluded. Defaults are exploratory: fundamental score ≥35/50, operating cash flow / positive profit ≥1, and positive P/E ≤ the peer median (same peer fallback as #fundamental). All three are adjustable. Missing checks cannot pass. Exclude stale data and fundamentals dated more than 10 days from price. Finance companies have no conversion test. Weekly MACD is an optional filter, not a fourth check. Sort by passes, completeness, existing total rating, then symbol. No changes to ORBIT, ratings or generated data.
 
 ### Financial health
 
@@ -111,7 +115,7 @@ In `#fundamental` switch to สุขภาพการเงินและค�
 ### Phase 10.1 — data integrity
 
 - Before deployment run `node tests/integrity.cjs` and `python3 tests/integrity.py` from the repository root. The update workflow also runs these before downloading data.
-- Manual or push refreshes publish usable data and source status before flagging failures. Scheduled refreshes reject invalid batches before commit. A valid same-day SET spot with TDEX.BK fallback and a verified lack of eligible SYY filings are narrowly scoped exceptions. Skipped SEC runs keep their previous check time.
+- Manual and push refreshes publish usable data and source status before flagging failures. Scheduled refreshes reject invalid batches before commit. Exceptions require a same-day SET spot with the TDEX.BK fallback or a verified lack of eligible SEC facts for SYY or an additional Nasdaq-100 issuer. Skipped SEC runs keep their previous check time.
 - Use `python3 scripts/check_market.py th YYYY-MM-DD` or `us` to check a snapshot. Add `--previous SHA` to compare a single scheduled refresh to its parent. `python3 scripts/check_published.py th` or `us` checks public files. Only bot comments with matching market, session and status count as delivery records. A GitHub comment alone cannot certify device receipt.
 - Refresh invalidates the earnings calendar and provider caches. A market switch clears monetary sizing inputs to avoid carrying money across currencies. Set position limits in (0, 100] and use positive integer lots.
 - Stock RS requires all three return windows and ranks non-stale rows against the same price date. New High requires reaching the recorded high. Gaps interrupt stock charts and the 30-week average. A provisional price is marked, with no confirmed moving average.
@@ -125,7 +129,7 @@ For US equities, ETFs and indices, a missing last daily Close can use Yahoo's re
 
 For Thai prices, `tradingview_fallback` enables one optional batch of dated OHLCV bars from TradingView when Yahoo data is missing. `fallbackBars` stores up to 520 supplemental observations per Yahoo symbol as [day, open, high, low, close, volume]. A row with a supplemental latest quote has `source: "TradingView"`. Optional `spot` holds the SET index close (sym, date, c, source). If the SET index lacks history, the benchmark can still be TDEX as explicitly shown in the app. Never calculate a six-month comparison across different quote dates.
 
-`data/health.json` contains `updated` and `sources` (state, checked, optional missing symbols, reason and SEC `coverage` as [available, expected]). States: Updated, Partial, Stale, Failed or Pending. The US file includes `globalStale` after a failed global refresh. The SEC snapshot includes retrieval date `updated` and a `refreshed` count. No contact details are included in published data.
+`data/health.json` contains `updated` and `sources` (state, checked, optional missing symbols, reason and SEC `coverage` as [available, expected]). States: Updated, Partial, Stale, Failed or Pending. The `ndxMembers` source covers Nasdaq-100 membership. The US file includes `globalStale` after a failed global refresh. The SEC snapshot includes retrieval date `updated`, the `refreshed` count and `noEligible` for issuers checked without eligible periodic facts. Download errors do not qualify. No contact details are included in published data.
 
 
 Optional TradingView fields in `data/fund_{th,us}.json` (no Yahoo substitution):
@@ -144,16 +148,18 @@ Optional TradingView fields in `data/fund_{th,us}.json` (no Yahoo substitution):
 - Phase 5.1 · AND filters with a fixed entry-based 5/8/15% stop or no stop. First post-entry touch exits at stop, or at a lower opening gap. Cash earns zero until the horizon. Missing pre-exit lows invalidate stop studies. Compare against the same signal without refinements. Median, arithmetic expectancy, positive share and profit factor (sum of positive returns divided by absolute sum of negative returns) use matched observations. Weekly portfolio max drawdown is independent of these trade statistics. Rotate equal starting cash sleeves (one per holding week capped by window width), split available sleeve cash equally across eligible entries, hold units, recycle matured proceeds on that sleeve's turn. Mark missing quotes at last known price and defer exits, flagging the result. Include open positions through the last observation. No intraday portfolio drawdown.
 - Outcome study: choose a signal window ending at the selected Friday. Default entry is the next weekly close, optionally the signal close. 4/13/26/52-week forward price returns may extend beyond the selected date after explicit reveal. Equal-weight signal observations, including repeated names and overlapping windows. Summary requires matched instrument and benchmark endpoints. Positive fraction is strictly above zero. No costs, dividends, transaction constraints, portfolio compounding or delisted-universe reconstruction. Missing benchmark observations exclude pairs, not individual results.
 
-- Phase 4 adds optional row.radar (including DR supplements): closed week, label, parent stage age, resistance/entry level, signed percentage gap, percentage distance to SMA30W, relative volume. ORBIT stages remain unchanged. 1B requires S1, 0–5% above SMA30W, nonnegative slope and positive 4-week change. 2A requires S2 age ≤4 and price still above the 13-week high crossed on entry or within the previous three bars. The entry level stays fixed. Remaining S2 is 2C if age ≥26 or extension ≥25%, otherwise 2B. earlyForward summarizes simple 4-week price returns from first-week 2A entries for current constituents only.
+- Phase 4 adds optional row.radar (including Nasdaq-100 and DR supplements): closed week, label, parent stage age, resistance/entry level, signed percentage gap, percentage distance to SMA30W, relative volume. ORBIT stages remain unchanged. 1B requires S1, 0–5% above SMA30W, nonnegative slope and positive 4-week change. 2A requires S2 age ≤4 and price still above the 13-week high crossed on entry or within the previous three bars. The entry level stays fixed. Remaining S2 is 2C if age ≥26 or extension ≥25%, otherwise 2B. `earlyForward` summarizes simple 4-week price returns from first-week 2A entries for the primary index only (SET100 or S&P 500).
 - US risk contains 104 dated scores with weight coverage, current factors and forward samples by score bucket (<35, 35–64, ≥65). scripts/phase4.py uses unadjusted Yahoo weekday closes. Stress above 13-week mean for VIX (20), DXY (10), 10Y (10), gold (5), WTI (5), below for BTC (10), HYG/IEF (20), copper/gold (10), negative 10Y minus 13-week bill (10). Normalize triggered weights to available weights, require ≥80/100. riskStale flags fallback on failure. Samples report n, mean percent return and positive count. S&P 500 forward windows overlap. Experimental heuristics, no calibration or transaction costs.
 
-- `data/<market>.json` adds universeSize and breadth for up to 52 closed weeks with >=80% current constituent coverage (survivorship bias, excluding stale rows and supplementary DRs). Each week has total, benchmark price, above50/n50 and above200/n200 using daily closes, s2 and s4 / staged from ORBIT, positive weekly EMA12 minus EMA26 (macd/nMacd), inclusive 52-week high and low touches / n52, up and down / compared versus the preceding week, and ad (cumulative net advances over displayed observations). Missing benchmark prices remain null. Analysis compares the selected series and benchmark over four calendar weeks on separate axes.
+- `data/<market>.json` adds universeSize and breadth for up to 52 closed weeks with >=80% current constituent coverage (survivorship bias, excluding stale rows and symbols outside the primary index). Each week has total, benchmark price, above50/n50 and above200/n200 using daily closes, s2 and s4 / staged from ORBIT, positive weekly EMA12 minus EMA26 (macd/nMacd), inclusive 52-week high and low touches / n52, up and down / compared versus the preceding week, and ad (cumulative net advances over displayed observations). Missing benchmark prices remain null. Analysis compares the selected series and benchmark over four calendar weeks on separate axes.
 - Global uses existing USD Mansfield values to reconstruct 12 weekly ranks across available instruments before filtering. Equal values share the best tied position. Changes are previous rank minus current rank at 1 and 4 weeks. History uses the currently selected data source for each instrument.
 
 - `data/global.json` contains the completed Friday `week` (17:00 New York cutoff), `indices` with local [week, close, ORBIT stage, high] history, latest ORBIT record, daily EMAs and last December close, plus weekly USD ETF benchmarks, FX in local units per USD and year-end FX. Missing current observations are excluded. The scanner retains prior observations on partial failure and rejects refreshes missing more than half the indices. Relative strength uses the USD ratio to ACWI, SPY or QQQ vs its 52-week mean. The 4-week change is plotted vertically. Local price carry-forward is limited to one missing historical week for RS. Returns use 4/13/26 weeks and prior year-end. These are price series with differing index dividend conventions.
 
 
-- `data/us.json` keeps index constituents in `rows`. `drRows` contains additional US-listed underlyings from `config/us-dr.json` using the same row format, and `drMissing` lists additional tickers without fresh price history. Their charts and fundamentals use the existing US files. The price, TradingView/Yahoo and SEC jobs automatically pick up changes in DR coverage. Standard Scanner results and market breadth use `rows` only.
+- `data/us.json` stores each ticker once. All US combines `rows` (S&P 500), `drRows` (additional DR underlyings) and `ndxRows` (remaining Nasdaq-100 members). `drMissing` and `ndxMissing` list missing fresh prices among the respective supplements. `nasdaq100` lists every member by its shared symbol, and `nasdaqAsOf` records the checked session. Charts, fundamentals, SEC records and portfolio data use the same US symbol keys.
+- On 22 Dec 2026, the [21 Dec reconstitution](https://www.nasdaq.com/press-release/nasdaq-announces-annual-reconstitution-nasdaq-100-indexr-2026-12-12) gave 101 securities across 100 companies. Of those, 86 were in the S&P 500 and six were already DR supplements. The other nine brought All US to 503 + 63 + 9 = 575 securities. Membership and counts can change.
+- `breadth`, `universeSize` and US Replay retain the S&P 500 universe. `nasdaqBreadth` uses the same weekly fields and coverage rules with `^NDX` as benchmark. Both histories apply current membership retrospectively. Compare `s2 / staged` on matching closed weeks and count transitions only across consecutive eligible weeks. Nasdaq-100 RS ranks members with complete return windows on the same session. The six-month index comparison uses `p6` for the stock and `^NDX` on the same date.
 
 - `data/us.json` includes `sp500Monthly`, up to 24 pairs of `[YYYY-MM, closing price]` for completed months, using the last available S&P 500 close in each month. The US price refresh also fetches `cfnaiMonthly`, up to 30 `[YYYY-MM, value]` observations of the Chicago Fed National Activity Index three-month moving average ([CFNAIMA3 via FRED](https://fred.stlouisfed.org/series/CFNAIMA3)). If the refresh fails, the previous observations are retained and `cfnaiMonthlyStale` is `true` when saved observations are available. The overview aligns both series by observation month automatically. A local FRED CSV can override the economics series for the current browser session. FRED release dates are linked separately.
 
@@ -165,7 +171,7 @@ Optional TradingView fields in `data/fund_{th,us}.json` (no Yahoo substitution):
 Technical (50) = weekly ORBIT Stage (Stage 1/2/3/4: 15/25/8/0) + 25 points scaled by passed Minervini checks (rounded). Fundamental (50) uses the market fundamentals snapshot: positive EPS and EPS growth (20/14/8/4 points for ≥25%/positive/zero/negative growth, 0 for non-positive EPS), revenue growth (15/10/5/0 for ≥15%/positive/zero/negative), ROE (10/5/0 for ≥15%/positive/other, 0 for non-positive EPS), and positive margin (5). These are screening heuristics. P/E and other valuation figures are displayed as context. No total is shown for missing or stale inputs, or if the growth figures were filled by Yahoo Finance on a potentially different period basis. Ratings A/B/C/D correspond to ≥80/65/50/lower. Scan can sort by rating or filter stocks with all seven Minervini checks; unscored stocks sort last.
 
 
-`data/fundamentals-us.json` is generated by `scripts/fetch_sec_fundamentals.py` on the existing US market workflow and on manual runs. It is keyed by S&P 500 symbol and records the most recent eligible periodic SEC filing, with form, period start/end, filed date, filing link and selected facts. The script compares the same tag and currency within the same filing and displays amounts in millions of reporting currency. Only comparable standalone quarters or full years are selected. Cash flow appears only when the filing includes a fact for the same period, so year-to-date amounts never appear as quarterly amounts. Missing facts and comparisons are displayed as unavailable. The previous published snapshot is kept on systemic errors, and older per-company filings remain labelled with their original dates during partial errors.
+`data/fundamentals-us.json` is generated by `scripts/fetch_sec_fundamentals.py` on the existing US market workflow and on manual runs. It is keyed by shared US symbol and records the most recent eligible periodic SEC filing, with form, period start/end, filed date, filing link and selected facts. The script compares the same tag and currency within the same filing and displays amounts in millions of reporting currency. Only comparable standalone quarters or full years are selected. Cash flow appears only when the filing includes a fact for the same period, so year-to-date amounts never appear as quarterly amounts. Missing facts and comparisons are displayed as unavailable. The previous published snapshot is kept on systemic errors, and older per-company filings remain labelled with their original dates during partial errors.
 
 The scanner loads the fundamentals snapshot on demand when opening a US stock or a market with watched US stocks. The separate qualitative notes remain curated. The workflow uses public SEC data and requires a monitored email in the Actions secret `SEC_EDGAR_CONTACT` (or the existing repository variable). The address is included in the SEC User-Agent only. Missing or invalid contact, HTTP 403 and rate limits stop SEC collection without deleting the previous snapshot. A configured address does not guarantee upstream availability.
 
@@ -182,7 +188,7 @@ The scanner loads the fundamentals snapshot on demand when opening a US stock or
 
 Fields: `c` last close · `s10/s30/s40` simple moving averages of weekly closes (weeks end Friday; the current partial week counts) · `s30_4w` the 30-week average as of 4 weeks ago · `h52/l52` 252-day high/low · `p3/p6/pY` % change over 63/126/252 trading days · `vr` last day's volume ÷ average of the previous 10 days.
 
-US rows may carry `company` (the Security column in the constituent list, populated on the next successful refresh) and carry `sec` (GICS sector) and `sub` (GICS sub-industry) from `config/sp500_sectors.csv`; index rows may carry `gics` (the sector an ETF stands for, which makes its tile clickable); the file also has `themes` copied from `config/themes.json`.
+US rows use `company`, `sec` and `sub` from `config/sp500_sectors.csv` for S&P 500 constituents, then `config/us-dr.json` for DR supplements. Additional Nasdaq-100 rows use the membership table’s ICB classifications with sector labels mapped to STAGE. Sector ETF rows may include `gics` for clickable tiles. `themes` comes from `config/themes.json`.
 
 `data/fund_<market>.json` is written by `scripts/fetch_fundamentals.py` (see "Fundamentals"):
 ```json
@@ -207,7 +213,7 @@ Only non-stale rows matching the market’s latest breadth week are eligible for
 - Stage can differ from TradingView when the weekly OHLCV, history start or indicator settings differ.
 
 ### Fundamentals
-- `scripts/fetch_fundamentals.py <market>` runs daily after the price job. It asks TradingView's public screener endpoint (`scanner.tradingview.com`) for the whole universe in one request, then calls Yahoo `.info` only for stocks still missing a name, P/E, ROE or revenue growth (at most 200 calls). Yahoo's growth figures are quarterly year-over-year, so they can differ from TradingView's TTM values.
+- `scripts/fetch_fundamentals.py <market>` runs daily after the price job. It asks TradingView's public screener endpoint (`scanner.tradingview.com`) in batches for the primary list and extra symbols, then calls Yahoo `.info` only for stocks still missing a name, P/E, ROE or revenue growth (at most 200 calls). Yahoo's growth figures are quarterly year-over-year, so they can differ from TradingView's TTM values.
 - Neither endpoint is official. If TradingView rejects a column, the script drops that column and retries. If fewer than half the stocks get data, the previous file is kept. The page loads this file separately, so a failure never affects prices or Stage.
 - Hand-written summaries in `fundamentalNotes` in `index.html` still show above the automatic figures.
 - For US stocks this sits beside the SEC EDGAR snapshot (`data/fundamentals-us.json`): `fund_us.json` gives market ratios (P/E, ROE, yield), the SEC file gives reported revenue, net income and cash flow from the filing.
@@ -219,7 +225,7 @@ Only non-stale rows matching the market’s latest breadth week are eligible for
 
 ### Caveats
 - Yahoo Finance is an unofficial, free source. If `yfinance` breaks, upgrade it in `requirements.txt` or swap the `download()` function for another source; nothing else depends on it.
-- Symbols missing from a batch are retried one by one. A stock that still fails keeps its previous row, marked `"stale": true`, and is listed in `missing`. The script refuses to overwrite data if fewer than 80% of symbols download fresh.
+- Missing prices are retried. A stock that still fails keeps its previous row, marked `"stale": true`, and is listed in `missing`, `drMissing` or `ndxMissing` according to its row group. The script refuses to overwrite data if fewer than 80% of symbols download fresh.
 - Watchlist and "alerts" live in the visitor's browser (localStorage); alerts appear when the page is opened.
 - Sector indices are not included because Yahoo has no reliable symbols for SET sector indices.
 - Yahoo often returns nothing for `^SET.BK`. `benchmark` in `config/markets.json` is a list: the first symbol that downloads is used for the market stage, and the fallback is TDEX.BK, an ETF that tracks the SET50.

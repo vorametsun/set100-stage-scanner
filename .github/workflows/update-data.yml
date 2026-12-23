@@ -1,6 +1,9 @@
 name: Update data
 
 on:
+  push:
+    branches: [main]
+    paths: ["scripts/data_health.py"]
   schedule:
     # 11:30 UTC = 18:30 Bangkok, after the SET closes
     - cron: "30 11 * * 1-5"
@@ -17,6 +20,8 @@ concurrency:
 
 jobs:
   plan:
+    # A release can already include a verified data snapshot.
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip data refresh]')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -64,6 +69,8 @@ jobs:
           node tests/portfolio.cjs
           node tests/strategy-study.cjs
           node tests/freshness.cjs
+          node tests/ndx_comparison.cjs
+          node tests/ndx_ui.cjs
           python tests/sec_coverage.py
           python tests/integrity.py
           python tests/market_calendar.py
@@ -130,6 +137,7 @@ jobs:
           SOURCE_FAILED: ${{ steps.health.outputs.failed }}
         run: |
           python scripts/check_market.py "$MARKET" "$SESSION" --previous "$(git rev-parse HEAD)"
+          if [ "$MARKET" = us ]; then node tests/ndx_ui.cjs --snapshot; fi
           test "$SOURCE_FAILED" = false
       - name: Commit data if it changed
         run: |

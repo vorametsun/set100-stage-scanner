@@ -189,6 +189,9 @@ def inspect(market, session, previous, result):
     check(hist["version"] == 2 and hist["market"] == market and hist["size"] == len(primary), "Replay metadata")
     check(result["week"] == portfolio["week"] == hist["weeks"][-1] == week, f"Expected closed week {week}")
     if market == "us":
+        ndx_index = indices.get("^NDX", {})
+        check(ndx_index.get("p6") is not None and ndx_index.get("orbitWeeks") and
+              ndx_index["orbitWeeks"][-1]["week"] == week, "Missing Nasdaq-100 benchmark history")
         check_nasdaq(doc, day, week, stocks, check)
         result["nasdaq100"] = len(doc["nasdaq100"])
         risk = doc["risk"]["history"][-1]
