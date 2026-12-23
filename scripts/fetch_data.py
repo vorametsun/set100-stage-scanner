@@ -10,10 +10,12 @@ Output (see README "Data format"):
 The weekly Stage engine follows the default settings in ORBIT V2.0.
 """
 from phase4 import radar, risk_snapshot, stats
+from price_quality import checked_prices, closed_day, OlderSession
 from bisect import bisect_right
 import csv
 import json
 import math
+import os
 import re
 import sys
 import time
@@ -313,8 +315,8 @@ def summarize(d, market, now, breadth=None, outcomes=None):
         "s30": r(sma(30)),
         "s40": r(sma(40)),
         "s30_4w": r(sma(30, 4)),  # 30-week average 4 weeks ago: true slope
-        "h52": r(last252["High"].max()),
-        "l52": r(last252["Low"].min()),
+        "h52": r(last252["High"].max()) if len(weekly) >= 52 else None,
+        "l52": r(last252["Low"].min()) if len(weekly) >= 52 else None,
         "p3": r(perf(63), 2),
         "p6": r(perf(126), 2),
         "pY": r(perf(252), 2),
@@ -378,9 +380,8 @@ def rank_replay(records, weeks):
             bar[5] = max(1, math.floor(99 * bisect_right(scores, bar[5]) / len(scores) + .5))
 
 
-def write_replay(market, now, names, ysym, frames, benchmarks):
+def write_replay(market, now, names, ysym, frames, benchmarks, cutoff, history_starts):
     """Use only closed Friday-labelled bars, never fill absent weeks."""
-    cutoff = completed_cutoff(now.date(), market, now)
     weeks = [(cutoff - timedelta(weeks=i)).isoformat() for i in reversed(range(468))]
     def bars(frame):
         return frame.resample("W-FRI").agg({"Close": "last", "High": "max",
@@ -391,7 +392,7 @@ def write_replay(market, now, names, ysym, frames, benchmarks):
             prices = bars(frames[sym])["Close"]
             refs[sym] = {d.date().isoformat(): r(p, 5) for d, p in prices.items() if d.date() <= cutoff}
     if not refs:
-        return
+        raise ValueError("no current replay benchmark")
     benchmark = max(refs, key=lambda k: sum(w in refs[k] for w in weeks))
     records = {}
     for symbol in sorted(names):
@@ -405,12 +406,28 @@ def write_replay(market, now, names, ysym, frames, benchmarks):
             replay_features(frame, weekly, events)
             records[symbol] = [events.get(w) for w in weeks]
     if len(records) < len(names)*.8 or sum(bool(row[-1] or row[-2]) for row in records.values()) < len(names)*.75:
-        print("::warning::Insufficient replay coverage, keeping previous files")
-        return
+        raise ValueError("insufficient replay coverage")
     dest = ROOT / "data" / "replay"
     dest.mkdir(parents=True, exist_ok=True)
     rank_replay(records, weeks)
-    items = list(records.items())
+    # Avoid deleting valid historical bars when a constituent drops out of the feed.
+    manifest = dest / f"{market}.json"
+    if manifest.exists():
+        prior = json.loads(manifest.read_text())
+        if prior["weeks"][-1] > weeks[-1]:
+            raise ValueError("replay week regressed")
+        if prior["version"] == 2:
+            for part in prior["parts"]:
+                saved = json.loads((dest / part).read_text())
+                for symbol, series in saved.items():
+                    if symbol not in names or symbol in history_starts:
+                        continue
+                    old = dict(zip(prior["weeks"], series))
+                    bars = records.setdefault(symbol, [None] * len(weeks))
+                    for i, day in enumerate(weeks):
+                        if bars[i] is None and old.get(day):
+                            bars[i] = old[day]
+    items = sorted(records.items())
     parts = []
     for i in range(0, len(items), 30):
         name = f"{market}-{i//30}.json"
@@ -422,9 +439,8 @@ def write_replay(market, now, names, ysym, frames, benchmarks):
     (dest / f"{market}.json").write_text(json.dumps(summary, separators=(",", ":")), encoding="utf-8")
 
 
-def portfolio_snapshot(market, now, frames, ysym, names, benchmarks):
+def portfolio_snapshot(market, now, frames, ysym, names, benchmarks, cutoff):
     """Public quotes and indicators only. No holdings are sent to the data job."""
-    cutoff = completed_cutoff(now.date(), market, now)
     days = [cutoff - timedelta(weeks=1), cutoff]
     raw = [{}, {}]
     assets = {}
@@ -474,31 +490,69 @@ def portfolio_snapshot(market, now, frames, ysym, names, benchmarks):
         if frame is None:
             return {}
         return {d.date().isoformat(): r(p, 6) for d,p in frame["Close"].items() if p > 0}
-    ref = max(benchmarks, key=lambda key: len(frames.get(key, [])))
+    ref = next((key for key in benchmarks if key in frames), None)
     result = dict(week=cutoff.isoformat(), benchmark=ref, prices=daily(frames.get(ref)), assets=assets)
     if market == "us":
         result["fx"] = daily(frames.get("USDTHB=X"))
+        if not result["fx"]:
+            raise ValueError("missing USDTHB")
     if not result["prices"] or len(assets) < len(names)*.8:
         raise ValueError("insufficient portfolio data")
     dest = ROOT / "data" / f"portfolio-{market}.json"
+    if dest.exists():
+        previous = json.loads(dest.read_text())
+        if previous["week"] > result["week"]:
+            raise ValueError("portfolio week regressed")
+
+        for key in ("prices", "fx"):
+            old = previous.get(key, {})
+            if old and max(old) > max(result.get(key, {}), default=""):
+                raise ValueError(f"portfolio {key} regressed")
+        for symbol in ysym:
+            if symbol not in assets and ysym[symbol] not in frames and symbol in previous["assets"]:
+                assets[symbol] = {**previous["assets"][symbol], "stale": True}
     dest.write_text(json.dumps(result, allow_nan=False, separators=(",", ":")), encoding="utf-8")
+
+
+def retain_current(path, previous, session):
+    """Preserve a complete newer close. Migrate legacy long Stage ages using paired Replay weeks."""
+    rows = previous.get("rows", [])
+    if not rows or any(row.get("stale") or row.get("date") != session
+                       for row in rows + previous.get("drRows", []) + previous.get("indices", [])):
+        return False
+    if not previous.get("sessionDate"):
+        folder = path.parent / "replay"
+        replay = json.loads((folder / path.name).read_text())
+        days = replay["weeks"][-2:]
+        by_symbol = {row["sym"]: row for row in rows}
+        for part in replay["parts"]:
+            for symbol, series in json.loads((folder / part).read_text()).items():
+                row = by_symbol.get(symbol, {})
+                weeks = row.get("orbitWeeks", [])
+                bars = series[-2:]
+                if ([w["week"] for w in weeks] != days or len(bars) != 2 or
+                        not all(b and w["stage"] == b[1] and w["age"] >= 100 and b[2] > w["age"]
+                                for w, b in zip(weeks, bars)) or bars[1][2] != bars[0][2]+1):
+                    continue
+                for w, b in zip(weeks, bars):
+                    w["age"] = b[2]
+                if row.get("radar") and row["radar"]["week"] == days[-1]:
+                    row["radar"]["age"] = bars[-1][2]
+        previous["sessionDate"] = session
+        path.write_text(json.dumps(previous, ensure_ascii=False, allow_nan=False, separators=(",", ":")))
+    if os.getenv("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            print("retained=true", file=f)
+    return True
 
 
 def main():
     market = sys.argv[1] if len(sys.argv) > 1 else "th"
     now = datetime.now(timezone.utc)
-    global_stale = False
-    if market in ("us", "global"):
+    if market == "global":
         from global_markets import refresh_global
-        try:
-            refresh_global(ROOT, now, download, orbit_weeks)
-        except Exception as exc:
-            if market == "global":
-                raise
-            global_stale = True
-            print(f"::warning::Global refresh failed: {exc}")
-        if market == "global":
-            return
+        refresh_global(ROOT, now, download, orbit_weeks)
+        return
     cfg = json.loads((ROOT / "config/markets.json").read_text(encoding="utf-8"))[market]
     names = load_universe(cfg["universe_file"])
     dr_stocks = additional_dr_stocks(names) if market == "us" else {}
@@ -509,37 +563,42 @@ def main():
     ysym = {n: conv(n) + suffix for n in symbols}
     idx = cfg.get("indices", [])
 
-    frames = download(list(ysym.values()) + [e[0] for e in idx] + (["USDTHB=X"] if market == "us" else []), "10y")
-    # Yahoo sometimes drops a symbol from a batch: retry those one by one
-    retry = [y for y in list(ysym.values()) if y not in frames]
-    if retry:
-        time.sleep(3)
-        frames.update(download(retry, "10y"))
-
-    bench = cfg["benchmark"]
-    try:
-        write_replay(market, now, names, ysym, frames, bench if isinstance(bench, list) else [bench])
-    except Exception as exc:
-        print(f"::warning::Replay refresh failed: {exc}")
-    try:
-        portfolio_snapshot(market, now, frames, ysym, names, bench if isinstance(bench, list) else [bench])
-    except Exception as exc:
-        print(f"::warning::Portfolio snapshot failed: {exc}")
-    # Retain the original 3-year input window for the live scanner.
-    frames = {key: df.loc[df.index.date >= (pd.Timestamp(now.date()) - pd.DateOffset(years=3)).date()]
-              for key, df in frames.items()}
+    bench_cfg = cfg["benchmark"]
+    bench_list = bench_cfg if isinstance(bench_cfg, list) else [bench_cfg]
+    if "SPY" in bench_list and not any(row[0] == "SPY" for row in idx):
+        idx.append(["SPY", "S&P 500 (SPY ETF)"])
 
     # previous file: keep yesterday's row for a stock that still fails today
     prev_path = ROOT / "data" / f"{market}.json"
     prev = {}
     previous = {}
     if prev_path.exists():
-        try:
-            previous = json.loads(prev_path.read_text(encoding="utf-8"))
-            prev = {row["sym"]: row for row in [*previous["rows"], *previous.get("drRows", [])]}
-        except (ValueError, KeyError):
-            prev = {}
+        previous = json.loads(prev_path.read_text(encoding="utf-8"))
+        prev = {row["sym"]: row for key in ("rows", "drRows", "indices") for row in previous.get(key, [])}
 
+    history_starts = cfg.get("history_starts", {})
+    supplement = {} if market == "th" and cfg.get("tradingview_fallback") else None
+    try:
+        frames, session = checked_prices(market, now, names, ysym, [e[0] for e in idx],
+                                         previous, download, history_starts, supplement)
+    except OlderSession as exc:
+        if not retain_current(prev_path, previous, closed_day(now, market).isoformat()):
+            raise
+        print(f"::warning::{exc}. Kept the existing close and original update time.")
+        return
+    fallback = {key for key, bars in (supplement or {}).get("fallbackBars", {}).items()
+                if bars[-1][0] == session}
+    # A single fresh index quote is not a usable benchmark. Require a closed
+    # ORBIT state and a six-month return before selecting the primary or ETF.
+    for symbol in bench_list:
+        if symbol in frames:
+            summary, _ = summarize(frames[symbol], market, now)
+            if not summary["orbitWeeks"] or summary["p6"] is None:
+                del frames[symbol]
+    # A Friday without a session must not advance just the replay/portfolio.
+    cutoff = completed_cutoff(datetime.fromisoformat(session).date(), market, now)
+    cutoff -= timedelta(days=(cutoff.weekday() - 4) % 7)
+    charts = {}
     chart_dir = ROOT / "data/charts" / market
     chart_dir.mkdir(parents=True, exist_ok=True)
 
@@ -561,13 +620,15 @@ def main():
         destination = dr_rows if dr_stock else rows
         missing_list = dr_missing if dr_stock else missing
         d = frames.get(ysym[n])
-        if d is None or len(d) < 30:
+        if d is None:
             missing_list.append(n)
             if n in prev:
                 destination.append({**prev[n], "stale": True})
             continue
         s, ch = summarize(d, market, now, None if dr_stock else breadth, [] if dr_stock else outcomes)
         row = {"sym": n, "n": n, **s}
+        if ysym[n] in fallback:
+            row["source"] = "TradingView"
         if n in sectors:
             row["sec"], row["sub"], company = sectors[n]
             if company:
@@ -575,35 +636,42 @@ def main():
         if dr_stock:
             row.update(company=dr_stock["name"], sec=dr_stock.get("sector", ""), sub=dr_stock.get("industry", ""))
         destination.append(row)
-        (chart_dir / f"{n}.json").write_text(json.dumps(ch, separators=(",", ":")), encoding="utf-8")
+        charts[n] = json.dumps(ch, allow_nan=False, separators=(",", ":"))
 
     indices = []
     for entry in idx:
         sym, label = entry[0], entry[1]
+        if sym == "SPY" and "^GSPC" in frames:
+            continue
         d = frames.get(sym)
-        if d is None or len(d) < 30:
+        if d is None:
             missing.append(sym)
+            if sym in prev:
+                indices.append({**prev[sym], "stale": True})
             continue
         s, _ = summarize(d, market, now)
         item = {"sym": sym, "n": label, **s}
+        if sym in fallback:
+            item["source"] = "TradingView"
         if len(entry) > 2:
             item["gics"] = entry[2]  # the sector this index/ETF stands for
         indices.append(item)
 
-    if len(rows) - sum(1 for x in rows if x.get("stale")) < len(names) * 0.8:
-        sys.exit(f"Only {len(rows)}/{len(names)} symbols downloaded; not overwriting data. Missing: {missing}")
-
-    bench_cfg = cfg["benchmark"]
-    bench_list = bench_cfg if isinstance(bench_cfg, list) else [bench_cfg]
-    have = {i["sym"] for i in indices}
-    benchmark = next((b for b in bench_list if b in have), bench_list[0])
-
+    have = {i["sym"] for i in indices if not i.get("stale")}
+    benchmark = next((b for b in bench_list if b in have), previous.get("benchmark", bench_list[0]))
+    series = breadth_series(breadth, frames.get(benchmark), len(names))
+    old_week = (previous.get("breadth") or [{}])[-1].get("week", "")
+    if not series or series[-1]["week"] < old_week or series[-1]["week"] != cutoff.isoformat():
+        raise ValueError("Incomplete or older week; keeping previous market files")
+    if market == "us" and "USDTHB=X" not in frames:
+        missing.append("USDTHB=X")
     out = {
         "market": market,
+        "sessionDate": session,
         "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source": "Yahoo Finance via yfinance",
         "benchmark": benchmark,
-        "breadth": breadth_series(breadth, frames.get(benchmark), len(names)),
+        "breadth": series,
         "universeSize": len(names),
         "earlyForward": stats(outcomes),
         "currency": cfg.get("currency", ""),
@@ -613,10 +681,19 @@ def main():
         "themes": themes,
         "rows": rows,
     }
+    if supplement:
+        out.update(supplement)
+        out["source"] = "Yahoo Finance via yfinance + TradingView"
     if market == "us":
         try:
-            from global_markets import closed_friday
-            risk = risk_snapshot(download, closed_friday(now))
+            from global_markets import refresh_global
+            refresh_global(ROOT, now, download, orbit_weeks)
+            out["globalStale"] = False
+        except Exception as exc:
+            print(f"::warning::Global refresh failed: {exc}")
+            out["globalStale"] = True
+        try:
+            risk = risk_snapshot(download, cutoff)
             if risk["history"][-1]["score"] is None:
                 raise ValueError("Insufficient risk coverage")
             out["risk"] = risk
@@ -624,14 +701,25 @@ def main():
             print(f"::warning::Risk refresh failed: {exc}")
             out["risk"] = previous.get("risk")
             out["riskStale"] = True
-        out["globalStale"] = global_stale
         out["drRows"] = dr_rows
         out["drMissing"] = dr_missing
         print(f"US DR supplements: {len(dr_rows)}/{len(dr_stocks)} with price rows; missing fresh prices: {dr_missing}")
-        out["sp500Monthly"] = closed_month_prices(frames.get("^GSPC"), now)
+        out["sp500Monthly"] = closed_month_prices(frames.get("^GSPC"), now) or previous.get("sp500Monthly", [])
         out["cfnaiMonthly"], out["cfnaiMonthlyStale"] = fetch_cfnai_monthly(
             previous.get("cfnaiMonthly", [])
         )
+    try:
+        write_replay(market, now, names, ysym, frames, bench_list, cutoff, history_starts)
+    except Exception as exc:
+        print(f"::warning::Replay refresh failed: {exc}")
+        out["replayStale"] = True
+    try:
+        portfolio_snapshot(market, now, frames, ysym, names, bench_list, cutoff)
+    except Exception as exc:
+        print(f"::warning::Portfolio snapshot failed: {exc}")
+        out["portfolioStale"] = True
+    for n, content in charts.items():
+        (chart_dir / f"{n}.json").write_text(content, encoding="utf-8")
     (ROOT / "data" / f"{market}.json").write_text(
         json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{market}: {len(rows)} stocks, {len(indices)} indices, missing: {missing}")

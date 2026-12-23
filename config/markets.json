@@ -5,6 +5,9 @@
     "lot": 100,
     "yahoo_suffix": ".BK",
     "universe_file": "config/set100.txt",
+    "tradingview_fallback": true,
+    "history_starts": {"BANPU": "2026-08-04"},
+    "_history_note": "BANPU resumed under a new issuer after amalgamation. Do not combine pre-listing prices. SET announcement https://www.set.or.th/th/market/news-and-alert/newsdetails?id=105585701&symbol=SET",
     "benchmark": [
       "^SET.BK",
       "TDEX.BK"

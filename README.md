@@ -1,7 +1,7 @@
 # SET100 Stage Scanner
 
 แอปสแกนหุ้น SET100 ตามแนวคิด Stage Analysis (Stan Weinstein) จัดหุ้นแต่ละตัวเป็น Stage 1–4 ด้วยเส้นค่าเฉลี่ย 30 สัปดาห์
-เป็นเว็บไฟล์เดียว (HTML + JavaScript ล้วน) ไม่ต้องมีเซิร์ฟเวอร์ และไม่ผูกกับ AI หรือบริการเจ้าใดเจ้าหนึ่ง ข้อมูลอัปเดตเองทุกวันด้วย GitHub Actions
+เป็นเว็บไฟล์เดียว (HTML + JavaScript ล้วน) ไม่ต้องมีเซิร์ฟเวอร์ และไม่ผูกกับ AI หรือบริการเจ้าใดเจ้าหนึ่ง ข้อมูลอัปเดตตามรอบวันทำการด้วย GitHub Actions
 
 A static Stage Analysis scanner for Thai SET100 stocks. Plain HTML/JS, no build step, no backend, no AI dependency. Prices are refreshed daily by a GitHub Actions job that writes JSON files the page reads.
 
@@ -12,8 +12,8 @@ A static Stage Analysis scanner for Thai SET100 stocks. Plain HTML/JS, no build 
 ## ภาษาไทย
 
 ### ทำงานอย่างไร
-1. **GitHub Actions** (`.github/workflows/update-data.yml`) รันทุกวันจันทร์–ศุกร์ 18:30 น. เวลาไทย
-2. รัน `scripts/fetch_data.py` ซึ่งดึงราคาย้อนหลัง 3 ปีจาก Yahoo Finance (ไลบรารี `yfinance`) ของหุ้นใน `config/set100.txt`
+1. **GitHub Actions** (`.github/workflows/update-data.yml`) ตั้งเวลาเริ่มงานไทย 18:30 น. วันจันทร์–ศุกร์ และงานสหรัฐฯ 05:30 น. วันอังคาร–เสาร์ ตามเวลาไทย ข้อมูลขึ้นหลังเข้าคิวและประมวลผลสำเร็จ
+2. รัน `scripts/fetch_data.py` ซึ่งดึงราคาย้อนหลังสูงสุด 10 ปีจาก Yahoo Finance (ไลบรารี `yfinance`) ของหุ้นใน `config/set100.txt`
 3. สคริปต์คำนวณเส้นเฉลี่ย 10/30/40 สัปดาห์ ผลตอบแทน 3/6/12 เดือน จุดสูงสุด/ต่ำสุด 52 สัปดาห์ และวอลุ่มเทียบค่าเฉลี่ย แล้วเขียนลง `data/th.json` และกราฟรายตัวที่ `data/charts/th/<ชื่อหุ้น>.json`
 4. Actions commit ไฟล์ข้อมูลกลับเข้า repo แล้ว **GitHub Pages** เสิร์ฟ `index.html` ซึ่งอ่านไฟล์ JSON เหล่านี้และจัด Stage ในเบราว์เซอร์
 
@@ -24,18 +24,33 @@ A static Stage Analysis scanner for Thai SET100 stocks. Plain HTML/JS, no build 
 - **รันในเครื่อง:** `pip install -r requirements.txt && python scripts/fetch_data.py th && python -m http.server` แล้วเปิด http://localhost:8000
 - **ดูหุ้นตามกลุ่ม (หุ้น US):** กดกลุ่มในหน้าภาพรวม หรือเลือกกลุ่มในหน้าสแกน กลุ่มเทคโนโลยีจะแยกกลุ่มย่อย (ชิป, ซอฟต์แวร์ ฯลฯ) และธีมที่จัดเองใน `config/themes.json`
 - **DR หุ้นสหรัฐฯ:** เลือกในเมนูตลาดหรือเปิด `#dr` ค้นจากชื่อหุ้นแม่ ชื่อบริษัท หรือรหัส DR กดการ์ดเพื่อเปิดข้อมูลหุ้นแม่ที่มีราคาและกราฟจากแหล่งข้อมูลเดิม หุ้นแม่นอก S&P 500 ได้ใช้เกณฑ์ ORBIT, Minervini และเรตติ้งเดียวกัน ค่า RS เทียบหุ้นใน S&P 500 ที่มีผลตอบแทนครบและมีวันที่ราคาเดียวกัน รายชื่อใน `config/us-dr.json` คัดจากรายการ DR โดยใช้ตลาดและรหัสหลักทรัพย์อ้างอิง ตัวกรองใช้ Sector และกลุ่มย่อยจากชุดข้อมูล S&P 500 เมื่อมีข้อมูล ส่วนหุ้นนอกชุดใช้ข้อมูลกลุ่มจาก Nasdaq Stock Screener และโปรไฟล์ที่ระบุใน `classificationSources` ของไฟล์เดียวกัน รายชื่อ Theme ใช้ชุดเดียวกับ S&P 500 ตรวจสอบสถานะและราคา DR ผ่านลิงก์ SET และอัปเดตรายการผ่าน Pull Request
-- **หุ้น US (S&P 500):** มีแล้ว เลือกที่มุมขวาบน ข้อมูลอัปเดต 05:30 น. เวลาไทยหลังตลาด US ปิด รายชื่ออยู่ใน `config/sp500.txt`
+- **หุ้น US (S&P 500):** มีแล้ว เลือกที่มุมขวาบน ตั้งเวลาทำงาน 05:30 น. เวลาไทยหลังตลาด US ปิด รายชื่ออยู่ใน `config/sp500.txt`
 - **สิ่งที่เปลี่ยน:** หน้า Watchlist แสดงหุ้นที่เข้าหรือออก Stage 2 ระหว่างสองสัปดาห์ที่ปิดแล้ว หรือมีข่าว FACT รายบริษัทที่มีต้นทางและวันที่ในช่วง 7 วันปฏิทิน (ICT) หุ้นหนึ่งตัวแสดงเพียงครั้งเดียว
 - **บริษัทและพื้นฐาน:** เปิดรายละเอียดหุ้นเพื่อดูชื่อและประเภทธุรกิจ ทุกหุ้นแสดงตัวเลขพื้นฐานอัตโนมัติ (P/E, P/BV, ROE, อัตรากำไร, การเติบโต, ปันผล, มูลค่าตลาด, วันประกาศงบ) จาก TradingView สำรองด้วย Yahoo และหุ้นที่มีบันทึกคัดเองใน `fundamentalNotes` จะแสดงงวด ผลประกอบการ ประเด็นติดตาม และลิงก์ประกาศงบ หุ้นอื่นมีลิงก์โปรไฟล์เพื่อไปอ่านต้นทาง
-- **บริบทจาก NEXUS:** กดดาวหุ้น แล้วเปิดรายละเอียดเพื่อดูข่าวรายบริษัท บริบทกลุ่ม หรือปฏิทินตลาดที่ตรงกับหุ้น พร้อมวันที่และต้นทาง รายการรุ่นแรกคัดจากรายงานวันที่ 8 ธ.ค. 2569 และอัปเดตผ่าน Pull Request ลิงก์บทวิเคราะห์เปิดใน Notion ตามสิทธิ์ของผู้ใช้
-- **วิเคราะห์ตลาด:** `#analysis` แสดงฉบับคัดเผยแพร่จาก NEXUS สำหรับสหรัฐฯ พร้อม Snapshot ID วันตัดข้อมูล และลิงก์ต้นทางสาธารณะ อ่านแยกจากความกว้างตลาด ORBIT ที่ใช้ข้อมูล STAGE ของ S&P 500 ตามรอบปกติ กดชื่อกลุ่มเพื่อเปิดเครื่องสแกนกลุ่มนั้น
+- **บริบทจาก NEXUS:** กดดาวหุ้น แล้วเปิดรายละเอียดเพื่อดูข่าวรายบริษัท บริบทกลุ่ม หรือปฏิทินตลาดที่ตรงกับหุ้น พร้อมวันที่และต้นทาง แสดงงบ SEC ที่เข้าเกณฑ์ในช่วง 7 วันล่าสุดแยกตามบริษัท รายการรุ่นแรกคัดจากรายงานวันที่ 8 ธ.ค. 2569 และอัปเดตผ่าน Pull Request ลิงก์บทวิเคราะห์เปิดใน Notion ตามสิทธิ์ของผู้ใช้
+- **วิเคราะห์ตลาด:** `#analysis` แสดงสรุปตลาดอัตโนมัติจาก STAGE และแยกคลังรายงาน NEXUS สำหรับสหรัฐฯ พร้อม Snapshot ID วันตัดข้อมูล และลิงก์ต้นทางสาธารณะ อ่านแยกจากความกว้างตลาด ORBIT ที่ใช้ข้อมูล STAGE ของ S&P 500 ตามรอบปกติ กดชื่อกลุ่มเพื่อเปิดเครื่องสแกนกลุ่มนั้น
 - **เพิ่มตลาดอื่น:** ดูหัวข้อ "Adding a market" ด้านล่าง
 
 ---
 
 ## English
 
+### Data checks and publication
+
+The Thai schedule only updates Thailand. The US schedule updates US members, prices, global markets, risk, filings and fundamentals. Manual runs and a main-branch push touching `scripts/data_health.py` refresh both markets. A skipped source keeps its last check time. A partial report names unavailable, stale or out-of-session symbols, including missing SEC issuers. A successor company must have its own eligible report.
+
+Run from the repository root with the dependencies in `requirements.txt` installed.
+
+```sh
+node tests/integrity.cjs && node tests/interaction.cjs && node tests/portfolio.cjs && node tests/strategy-study.cjs && node tests/freshness.cjs
+python3 tests/integrity.py && python3 tests/sec_coverage.py && python3 tests/price_quality.py
+```
+
+The sizing tool divides exact decimal inputs in integer units before flooring lots. Watchlist writes merge one symbol with the latest browser data and use Web Locks when available. Other tabs listen for changes. Browser storage stays local.
+
 ### Update the public NEXUS brief
+
+The live analysis summary uses the latest dated STAGE weekly breadth and same-session sector data. The NEXUS section archives the last reviewed publication, with its own date. The watchlist uses a seven-day ICT window for curated items and eligible period filings linked directly to SEC EDGAR. It does not retrieve private Notion content.
 
 Update `publicAnalysis` in `index.html` via PR using the matching published report and validated snapshot. Verify that dates, metrics, source IDs and coverage status agree. Use public source links and publish only the selected market commentary. The page does not query Notion at runtime. ORBIT breadth uses only current, non-stale rows on the latest closed week, and transition counts use consecutive weeks.
 
@@ -44,7 +59,7 @@ Update `publicAnalysis` in `index.html` via PR using the matching published repo
 GitHub Actions (cron, weekdays 11:30 and 22:30 UTC)
    └─ scripts/fetch_data.py th   (and: us)
         ├─ reads  config/markets.json, config/set100.txt
-        ├─ fetches daily OHLCV (3y) from Yahoo Finance via yfinance
+        ├─ fetches up to 10y of daily OHLCV from Yahoo Finance with a dated Thai fallback
         └─ writes data/th.json  +  data/charts/th/<NAME>.json
    └─ commits data/ back to the repo
 GitHub Pages serves index.html → fetch("data/th.json") → display generated Stage in the browser
@@ -65,7 +80,7 @@ GitHub Pages serves index.html → fetch("data/th.json") → display generated S
 
 ### Global Markets
 
-Choose Global Markets or open `#global`. The US refresh runs the global pipeline before the stock download. Run `python scripts/fetch_data.py global` for just the global snapshot. The first listed index per market contributes to the 20-market breadth and rotation panels. The pan-European index and four secondary indices are included in the 25-index ranking only. The map uses simplified [world.geo.json](https://github.com/johan/world.geo.json) shapes stored as projected SVG paths in `config/world-map.json`.
+Choose Global Markets or open `#global`. The US refresh runs the global pipeline after price validation. Run `python scripts/fetch_data.py global` for just the global snapshot. The first listed index per market contributes to the 20-market breadth and rotation panels. The pan-European index and four secondary indices are included in the 25-index ranking only. The map uses simplified [world.geo.json](https://github.com/johan/world.geo.json) shapes stored as projected SVG paths in `config/world-map.json`.
 
 ### Index fallback
 
@@ -93,6 +108,10 @@ In `#fundamental` switch to สุขภาพการเงินและค�
 
 ### Data format
 
+`sessionDate` is the closing date shared by a majority of constituents after removing the open session. Reject an older market batch or less than 80% current coverage before writing derived files. Stale rows keep their date and are excluded from signals, near-high scans, sizing and current portfolio totals. `portfolioStale` and `replayStale` indicate a failed secondary refresh. `config/markets.json` can specify a per-symbol `history_starts` boundary for a new issuer. The scanner and Replay warm up ORBIT with the same history. A missing entire week resets the contiguous window. A 52-week high or low needs 52 weekly bars.
+
+For Thai prices, `tradingview_fallback` enables one optional batch of dated OHLCV bars from TradingView when Yahoo data is missing. `fallbackBars` stores up to 520 supplemental observations per Yahoo symbol as [day, open, high, low, close, volume]. A row with a supplemental latest quote has `source: "TradingView"`. Optional `spot` holds the SET index close (sym, date, c, source). If the SET index lacks history, the benchmark can still be TDEX as explicitly shown in the app. Never calculate a six-month comparison across different quote dates.
+
 `data/health.json` contains `updated` and `sources` (state, checked, optional missing symbols and contact reason). States: Updated, Partial, Stale, Failed or Pending. The US file includes `globalStale` after a failed global refresh. The SEC snapshot includes retrieval date `updated` and a `refreshed` count. No contact details are included in published data.
 
 
@@ -103,12 +122,12 @@ Optional TradingView fields in `data/fund_{th,us}.json` (no Yahoo substitution):
 
 
 - Portfolio Monitor opens via `#portfolio`, the market selector or Watchlist. Open lots live only in origin-local browser storage under `ss_portfolio_v1`. Export version 1 JSON with lots (kind th/us/dr, symbol, date, qty, cost, optional sector, buy FX override, DR price and asof). Cleartext backup. Import validates the whole file before confirming replacement. No account link, external order, server-side holdings or push alert. Removing or reducing lots doesn't track realized proceeds.
-- Generated `data/portfolio-{market}.json` contains public benchmark closes, US daily USDTHB, and assets with current/previous weekly RS, MACD 12/26 minus signal 9, Wilder ATR14 and compressed suffix maxima of weekly close minus 3 ATR. First retained date on or after purchase gives the trailing level. Stage and latest stock quote come from the market snapshot. DR marks use user-entered THB prices, technicals refer to USD underlying. THB returns compare equal initial capital on purchase dates to the local reference for Thai shares or S&P 500 converted to THB for US shares and DRs. Prior prices/FX allowed up to 7 days. No dividends, fees or realized results. Run `node tests/portfolio.cjs` for isolated synthetic portfolio tests.
+- Generated `data/portfolio-{market}.json` contains public benchmark closes, US daily USDTHB, and assets with current/previous weekly RS, MACD 12/26 minus signal 9, Wilder ATR14 and compressed suffix maxima of weekly close minus 3 ATR. First retained date on or after purchase gives the trailing level. Stage and latest stock quote come from the market snapshot. DR marks use user-entered THB prices, technicals refer to USD underlying. THB returns compare equal initial capital on purchase dates to the local reference for Thai shares or S&P 500 converted to THB for US shares and DRs. Prior purchase prices and FX are allowed up to 7 days. A listed share needs a current market quote for valuation and an exact same-day reference close for comparison. DR quotes are manually dated. No dividends, fees or realized results. Run `node tests/portfolio.cjs` for isolated synthetic portfolio tests.
 
 - Phase 7 · Strategy Optimization runs locally in Replay using existing version 2 snapshots. It ignores Replay filters and the selected date. First-week 2A only. Grid: five RS choices (none, 60/70/80/90), eight subsets of trend/MACD/volume flags, four fixed stops (none/5/8/15), four horizons (4/13/26/52). Signal i enters at i+1 and exits by i+1+h. Compare to full-horizon benchmark, averaging equally within signal week and then over active weeks. Unfiltered 2A uses its own matched weeks. Require 30 matched signals and 15 active weeks in training, maximize mean excess, break ties by count then grid order. Insufficient training reports no selection.
 - With 468 weeks, expanding training ends before test starts at indices 156, 208, 260 and 364. Purge any training exit on or after each start. Each development signal block spans up to 52 weeks with exits strictly before 364. Weeks 312–363 allow outcomes to mature. Final 104 weeks are hidden until reveal and excluded from selection. Previously viewed historical data, repeated re-fitting, survivor bias, temporal overlap, multiple testing and small samples limit generalization. Run `node tests/strategy-study.cjs` to check boundaries and holdout isolation.
 
-- Phase 5 · Open `#replay` from Scan or Analysis for SET100 or S&P 500. The latest successful refresh writes `data/replay/{market}.json` (version 2, weeks, market, current universe size, benchmark, reference closes and filenames) and market-number chunks mapping symbol to weekly [close, ORBIT stage, age, Radar label or null, breakout 0/1, RS or null, flags, weekly low, gap candidates]. Flags 1/2/4 mean Minervini 7/7 at the final daily observation, weekly MACD crossing above zero and weekly volume at least 1.5 times the previous ten-week mean. RS uses weighted 63/126/252-session returns (40/30/30), ranked among complete histories per week, upper ties. Gap candidates are [lowest price earlier this week or null, daily open] when a new open is below the previous floor. Each array aligns to 468 calendar Fridays. Missing bars stay null. Downloads request ten years for warming up the replay. Scanner inputs are trimmed to three years. Longer initialization and revised prices can change historical classifications vs previously shown data. Historical membership is unavailable. Choose the configured reference with most weekly coverage (Thailand may use TDEX.BK).
+- Phase 5 · Open `#replay` from Scan or Analysis for SET100 or S&P 500. The latest successful refresh writes `data/replay/{market}.json` (version 2, weeks, market, current universe size, benchmark, reference closes and filenames) and market-number chunks mapping symbol to weekly [close, ORBIT stage, age, Radar label or null, breakout 0/1, RS or null, flags, weekly low, gap candidates]. Flags 1/2/4 mean Minervini 7/7 at the final daily observation, weekly MACD crossing above zero and weekly volume at least 1.5 times the previous ten-week mean. RS uses weighted 63/126/252-session returns (40/30/30), ranked among complete histories per week, upper ties. Gap candidates are [lowest price earlier this week or null, daily open] when a new open is below the previous floor. Each array aligns to 468 calendar Fridays. Missing bars stay null. Downloads request ten years for warming up the replay. Scanner and Replay share the same contiguous input. Revised prices can change historical classifications vs previously shown data. Historical membership is unavailable. Choose the configured reference with most weekly coverage (Thailand may use TDEX.BK).
 - Phase 5.1 · AND filters with a fixed entry-based 5/8/15% stop or no stop. First post-entry touch exits at stop, or at a lower opening gap. Cash earns zero until the horizon. Missing pre-exit lows invalidate stop studies. Compare against the same signal without refinements. Median, arithmetic expectancy, positive share and profit factor (sum of positive returns divided by absolute sum of negative returns) use matched observations. Weekly portfolio max drawdown is independent of these trade statistics. Rotate equal starting cash sleeves (one per holding week capped by window width), split available sleeve cash equally across eligible entries, hold units, recycle matured proceeds on that sleeve's turn. Mark missing quotes at last known price and defer exits, flagging the result. Include open positions through the last observation. No intraday portfolio drawdown.
 - Outcome study: choose a signal window ending at the selected Friday. Default entry is the next weekly close, optionally the signal close. 4/13/26/52-week forward price returns may extend beyond the selected date after explicit reveal. Equal-weight signal observations, including repeated names and overlapping windows. Summary requires matched instrument and benchmark endpoints. Positive fraction is strictly above zero. No costs, dividends, transaction constraints, portfolio compounding or delisted-universe reconstruction. Missing benchmark observations exclude pairs, not individual results.
 
@@ -135,7 +154,7 @@ Technical (50) = weekly ORBIT Stage (Stage 1/2/3/4: 15/25/8/0) + 25 points scale
 
 `data/fundamentals-us.json` is generated by `scripts/fetch_sec_fundamentals.py` on the existing US market workflow and on manual runs. It is keyed by S&P 500 symbol and records the most recent eligible periodic SEC filing, with form, period start/end, filed date, filing link and selected facts. The script compares the same tag and currency within the same filing and displays amounts in millions of reporting currency. Only comparable standalone quarters or full years are selected. Cash flow appears only when the filing includes a fact for the same period, so year-to-date amounts never appear as quarterly amounts. Missing facts and comparisons are displayed as unavailable. The previous published snapshot is kept on systemic errors, and older per-company filings remain labelled with their original dates during partial errors.
 
-The scanner loads the fundamentals snapshot on demand when opening a US stock. The separate qualitative notes remain curated. The workflow uses public SEC data and requires a monitored email in the Actions secret `SEC_EDGAR_CONTACT` (or the existing repository variable). The address is included in the SEC User-Agent only. Missing or invalid contact, HTTP 403 and rate limits stop SEC collection without deleting the previous snapshot. A configured address does not guarantee upstream availability.
+The scanner loads the fundamentals snapshot on demand when opening a US stock or a market with watched US stocks. The separate qualitative notes remain curated. The workflow uses public SEC data and requires a monitored email in the Actions secret `SEC_EDGAR_CONTACT` (or the existing repository variable). The address is included in the SEC User-Agent only. Missing or invalid contact, HTTP 403 and rate limits stop SEC collection without deleting the previous snapshot. A configured address does not guarantee upstream availability.
 
 `data/<market>.json`
 ```json
@@ -166,7 +185,7 @@ US rows may carry `company` (the Security column in the constituent list, popula
 
 Only non-stale rows matching the market’s latest breadth week are eligible for current Stage displays. The underlying ORBIT transitions are unchanged.
 
-- Stage follows the default settings of ORBIT V2.0. The data job replays the Stage history using up to three years of available weekly Yahoo Finance OHLCV. All Stage views and transitions use only completed weeks.
+- Stage follows the default settings of ORBIT V2.0. The data job replays the Stage history using up to ten years of contiguous OHLCV, as in Replay. All Stage views and transitions use only completed weeks.
 - Rising/falling means SMA30W is up/down by at least 0.75% versus four weeks ago. Above/below means the close is more than 1% above/below SMA30W.
 - Advance requires an above/rising bar and an upside crossing of the prior 13-week high within three weekly bars. Decline requires a below/falling bar plus either two consecutive below bars or a recent downside crossing of the prior 13-week low.
 - After initialization, the previous Stage determines which transitions are allowed. Stage age counts consecutive weeks in the same Stage. The Watchlist compares adjacent completed weeks.
