@@ -1,0 +1,25 @@
+name: STAGE missing report
+on:
+  schedule:
+    # Two hours after each market. US monitor crosses UTC midnight.
+    - cron: "30 13 * * 1-5"
+    - cron: "30 0 * * 2-6"
+permissions:
+  contents: read
+  actions: read
+  issues: write
+jobs:
+  watch:
+    if: github.repository == 'vorametsun/set100-stage-scanner'
+    concurrency: stage-report
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Alert only if an open session has no report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE_CRON: ${{ github.event.schedule }}
+        run: python3 scripts/stage_round.py watch

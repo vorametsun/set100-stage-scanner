@@ -5,7 +5,7 @@ import json
 import os
 import re
 import time
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.error import HTTPError, URLError
 
 REPO = "vorametsun/set100-stage-scanner"
@@ -16,13 +16,33 @@ STATES = {"drill": "🧪 ทดสอบระบบแจ้งเหตุ · 
           "failed": "⚠️ พบปัญหาในการอัปเดต", "recovered": "✅ ตรวจซ้ำผ่านหลังแก้ไข"}
 
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+urlopen = build_opener(NoRedirect).open
+
+
+def retryable(exc):
+    return not isinstance(exc, HTTPError) or exc.code in (429, 500, 502, 503, 504)
+
+
 def github(path, payload=None):
     request = Request("https://api.github.com/repos/" + REPO + "/" + path,
                       headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
                                "Accept": "application/vnd.github+json", "Content-Type": "application/json"},
                       data=json.dumps(payload).encode() if payload is not None else None)
-    with urlopen(request, timeout=25) as response:
-        return json.load(response)
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=12) as response:
+                return json.load(response)
+        except (URLError, TimeoutError) as exc:
+            # A POST may have been accepted before a timeout. The caller must
+            # verify its marker before retrying. Read-only requests can retry here.
+            if payload is not None or not retryable(exc) or attempt == 2:
+                raise
+            time.sleep(3 * (attempt + 1))
 
 
 def recorded(number, market, day):
@@ -64,15 +84,15 @@ def notify(market, day, state, run_id):
                f"[ผลตรวจ](https://github.com/{REPO}/actions/runs/{run_id})\n\n{marker}")
     path = f"issues/{number}/comments"
     for attempt in range(3):
+        if key.split(":", 3)[3] in recorded(number, market, day):
+            print(f"Already notified: {key}")
+            return
         try:
-            if key.split(":", 3)[3] in recorded(number, market, day):
-                print(f"Already notified: {key}")
-                return
             posted = github(path, {"body": message})
             print(posted["html_url"])
             return
         except (URLError, TimeoutError) as exc:
-            if (isinstance(exc, HTTPError) and exc.code not in (429, 500, 502, 503, 504)) or attempt == 2:
+            if not retryable(exc) or attempt == 2:
                 raise
             time.sleep(5 * (attempt + 1))
 

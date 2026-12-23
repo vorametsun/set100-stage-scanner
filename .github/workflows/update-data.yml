@@ -12,17 +12,51 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: update-data
   cancel-in-progress: false
 
 jobs:
-  fetch:
+  plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      market: ${{ steps.day.outputs.market }}
+      day: ${{ steps.day.outputs.day }}
+      status: ${{ steps.day.outputs.status }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Resolve the original trading date and skip full closures
+        id: day
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE_CRON: ${{ github.event.schedule }}
+        run: python3 scripts/stage_round.py plan
+
+  fetch:
+    needs: plan
+    if: github.event_name != 'schedule' || needs.plan.outputs.status == 'open'
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    outputs:
+      published: ${{ steps.revision.outputs.sha }}
+    permissions:
+      contents: write
+    env:
+      MARKET: ${{ needs.plan.outputs.market }}
+      SESSION: ${{ needs.plan.outputs.day }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'main' || github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -35,36 +69,40 @@ jobs:
           node tests/freshness.cjs
           python tests/sec_coverage.py
           python tests/integrity.py
+          python tests/market_calendar.py
+          python tests/check_market.py
+          python tests/check_published.py
+          python tests/stage_round.py
       - run: pip install -r requirements.txt
       - run: python tests/price_quality.py
       - name: Fetch SET100
         id: th
-        if: github.event_name != 'schedule' || github.event.schedule == '30 11 * * 1-5'
+        if: github.event_name != 'schedule' || env.MARKET == 'th'
         run: python scripts/fetch_data.py th
         continue-on-error: true
       - name: Fetch SET100 fundamentals
         id: thFund
-        if: github.event_name != 'schedule' || github.event.schedule == '30 11 * * 1-5'
+        if: github.event_name != 'schedule' || env.MARKET == 'th'
         run: python scripts/fetch_fundamentals.py th
         continue-on-error: true
       - name: Refresh S&P 500 members and sectors
         id: members
-        if: github.event_name != 'schedule' || github.event.schedule == '30 22 * * 1-5'
+        if: github.event_name != 'schedule' || env.MARKET == 'us'
         run: python scripts/fetch_sp500_sectors.py
         continue-on-error: true
       - name: Fetch S&P 500
         id: us
-        if: github.event_name != 'schedule' || github.event.schedule == '30 22 * * 1-5'
+        if: github.event_name != 'schedule' || env.MARKET == 'us'
         run: python scripts/fetch_data.py us
         continue-on-error: true
       - name: Fetch S&P 500 fundamentals
         id: usFund
-        if: github.event_name != 'schedule' || github.event.schedule == '30 22 * * 1-5'
+        if: github.event_name != 'schedule' || env.MARKET == 'us'
         run: python scripts/fetch_fundamentals.py us
         continue-on-error: true
       - name: Refresh SEC fundamentals
         id: sec
-        if: github.event_name != 'schedule' || github.event.schedule == '30 22 * * 1-5'
+        if: github.event_name != 'schedule' || env.MARKET == 'us'
         continue-on-error: true
         timeout-minutes: 12
         env:
@@ -75,6 +113,14 @@ jobs:
         env:
           OUTCOMES: ${{ toJSON(steps) }}
         run: python scripts/data_health.py
+      - name: Reject a bad scheduled snapshot before publishing
+        if: github.event_name == 'schedule'
+        env:
+          SEC_NO_ELIGIBLE: ${{ steps.sec.outputs.no_eligible }}
+          SOURCE_FAILED: ${{ steps.health.outputs.failed }}
+        run: |
+          python scripts/check_market.py "$MARKET" "$SESSION" --previous "$(git rev-parse HEAD)"
+          test "$SOURCE_FAILED" = false
       - name: Commit data if it changed
         run: |
           git config user.name "github-actions[bot]"
@@ -83,6 +129,52 @@ jobs:
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Update market data $(date -u +%Y-%m-%d)"
           git push
+      - id: revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Flag failed sources after publishing usable data
         if: steps.health.outputs.failed == 'true'
         run: exit 1
+
+  publish:
+    needs: [plan, fetch]
+    if: github.event_name == 'schedule' && needs.fetch.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    permissions:
+      contents: read
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.fetch.outputs.published }}
+          persist-credentials: false
+      - name: Request Pages build for the bot commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent || echo "::warning::Check the live deployment directly"
+      - name: Verify public files against the data commit
+        env:
+          MARKET: ${{ needs.plan.outputs.market }}
+        run: python3 scripts/check_published.py "$MARKET"
+
+  report:
+    needs: [plan, fetch, publish]
+    if: always() && github.event_name == 'schedule' && needs.plan.outputs.status != 'closed' && github.repository == 'vorametsun/set100-stage-scanner'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: stage-report
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Send the market result or alert on failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE_CRON: ${{ github.event.schedule }}
+          UPDATE_RESULT: ${{ needs.plan.result == 'success' && needs.fetch.result == 'success' && needs.publish.result == 'success' && 'success' || 'failure' }}
+        run: python3 scripts/stage_round.py report
