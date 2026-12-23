@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>STAGE · ตรวจข้อมูล SET100</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eaf4f6;color:#0b2935;font:17px/1.6 system-ui,sans-serif}
+main{max-width:36rem;margin:6vh auto;padding:clamp(18px,5vw,38px)}
+h1{font-size:1.65rem;line-height:1.3}a{color:#046457;font-weight:650}
+dl{background:white;border-radius:16px;padding:1.3rem;box-shadow:0 4px 20px #124b5b12}
+dt{color:#476070;font-size:.9rem}dd{margin:0;font-weight:620;overflow-wrap:anywhere}
+dd+dt{margin-top:1rem}p{font-size:.92rem;color:#3f5a67}
+</style>
+<main>
+<a href="../">STAGE Scanner</a>
+<h1>ตรวจข้อมูลตลาดไทย · SET100</h1>
+<dl>
+<dt>วันที่ราคาปิด</dt><dd id="day">—</dd>
+<dt>หุ้นในดัชนีที่มีราคาตรงวัน</dt><dd id="count">—</dd>
+<dt>วันที่สิ้นสุดสัปดาห์ที่ปิดแล้ว</dt><dd id="week">—</dd>
+<dt>เวลาที่สร้างข้อมูลตามเขตเวลาตลาด</dt><dd id="time">—</dd>
+</dl>
+<p role="status" id="status">กำลังตรวจข้อมูล…</p>
+</main>
+<script>
+const zone = "Asia/Bangkok";
+const display = (id, value) => { document.getElementById(id).textContent = value; };
+function show(data) {
+  if (data.market !== "th" || !data.sessionDate || !data.rows?.length) throw Error();
+  const n = data.rows.filter(r => !r.stale && r.date === data.sessionDate && r.c > 0).length;
+  const total = data.universeSize || data.rows.length;
+  const stamp = new Intl.DateTimeFormat("th-TH-u-ca-gregory", {
+    dateStyle: "medium", timeStyle: "medium", timeZone: zone
+  }).format(new Date(data.updated));
+  display("day", data.sessionDate);
+  display("count", n + " / " + total);
+  display("week", data.breadth.at(-1)?.week || "—");
+  display("time", stamp + " · " + zone);
+  display("status", "ตรวจตามวันที่ในชุดข้อมูลของ STAGE · ใช้ราคาปิด อาจมีข้อมูลบางส่วนล่าช้า");
+}
+fetch("../data/th.json", {cache: "no-store"})
+  .then(response => { if (!response.ok) throw Error(); return response.json(); })
+  .then(show)
+  .catch(() => display("status", "โหลดข้อมูลไม่สำเร็จ โปรดตรวจหน้าภาพรวมตลาด"));
+</script>
+</html>
