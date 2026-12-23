@@ -3629,7 +3629,16 @@ function readWatch(mkt){
   try{
     const saved=JSON.parse(localStorage.getItem("ss_watch_"+mkt)??"[]");
     if(!Array.isArray(saved)||!saved.every(s=>typeof s==="string"))throw Error();
-    return new Set(saved);
+    const current=new Set(saved),prefix="ss_watch_"+mkt+":";
+    // Per-symbol changes are authoritative even if the tab closed before the list was mirrored.
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);
+      if(!key?.startsWith(prefix))continue;
+      const symbol=key.slice(prefix.length),value=localStorage.getItem(key);
+      if(value==="1")current.add(symbol);
+      if(value==="0")current.delete(symbol);
+    }
+    return current;
   }catch{
     watchError("อ่านรายการจับตาไม่ได้ ระบบหยุดบันทึกเพื่อป้องกันข้อมูลเดิม");
     return null;
@@ -3654,20 +3663,17 @@ function syncWatch(mkt){
 }
 addEventListener("storage",event=>{
   if(event.key===null)syncWatch(market);
-  else if(event.key==="ss_watch_th"||event.key==="ss_watch_us")syncWatch(event.key.slice(-2));
+  else{
+    const match=/^ss_watch_(th|us)(?:$|:)/.exec(event.key);
+    if(match)syncWatch(match[1]);
+  }
 });
 async function toggleWatch(s){
   const mkt=market,key="ss_watch_"+mkt,add=!watch.has(s);
-  // Serialize same-origin writers where available and merge only the clicked symbol.
-  function save(){
-    const next=readWatch(mkt);
-    if(!next)return false;
-    if(add)next.add(s);else next.delete(s);
-    localStorage.setItem(key,JSON.stringify([...next]));
-    return true;
-  }
+  if(!readWatch(mkt))return;
   try{
-    if(!(await (navigator.locks?navigator.locks.request(key,save):save())))return;
+    // Commit the click synchronously. Independent symbol keys cannot overwrite one another.
+    localStorage.setItem(key+":"+s,add?"1":"0");
   }catch{
     watchError("บันทึกรายการจับตาไม่สำเร็จ ตรวจพื้นที่ว่างและสิทธิ์จัดเก็บข้อมูลในเบราว์เซอร์");
     return;
@@ -3675,6 +3681,17 @@ async function toggleWatch(s){
   watchError("");
   syncWatch(mkt);
   if(market===mkt)checkAlerts(add?s:null);
+  // Maintain the existing aggregate key for older clients.
+  function mirror(){
+    const latest=readWatch(mkt);
+    if(latest)localStorage.setItem(key,JSON.stringify([...latest]));
+  }
+  try{
+    if(navigator.locks)await navigator.locks.request(key,mirror);
+    else mirror();
+  }catch{
+    watchError("บันทึกดาวแล้ว แต่สำเนารายการสำหรับเวอร์ชันเดิมยังไม่อัปเดต");
+  }
 }
 $("#cal-prev").onclick=()=>moveCalendarMonth(-1);
 $("#cal-next").onclick=()=>moveCalendarMonth(1);

@@ -46,7 +46,7 @@ node tests/integrity.cjs && node tests/interaction.cjs && node tests/portfolio.c
 python3 tests/integrity.py && python3 tests/sec_coverage.py && python3 tests/price_quality.py
 ```
 
-The sizing tool divides exact decimal inputs in integer units before flooring lots. Watchlist writes merge one symbol with the latest browser data and use Web Locks when available. Other tabs listen for changes. Browser storage stays local.
+The sizing tool divides exact decimal inputs in integer units before flooring lots. Watchlist clicks synchronously persist one change under `ss_watch_<market>:<symbol>` (1 for added and 0 for removed). These changes overlay the legacy list. Web Locks serialize the legacy list mirror where available. Other tabs listen for changes. Browser storage stays local.
 
 ### Update the public NEXUS brief
 
