@@ -1,0 +1,103 @@
+name: STAGE TH Pages verification
+on:
+  push:
+    branches: ['qa/pages-th-20261223']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify the public market snapshot and deployed files
+        run: |
+          python - <<'PY'
+          import datetime, json, os, pathlib, urllib.request
+          key = "th"
+          root = "https://vorametsun.github.io/set100-stage-scanner/"
+          def published(name):
+              req = urllib.request.Request(root + name + "?check=" + os.environ["GITHUB_RUN_ID"], headers={"User-Agent":"STAGE-Cloud-QA"})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  body = response.read()
+              assert body == pathlib.Path(name).read_bytes(), "production file differs from the pinned snapshot: " + name
+              return body
+          published("index.html")
+          health = json.loads(published("data/health.json"))
+          data = json.loads(published(f"data/{key}.json"))
+          date = data["sessionDate"]
+          assert date == "2026-12-22", "baseline quote date differs"
+          rows = data["rows"] + data.get("drRows", []) + data["indices"]
+          assert all(r["date"] == date and not r.get("stale") and r["c"] > 0 for r in rows)
+          assert len(rows) == {"th":101,"us":579}[key]
+          print("SNAPSHOT", key, date, len(rows), health["sources"][key])
+          stocks = {r["sym"]:r for r in rows}
+          for sym in (["BANPU", "PTT"] if key == "th" else ["LNG", "ROIV", "WELL"]):
+              chart = json.loads(published(f"data/charts/{key}/{sym}.json"))
+              assert chart["c"][-1] == stocks[sym]["c"]
+              print("CHART", sym, chart["c"][-1])
+          book = json.loads(published(f"data/portfolio-{key}.json"))
+          assert max(book["prices"]) == date
+          if key == "us":
+              assert max(book["fx"]) == date
+              print("SEC COVERAGE", health["sources"]["sec"]["coverage"])
+          else:
+              assert stocks["TDEX.BK"]["date"] == date
+          replay = json.loads(published(f"data/replay/{key}.json"))
+          assert book["week"] == data["breadth"][-1]["week"] == replay["weeks"][-1]
+          print("PORTFOLIO AND REPLAY", book["week"])
+          PY
+      - name: Check the market clock in Chrome and verify the exact release file
+        run: |
+          python - <<'PY'
+          import os, pathlib, json, datetime, urllib.request, time, subprocess, http.server, threading, tempfile, zoneinfo
+          k, zone = "th", "Asia/Bangkok"
+          file = pathlib.Path("checks/th.html")
+          data = json.loads(pathlib.Path("data/th.json").read_text())
+          now = datetime.datetime.fromisoformat(data["updated"]).astimezone(zoneinfo.ZoneInfo(zone))
+          expected = now.strftime("%H:%M:%S")
+          live = pathlib.Path(".check-live").is_file()
+          if live:
+              url = "https://vorametsun.github.io/set100-stage-scanner/" + file.as_posix() + "?test=" + os.environ["GITHUB_RUN_ID"]
+              with urllib.request.urlopen(url, timeout=25) as response:
+                  assert response.status == 200 and response.read() == file.read_bytes(), "Live bytes differ"
+              print("LIVE FILE MATCH", url)
+          else:
+              httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0),http.server.SimpleHTTPRequestHandler)
+              threading.Thread(target=httpd.serve_forever,daemon=True).start()
+              url = f"http://127.0.0.1:{httpd.server_port}/" + file.as_posix()
+          with tempfile.TemporaryDirectory() as profile:
+              result = subprocess.run(["google-chrome","--headless","--disable-gpu","--disable-background-networking",
+                  "--user-data-dir="+profile,"--virtual-time-budget=15000","--dump-dom",url],
+                  text=True, capture_output=True, timeout=65)
+              if result.returncode:
+                  print(result.stderr[-850:])
+                  result.check_returncode()
+              dom = result.stdout
+          print("BROWSER", *(s.strip() for s in dom.splitlines() if "<dd " in s))
+          assert f'id="day">{data["sessionDate"]}</dd>' in dom
+          assert f'id="week">{data["breadth"][-1]["week"]}</dd>' in dom
+          n = len(data["rows"])
+          assert f'id="count">{n} / {n}</dd>' in dom
+          assert f"{expected} · {zone}</dd>" in dom, "Expected exchange time " + expected + " in " + zone
+          assert subprocess.check_output(["git", "hash-object", str(file)],text=True).strip() == "58edeca00d1b1bbfe99f61f811ea106aa1b3367b"
+          print("PASS", "PRODUCTION" if live else "BEFORE DEPLOY", k, "market clock", expected, zone, "file", "58edeca00d1b1bbfe99f61f811ea106aa1b3367b")
+          PY
+      - name: Install test requirements
+        run: python -m pip install -q -r requirements.txt
+      - name: Verify market session boundaries and price quality
+        run: python tests/price_quality.py
+      - name: Run the remaining regression suites
+        run: |
+          python tests/integrity.py
+          python tests/sec_coverage.py
+          node tests/integrity.cjs
+          node tests/interaction.cjs
+          node tests/portfolio.cjs
+          node tests/strategy-study.cjs
+          node tests/freshness.cjs
