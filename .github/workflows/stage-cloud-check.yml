@@ -1,0 +1,69 @@
+name: STAGE isolated cloud check
+on:
+  push:
+    branches:
+      - 'qa/cloud-th-20261223-1550'
+      - 'qa/cloud-us-20261223-1550'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify the public market snapshot and deployed files
+        run: |
+          python - <<'PY'
+          import datetime, json, os, pathlib, urllib.request
+          key = {"qa/cloud-th-20261223-1550":"th", "qa/cloud-us-20261223-1550":"us"}[os.environ["GITHUB_REF_NAME"]]
+          root = "https://vorametsun.github.io/set100-stage-scanner/"
+          def published(name):
+              req = urllib.request.Request(root + name + "?check=" + os.environ["GITHUB_RUN_ID"], headers={"User-Agent":"STAGE-Cloud-QA"})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  body = response.read()
+              assert body == pathlib.Path(name).read_bytes(), "production file differs from the pinned snapshot: " + name
+              return body
+          published("index.html")
+          health = json.loads(published("data/health.json"))
+          data = json.loads(published(f"data/{key}.json"))
+          date = data["sessionDate"]
+          assert date == "2026-12-22", "baseline quote date differs"
+          rows = data["rows"] + data.get("drRows", []) + data["indices"]
+          assert all(r["date"] == date and not r.get("stale") and r["c"] > 0 for r in rows)
+          assert len(rows) == {"th":101,"us":579}[key]
+          print("SNAPSHOT", key, date, len(rows), health["sources"][key])
+          stocks = {r["sym"]:r for r in rows}
+          for sym in (["BANPU", "PTT"] if key == "th" else ["LNG", "ROIV", "WELL"]):
+              chart = json.loads(published(f"data/charts/{key}/{sym}.json"))
+              assert chart["c"][-1] == stocks[sym]["c"]
+              print("CHART", sym, chart["c"][-1])
+          book = json.loads(published(f"data/portfolio-{key}.json"))
+          assert max(book["prices"]) == date
+          if key == "us":
+              assert max(book["fx"]) == date
+              print("SEC COVERAGE", health["sources"]["sec"]["coverage"])
+          else:
+              assert stocks["TDEX.BK"]["date"] == date
+          replay = json.loads(published(f"data/replay/{key}.json"))
+          assert book["week"] == data["breadth"][-1]["week"] == replay["weeks"][-1]
+          print("PORTFOLIO AND REPLAY", book["week"])
+          PY
+      - name: Install test requirements
+        run: python -m pip install -q -r requirements.txt
+      - name: Verify market session boundaries and price quality
+        run: python tests/price_quality.py
+      - name: Run the remaining regression suites
+        run: |
+          python tests/integrity.py
+          python tests/sec_coverage.py
+          node tests/integrity.cjs
+          node tests/interaction.cjs
+          node tests/portfolio.cjs
+          node tests/strategy-study.cjs
+          node tests/freshness.cjs
