@@ -1,0 +1,513 @@
+{
+  "asOf": "2026-12-22",
+  "effectiveDate": "2026-12-21",
+  "source": "https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies",
+  "securityCount": 101,
+  "stocks": {
+    "AAPL": {
+      "name": "Apple Inc.",
+      "sector": "Information Technology",
+      "industry": "Computer Hardware"
+    },
+    "ABNB": {
+      "name": "Airbnb",
+      "sector": "Consumer Discretionary",
+      "industry": "Diversified Commercial Services"
+    },
+    "ADBE": {
+      "name": "Adobe Inc.",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "ADI": {
+      "name": "Analog Devices",
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
+    },
+    "ADP": {
+      "name": "Automatic Data Processing",
+      "sector": "Industrials",
+      "industry": "Diversified Commercial Services"
+    },
+    "ADSK": {
+      "name": "Autodesk",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "AEP": {
+      "name": "American Electric Power",
+      "sector": "Utilities",
+      "industry": "Electric Utilities"
+    },
+    "ALAB": {
+      "name": "Astera Labs",
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
+    },
+    "AMAT": {
+      "name": "Applied Materials",
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
+    },
+    "AMD": {
+      "name": "Advanced Micro Devices",
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
+    },
+    "AMGN": {
+      "name": "Amgen",
+      "sector": "Health Care",
+      "industry": "Biotechnology"
+    },
+    "AMZN": {
+      "name": "Amazon",
+      "sector": "Consumer Discretionary",
+      "industry": "Catalog/Specialty Distribution"
+    },
+    "ANT": {
+      "name": "Anthropic",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "APP": {
+      "name": "AppLovin",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "ARM": {
+      "name": "Arm Holdings",
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
+    },
+    "ASML": {
+      "name": "ASML Holding",
+      "sector": "Information Technology",
+      "industry": "Industrial Machinery"
+    },
+    "AVGO": {
+      "name": "Broadcom",
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
+    },
+    "AXON": {
+      "name": "Axon Enterprise",
+      "sector": "Industrials",
+      "industry": "Ordnance & Accessories"
+    },
+    "BKNG": {
+      "name": "Booking Holdings",
+      "sector": "Consumer Discretionary",
+      "industry": "Transportation Services"
+    },
+    "BKR": {
+      "name": "Baker Hughes",
+      "sector": "Energy",
+      "industry": "Oil Equipment & Services"
+    },
+    "CCEP": {
+      "name": "Coca-Cola Europacific Partners",
+      "sector": "Consumer Staples",
+      "industry": "Soft Drinks"
+    },
+    "CDNS": {
+      "name": "Cadence Design Systems",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "CEG": {
+      "name": "Constellation Energy",
+      "sector": "Utilities",
+      "industry": "Electric Utilities"
+    },
+    "CMCSA": {
+      "name": "Comcast",
+      "sector": "Communication Services",
+      "industry": "Cable & Other Pay Television Services"
+    },
+    "COST": {
+      "name": "Costco",
+      "sector": "Consumer Discretionary",
+      "industry": "Department/Specialty Retail Stores"
+    },
+    "CPRT": {
+      "name": "Copart",
+      "sector": "Consumer Discretionary",
+      "industry": "Retail"
+    },
+    "CRWD": {
+      "name": "CrowdStrike",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "CSCO": {
+      "name": "Cisco",
+      "sector": "Communication Services",
+      "industry": "Computer Communications Equipment"
+    },
+    "CSX": {
+      "name": "CSX Corporation",
+      "sector": "Industrials",
+      "industry": "Railroads"
+    },
+    "CTAS": {
+      "name": "Cintas",
+      "sector": "Industrials",
+      "industry": "Garments & Clothing"
+    },
+    "DASH": {
+      "name": "DoorDash",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "DDOG": {
+      "name": "Datadog",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "EXC": {
+      "name": "Exelon",
+      "sector": "Utilities",
+      "industry": "Power Generation"
+    },
+    "FANG": {
+      "name": "Diamondback Energy",
+      "sector": "Energy",
+      "industry": "Oil & Gas Production"
+    },
+    "FAST": {
+      "name": "Fastenal",
+      "sector": "Industrials",
+      "industry": "Construction & Materials"
+    },
+    "FER": {
+      "name": "Ferrovial",
+      "sector": "Industrials",
+      "industry": "Military, Government, Technical"
+    },
+    "FTNT": {
+      "name": "Fortinet",
+      "sector": "Information Technology",
+      "industry": "Computer Peripheral Equipment"
+    },
+    "GEHC": {
+      "name": "GE HealthCare",
+      "sector": "Health Care",
+      "industry": "Medical Electronics"
+    },
+    "GILD": {
+      "name": "Gilead Sciences",
+      "sector": "Health Care",
+      "industry": "Biotechnology"
+    },
+    "GM": {
+      "name": "General Motors",
+      "sector": "Consumer Discretionary",
+      "industry": "Automobiles"
+    },
+    "GOOG": {
+      "name": "Alphabet Inc. (Class C)",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "GOOGL": {
+      "name": "Alphabet Inc. (Class A)",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "HLT": {
+      "name": "Hilton Worldwide",
+      "sector": "Consumer Discretionary",
+      "industry": "Hotels and Motels"
+    },
+    "HON": {
+      "name": "Honeywell Technologies",
+      "sector": "Industrials",
+      "industry": "Diversified Industrials"
+    },
+    "HONA": {
+      "name": "Honeywell Aerospace",
+      "sector": "Industrials",
+      "industry": "Aerospace"
+    },
+    "IDXX": {
+      "name": "Idexx Laboratories",
+      "sector": "Health Care",
+      "industry": "Biotechnology"
+    },
+    "INTC": {
+      "name": "Intel",
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
+    },
+    "INTU": {
+      "name": "Intuit",
+      "sector": "Information Technology",
+      "industry": "Computer Software"
+    },
+    "ISRG": {
+      "name": "Intuitive Surgical",
+      "sector": "Health Care",
+      "industry": "Industrial Specialties"
+    },
+    "KDP": {
+      "name": "Keurig Dr Pepper",
+      "sector": "Consumer Staples",
+      "industry": "Soft Drinks"
+    },
+    "KLAC": {
+      "name": "KLA Corporation",
+      "sector": "Information Technology",
+      "industry": "Electronic Components"
+    },
+    "KMB": {
+      "name": "Kimberly-Clark",
+      "sector": "Consumer Staples",
+      "industry": "Personal Products"
+    },
+    "LIN": {
+      "name": "Linde plc",
+      "sector": "Materials",
+      "industry": "Major Chemicals"
+    },
+    "LITE": {
+      "name": "Lumentum",
+      "sector": "Information Technology",
+      "industry": "Communication Equipment"
+    },
+    "LRCX": {
+      "name": "Lam Research",
+      "sector": "Information Technology",
+      "industry": "Industrial Machinery"
+    },
+    "MAR": {
+      "name": "Marriott International",
+      "sector": "Consumer Discretionary",
+      "industry": "Hotels and Motels"
+    },
+    "MDLN": {
+      "name": "Medline Inc.",
+      "sector": "Health Care",
+      "industry": "Medical Equipment"
+    },
+    "MDLZ": {
+      "name": "Mondelez International",
+      "sector": "Consumer Staples",
+      "industry": "Packaged Foods"
+    },
+    "MELI": {
+      "name": "Mercado Libre",
+      "sector": "Consumer Discretionary",
+      "industry": "Catalog/Specialty Distribution"
+    },
+    "META": {
+      "name": "Meta Platforms",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "MNST": {
+      "name": "Monster Beverage",
+      "sector": "Consumer Staples",
+      "industry": "Soft Drinks"
+    },
+    "MPWR": {
+      "name": "Monolithic Power Systems",
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
+    },
+    "MRNA": {
+      "name": "Moderna",
+      "sector": "Health Care",
+      "industry": "Biotechnology"
+    },
+    "MRVL": {
+      "name": "Marvell Technology",
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
+    },
+    "MSFT": {
+      "name": "Microsoft",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "MSTR": {
+      "name": "MicroStrategy",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "MU": {
+      "name": "Micron Technology",
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
+    },
+    "NBIS": {
+      "name": "Nebius Group",
+      "sector": "Information Technology",
+      "industry": "Computer Services"
+    },
+    "NFLX": {
+      "name": "Netflix, Inc.",
+      "sector": "Consumer Discretionary",
+      "industry": "Consumer Electronics"
+    },
+    "NVDA": {
+      "name": "Nvidia",
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
+    },
+    "NXPI": {
+      "name": "NXP Semiconductors",
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
+    },
+    "ORLY": {
+      "name": "O'Reilly Automotive",
+      "sector": "Consumer Discretionary",
+      "industry": "Specialty Retailers"
+    },
+    "PANW": {
+      "name": "Palo Alto Networks",
+      "sector": "Information Technology",
+      "industry": "Computer Peripheral Equipment"
+    },
+    "PAYX": {
+      "name": "Paychex",
+      "sector": "Industrials",
+      "industry": "Diversified Commercial Services"
+    },
+    "PCAR": {
+      "name": "Paccar",
+      "sector": "Consumer Discretionary",
+      "industry": "Motor Vehicles"
+    },
+    "PDD": {
+      "name": "PDD Holdings",
+      "sector": "Information Technology",
+      "industry": "EDP Services"
+    },
+    "PEP": {
+      "name": "PepsiCo",
+      "sector": "Consumer Staples",
+      "industry": "Soft Drinks"
+    },
+    "PLTR": {
+      "name": "Palantir Technologies",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "PYPL": {
+      "name": "PayPal",
+      "sector": "Industrials",
+      "industry": "Diversified Commercial Services"
+    },
+    "QCOM": {
+      "name": "Qualcomm",
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
+    },
+    "REGN": {
+      "name": "Regeneron Pharmaceuticals",
+      "sector": "Health Care",
+      "industry": "Biotechnology"
+    },
+    "RKLB": {
+      "name": "Rocket Lab",
+      "sector": "Industrials",
+      "industry": "Aerospace"
+    },
+    "ROP": {
+      "name": "Roper Technologies",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "ROST": {
+      "name": "Ross Stores",
+      "sector": "Consumer Discretionary",
+      "industry": "Clothing/Shoe/Accessory Stores"
+    },
+    "SBUX": {
+      "name": "Starbucks",
+      "sector": "Consumer Discretionary",
+      "industry": "Restaurants"
+    },
+    "SHOP": {
+      "name": "Shopify",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "SNDK": {
+      "name": "Sandisk",
+      "sector": "Information Technology",
+      "industry": "Electronic Components"
+    },
+    "SNPS": {
+      "name": "Synopsys",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "SPCX": {
+      "name": "SpaceX",
+      "sector": "Communication Services",
+      "industry": "Telecommunications Services"
+    },
+    "STX": {
+      "name": "Seagate Technology",
+      "sector": "Information Technology",
+      "industry": "Electronic Components"
+    },
+    "TER": {
+      "name": "Teradyne",
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
+    },
+    "TMUS": {
+      "name": "T-Mobile US",
+      "sector": "Communication Services",
+      "industry": "Telecommunications Services"
+    },
+    "TRI": {
+      "name": "Thomson Reuters",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "TSLA": {
+      "name": "Tesla, Inc.",
+      "sector": "Consumer Discretionary",
+      "industry": "Automobiles"
+    },
+    "TTWO": {
+      "name": "Take-Two Interactive",
+      "sector": "Consumer Discretionary",
+      "industry": "Miscellaneous Amusement & Recreation Services"
+    },
+    "TXN": {
+      "name": "Texas Instruments",
+      "sector": "Information Technology",
+      "industry": "Semiconductors"
+    },
+    "VRTX": {
+      "name": "Vertex Pharmaceuticals",
+      "sector": "Health Care",
+      "industry": "Biotechnology"
+    },
+    "WDAY": {
+      "name": "Workday, Inc.",
+      "sector": "Information Technology",
+      "industry": "Software"
+    },
+    "WDC": {
+      "name": "Western Digital",
+      "sector": "Information Technology",
+      "industry": "Electronic Components"
+    },
+    "WMT": {
+      "name": "Walmart",
+      "sector": "Consumer Discretionary",
+      "industry": "Department/Specialty Retail Stores"
+    },
+    "XEL": {
+      "name": "Xcel Energy",
+      "sector": "Utilities",
+      "industry": "Conventional Electricity"
+    }
+  }
+}

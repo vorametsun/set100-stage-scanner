@@ -19,6 +19,7 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fetch_data import ROOT, load_universe, r  # noqa: E402
+from nasdaq100 import additional_ndx_stocks  # noqa: E402
 from us_dr import additional_dr_stocks  # noqa: E402
 
 TV_URL = "https://scanner.tradingview.com/{market}/scan"
@@ -164,7 +165,9 @@ def main():
     market = sys.argv[1] if len(sys.argv) > 1 else "th"
     cfg = json.loads((ROOT / "config/markets.json").read_text(encoding="utf-8"))[market]
     names = load_universe(cfg["universe_file"])
-    dr_symbols = list(additional_dr_stocks(names)) if market == "us" else []
+    extra_symbols = list(additional_dr_stocks(names)) if market == "us" else []
+    if market == "us":
+        extra_symbols.extend(additional_ndx_stocks(names, extra_symbols, ROOT / cfg["nasdaq_file"]))
     path = ROOT / "data" / f"fund_{market}.json"
     prev = {}
     if path.exists():
@@ -175,9 +178,9 @@ def main():
 
     out = from_tradingview(market, names)
     print(f"{market}: TradingView returned {len(out)}/{len(names)}")
-    if dr_symbols:
-        out.update(from_tradingview(market, dr_symbols, include_index=False))
-    symbols = [*names, *dr_symbols]
+    if extra_symbols:
+        out.update(from_tradingview(market, extra_symbols, include_index=False))
+    symbols = [*names, *extra_symbols]
     src = {}
     fill_from_yahoo(market, symbols, out, src)
     for n, fields in src.items():

@@ -1,0 +1,105 @@
+name: Nasdaq-100 preview
+on:
+  push:
+    branches: [feature/shared-nasdaq100]
+    paths: ['.github/workflows/ndx-preview.yml']
+permissions:
+  contents: write
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      MARKET: us
+      SESSION: "2026-12-22"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run offline integrity checks
+        run: |
+          node tests/integrity.cjs
+          node tests/interaction.cjs
+          node tests/portfolio.cjs
+          node tests/strategy-study.cjs
+          node tests/freshness.cjs
+          python tests/sec_coverage.py
+          python tests/integrity.py
+          python tests/market_calendar.py
+          python tests/check_market.py
+          python tests/check_published.py
+          python tests/stage_round.py
+      - run: pip install -r requirements.txt
+      - run: |
+          python tests/price_quality.py
+          python tests/nasdaq100.py
+          python tests/ndx_data.py
+      - name: Fetch SET100
+        id: th
+        if: env.MARKET == 'th'
+        run: python scripts/fetch_data.py th
+        continue-on-error: true
+      - name: Fetch SET100 fundamentals
+        id: thFund
+        if: env.MARKET == 'th'
+        run: python scripts/fetch_fundamentals.py th
+        continue-on-error: true
+      - name: Refresh S&P 500 members and sectors
+        id: members
+        if: env.MARKET == 'us'
+        run: python scripts/fetch_sp500_sectors.py
+        continue-on-error: true
+      - name: Refresh Nasdaq-100 members
+        id: ndxMembers
+        if: env.MARKET == 'us'
+        run: |
+          if [ -n "$SESSION" ]; then
+            python scripts/fetch_nasdaq100.py --session "$SESSION"
+          else
+            python scripts/fetch_nasdaq100.py
+          fi
+        continue-on-error: true
+      - name: Fetch US stocks and both indices
+        id: us
+        if: env.MARKET == 'us'
+        run: python scripts/fetch_data.py us
+        continue-on-error: true
+      - name: Fetch US stock fundamentals
+        id: usFund
+        if: env.MARKET == 'us'
+        run: python scripts/fetch_fundamentals.py us
+        continue-on-error: true
+      - name: Refresh SEC fundamentals
+        id: sec
+        if: env.MARKET == 'us'
+        continue-on-error: true
+        timeout-minutes: 12
+        env:
+          SEC_EDGAR_CONTACT: ${{ secrets.SEC_EDGAR_CONTACT || vars.SEC_EDGAR_CONTACT }}
+        run: python scripts/fetch_sec_fundamentals.py
+      - name: Publish source status
+        id: health
+        env:
+          OUTCOMES: ${{ toJSON(steps) }}
+        run: python scripts/data_health.py
+      - name: Reject a bad scheduled snapshot before publishing
+        id: quality
+        continue-on-error: true
+        env:
+          SEC_NO_ELIGIBLE: ${{ steps.sec.outputs.no_eligible }}
+          SOURCE_FAILED: ${{ steps.health.outputs.failed }}
+        run: |
+          python scripts/check_market.py "$MARKET" "$SESSION" --previous "$(git rev-parse HEAD)"
+          test "$SOURCE_FAILED" = false
+      - name: Commit data if it changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data config
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Update market data $(date -u +%Y-%m-%d)"
+          git push
+      - name: Require full validation
+        if: steps.quality.outcome != 'success'
+        run: exit 1

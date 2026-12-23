@@ -211,7 +211,7 @@ def checked_prices(market, now, names, ysym, indices, previous, download, histor
     primary = [ysym[n] for n in names]
     starts = {ysym[n]: day for n, day in (history_starts or {}).items() if n in ysym}
     old = {ysym.get(r["sym"], r["sym"]): r
-           for field in ("rows", "drRows", "indices") for r in previous.get(field, [])}
+           for field in ("rows", "drRows", "ndxRows", "indices") for r in previous.get(field, [])}
     keys = list(dict.fromkeys(indices + list(ysym.values()) + (["USDTHB=X"] if market == "us" else [])))
     raw = download(keys, "10y")
     frames = {s: clean(raw.get(s), limit) for s in keys}

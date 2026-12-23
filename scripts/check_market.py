@@ -8,11 +8,13 @@ from pathlib import Path
 import re
 import subprocess
 
+from nasdaq100 import load_catalog
+from us_dr import additional_dr_stocks
 from data_health import expected_symbols, fund_coverage, price_coverage
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ACTIVE = {"th": {"th", "thFund"}, "us": {"us", "usFund", "members", "global", "risk", "sec"}}
+ACTIVE = {"th": {"th", "thFund"}, "us": {"us", "usFund", "members", "ndxMembers", "global", "risk", "sec"}}
 
 
 def read(path):
@@ -66,14 +68,34 @@ def compare_previous(previous, market, health, doc, fund, check):
                f"data/portfolio-{market}.json", f"data/replay/{market}.json"}
     if market == "us":
         allowed.update({"data/global.json", "data/fundamentals-us.json", "config/sp500.txt",
-                        "config/sp500_sectors.csv"})
-        if "SYY" in health["sources"]["sec"].get("missing", []):
-            check("SYY" not in old("fundamentals-us")["rows"], "Lost previously available SYY filing")
+                        "config/sp500_sectors.csv", "config/nasdaq100.json"})
+        missing = set(health["sources"]["sec"].get("missing", []))
+        if missing:
+            check(not missing.intersection(old("fundamentals-us")["rows"]), "Lost previously available SEC filing")
     changes = git("diff", "--no-renames", "--name-only", rev, "--", "data", "config").splitlines()
     changes += git("ls-files", "--others", "--exclude-standard", "--", "data", "config").splitlines()
     unexpected = [p for p in changes if p not in allowed and not
                   p.startswith((f"data/charts/{market}/", f"data/replay/{market}-"))]
     check(not unexpected, f"Out-of-scope files changed: {unexpected[:5]}")
+
+
+def check_nasdaq(doc, day, week, stocks, check):
+    catalog = load_catalog()
+    names = doc["nasdaq100"]
+    members = set(names)
+    check(catalog["asOf"] == doc["nasdaqAsOf"] == day, "Nasdaq-100 membership date")
+    check(len(names) == len(catalog["stocks"]) and
+          {s.replace("-", ".") for s in members} == catalog["stocks"].keys(), "Nasdaq-100 membership mismatch")
+    selected = [r for r in stocks if r["sym"] in members]
+    check(len(selected) == len(members) and {r["sym"] for r in selected} == members, "Nasdaq-100 coverage")
+    bars = [r["orbitWeeks"][-1] for r in selected if r["orbitWeeks"]]
+    series = doc["nasdaqBreadth"]
+    check(len(series) == 52 and all(positive(b["price"]) for b in series) and
+          all(a["week"] < b["week"] for a, b in zip(series, series[1:])), "Nasdaq-100 breadth history")
+    last = series[-1]
+    check(last["week"] == week and last["staged"] == len(bars) and
+          last["s2"] == sum(b["stage"] == 2 for b in bars) and
+          last["s4"] == sum(b["stage"] == 4 for b in bars), "Nasdaq-100 Stage counts")
 
 
 def check_us(day, week, expected, portfolio, sec_status, check):
@@ -84,15 +106,13 @@ def check_us(day, week, expected, portfolio, sec_status, check):
     sec = read("data/fundamentals-us.json")
     rows = sec["rows"]
     absent = expected.difference(rows)
-    check(not absent or absent == {"SYY"}, f"SEC filings missing: {sorted(absent)[:8]}")
+    check(absent == set(sec["noEligible"]), f"Unconfirmed SEC gaps: {sorted(absent)[:8]}")
     check(absent == set(sec_status.get("missing", [])) and
           sec_status.get("coverage") == [len(expected - absent), len(expected)], "SEC coverage mismatch")
     check(sec["updated"] >= day and sec["refreshed"] == len(rows) and
           all(r and not r.get("stale") for r in rows.values()), "Stale or retained SEC filings")
-    # The live collection step can distinguish no eligible facts from an HTTP
-    # failure. Older snapshots only have coverage and refreshed counts.
-    if "SYY" in absent and "SEC_NO_ELIGIBLE" in os.environ:
-        check("SYY" in os.environ["SEC_NO_ELIGIBLE"].split(","), "Unconfirmed SYY coverage gap")
+    if "SEC_NO_ELIGIBLE" in os.environ:
+        check(absent == set(filter(None, os.environ["SEC_NO_ELIGIBLE"].split(","))), "Live SEC coverage mismatch")
 
 
 def inspect(market, session, previous, result):
@@ -112,7 +132,9 @@ def inspect(market, session, previous, result):
     expected = primary | extra
     rows = doc["rows"]
     dr = doc.get("drRows", [])
-    stocks = rows + dr
+    ndx = doc.get("ndxRows", [])
+    stocks = rows + dr + ndx
+    dr_names = set(additional_dr_stocks(primary)) if market == "us" else set()
     indices = {r["sym"]: r for r in doc["indices"]}
     benchmark = doc["benchmark"]
     checked = sources[market]["checked"]
@@ -120,7 +142,7 @@ def inspect(market, session, previous, result):
     if previous is not None:
         check(checked == health["updated"], "No new checks for the selected market")
     result.update(session=doc["sessionDate"], checked=checked, week=doc["breadth"][-1]["week"],
-                  primary=len(rows), extra=len(dr), indices=len(indices), benchmark=benchmark)
+                  primary=len(rows), extra=len(dr) + len(ndx), indices=len(indices), benchmark=benchmark)
     check(session.weekday() < 5 and doc["sessionDate"] == day, f"Expected trading date {day}, got {doc['sessionDate']}")
     check(doc["market"] == fund["market"] == market, "Wrong market in snapshot")
     for label, payload in (("Prices", doc), ("Fundamentals", fund)):
@@ -134,14 +156,14 @@ def inspect(market, session, previous, result):
     for key in sorted(ACTIVE[market]):
         source = sources[key]
         missing = set(source.get("missing", []))
-        allowed = {"th": {"^SET.BK"}, "sec": {"SYY"}}.get(key, set())
+        allowed = {"th": {"^SET.BK"}, "sec": {"SYY"} | {r["sym"] for r in ndx}}.get(key, set())
         accepted = source["state"] == ("Partial" if missing else "Updated") and missing <= allowed
         check(accepted and not source.get("reason"), f"{key}: {source['state']} {sorted(missing)[:8]}")
         check(source["checked"] == checked, f"{key} check time differs")
         if missing and accepted:
             result["known_missing"][key] = sorted(missing)
     check(primary and doc["universeSize"] == len(primary), "Incorrect universe size")
-    for label, group, universe in (("Primary", rows, primary), ("DR", dr, extra)):
+    for label, group, universe in (("Primary", rows, primary), ("DR", dr, dr_names), ("Nasdaq-only", ndx, extra - dr_names)):
         actual = {r["sym"] for r in group}
         check(actual == universe and len(group) == len(universe), f"{label} symbols differ: {sorted(actual ^ universe)[:8]}")
     missing, partial = price_coverage(doc, (primary, extra, index_names))
@@ -167,6 +189,8 @@ def inspect(market, session, previous, result):
     check(hist["version"] == 2 and hist["market"] == market and hist["size"] == len(primary), "Replay metadata")
     check(result["week"] == portfolio["week"] == hist["weeks"][-1] == week, f"Expected closed week {week}")
     if market == "us":
+        check_nasdaq(doc, day, week, stocks, check)
+        result["nasdaq100"] = len(doc["nasdaq100"])
         risk = doc["risk"]["history"][-1]
         check(not doc.get("globalStale") and not doc.get("riskStale") and risk["week"] == week and
               risk.get("score") is not None, "Global or risk snapshot stale")

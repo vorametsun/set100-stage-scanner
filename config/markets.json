@@ -26,6 +26,9 @@
   },
   "us": {
     "title": "S&P 500",
+    "nasdaq_file": "config/nasdaq100.json",
+    "history_starts": {"ANT": "2026-11-19"},
+    "_history_note": "ANT began trading as Anthropic on 2026-11-19. Do not splice older issuers into the series. https://www.nasdaq.com/newsroom/anthropic-marks-ipo-at-nasdaq",
     "currency": "USD",
     "lot": 1,
     "yahoo_suffix": "",

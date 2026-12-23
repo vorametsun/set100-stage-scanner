@@ -9,6 +9,9 @@ on:
       - 'scripts/notify_market.py'
       - 'scripts/stage_round.py'
       - 'tests/*.py'
+      - 'tests/*.cjs'
+      - 'scripts/*.py'
+      - 'index.html'
   workflow_dispatch:
     inputs:
       notify:
@@ -46,6 +49,8 @@ jobs:
           python tests/stage_round.py
           pip install -r requirements.txt
           python tests/price_quality.py
+          python tests/nasdaq100.py
+          python tests/ndx_data.py
       - name: Verify both market snapshots against public data
         if: github.event_name == 'workflow_dispatch'
         run: |

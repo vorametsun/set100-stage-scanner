@@ -1,9 +1,6 @@
 name: Update data
 
 on:
-  push:
-    branches: [main]
-    paths: ["scripts/data_health.py"]
   schedule:
     # 11:30 UTC = 18:30 Bangkok, after the SET closes
     - cron: "30 11 * * 1-5"
@@ -74,7 +71,10 @@ jobs:
           python tests/check_published.py
           python tests/stage_round.py
       - run: pip install -r requirements.txt
-      - run: python tests/price_quality.py
+      - run: |
+          python tests/price_quality.py
+          python tests/nasdaq100.py
+          python tests/ndx_data.py
       - name: Fetch SET100
         id: th
         if: github.event_name != 'schedule' || env.MARKET == 'th'
@@ -90,12 +90,22 @@ jobs:
         if: github.event_name != 'schedule' || env.MARKET == 'us'
         run: python scripts/fetch_sp500_sectors.py
         continue-on-error: true
-      - name: Fetch S&P 500
+      - name: Refresh Nasdaq-100 members
+        id: ndxMembers
+        if: github.event_name != 'schedule' || env.MARKET == 'us'
+        run: |
+          if [ -n "$SESSION" ]; then
+            python scripts/fetch_nasdaq100.py --session "$SESSION"
+          else
+            python scripts/fetch_nasdaq100.py
+          fi
+        continue-on-error: true
+      - name: Fetch US stocks and both indices
         id: us
         if: github.event_name != 'schedule' || env.MARKET == 'us'
         run: python scripts/fetch_data.py us
         continue-on-error: true
-      - name: Fetch S&P 500 fundamentals
+      - name: Fetch US stock fundamentals
         id: usFund
         if: github.event_name != 'schedule' || env.MARKET == 'us'
         run: python scripts/fetch_fundamentals.py us
