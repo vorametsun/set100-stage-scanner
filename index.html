@@ -875,7 +875,7 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
    <details><summary>Breakout + วอลุ่ม</summary><p>ราคาปิดสัปดาห์ตัดขึ้นเหนือจุดสูงสุดของ 13 สัปดาห์ก่อนหน้า และวอลุ่มสัปดาห์นั้นอย่างน้อย 1.5 เท่าของค่าเฉลี่ย 10 สัปดาห์ก่อนหน้า</p></details>
    <details><summary>สถานะถือ</summary><p><b>ถือต่อ</b> Stage 2 ยืนเหนือเส้น · <b>ระวัง</b> Stage 2 แต่หลุดเส้น 30 สัปดาห์ · <b>ลดน้ำหนัก</b> Stage 3 · <b>ไม่ถือ</b> Stage 4 · <b>รอ</b> Stage 1 รอทะลุฐาน</p></details>
    <details><summary>กฎที่ใช้จัด Stage</summary><p>ใช้กฎ ORBIT V2.0 ตามค่าเริ่มต้นบนแท่งสัปดาห์ที่ปิดแล้ว โดยจำ Stage ก่อนหน้า เทียบความชัน SMA30W กับ 4 สัปดาห์ก่อนที่เกณฑ์ ±0.75% และใช้กรอบราคา ±1% รอบเส้น</p></details>
-   <details><summary>ข้อมูลมาจากไหน</summary><p>ราคามาจาก Yahoo Finance ดึงอัตโนมัติด้วย GitHub Actions ทุกวันจันทร์ถึงศุกร์ 18:30 น. (เวลาไทย) หลังตลาดปิด ข้อมูลจึงเป็นราคาปิดของวันล่าสุด ไม่ใช่ราคาระหว่างวัน</p></details>
+   <details><summary>ข้อมูลมาจากไหน</summary><p>ใช้ราคาปิดจาก Yahoo Finance และใช้ TradingView เสริมเมื่อข้อมูลราคาขาด ตั้งเวลาเริ่มงานไทยวันจันทร์ถึงศุกร์ 18:30 น. และสหรัฐฯ วันอังคารถึงเสาร์ 05:30 น. ตามเวลาไทย ข้อมูลขึ้นหลังประมวลผลเสร็จ ดูวันที่ราคาปิดและสถานะแหล่งข้อมูลในหน้าภาพรวม</p></details>
    <p class="small mute">ใช้เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน</p>
   </div>
  </section>
@@ -949,7 +949,11 @@ async function refreshHealth(){
   const id=++healthSequence;
   const sources={th:"หุ้นไทย",thFund:"พื้นฐานไทย",members:"สมาชิก S&P 500",us:"หุ้นสหรัฐฯ และ DR",usFund:"พื้นฐานสหรัฐฯ",sec:"งบ SEC",global:"ตลาดโลก",risk:"ความเสี่ยงตลาด"};
   const labels={Updated:"อัปเดตแล้ว",Partial:"ข้อมูลบางส่วน",Stale:"ใช้รอบก่อน",Failed:"โหลดไม่สำเร็จ",Pending:"รอตรวจ"};
-  const detail=item=>item?.reason==="retained"?"ต้นทางส่งราคาเก่า จึงคงราคาปิดที่ใหม่กว่าไว้":item?.reason==="contact"?"รอตั้งค่าอีเมลติดต่อ SEC":item?.missing?.length?"ขาดหรือเก่ากว่ารอบตลาด · "+item.missing.slice(0,6).map(x=>x==="^SET.BK"?"ประวัติดัชนี SET":x).join(", ")+(item.missing.length>6?" …":""):"";
+  const detail=item=>[
+    item?.reason==="retained"?"ข้อมูลเก่าหรือไม่ครบ จึงคงราคาปิดที่ยืนยันแล้ว":item?.reason==="contact"?"รอตั้งค่าอีเมลติดต่อ SEC":"",
+    Array.isArray(item?.coverage)?"มีงบ "+item.coverage.join("/")+" ตัว":"",
+    item?.missing?.length?"ขาดหรือเก่ากว่ารอบตลาด · "+item.missing.slice(0,6).map(x=>x==="^SET.BK"?"ประวัติดัชนี SET":x).join(", ")+(item.missing.length>6?" …":""):""
+  ].filter(Boolean).join(" · ");
   const stamp=d=>d?new Date(d).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Bangkok"}):"";
   try{
     const res=await fetch("data/health.json",{cache:"no-store"});
@@ -1631,7 +1635,7 @@ function renderWatchDelta(list){
   $("#delta-list").innerHTML=entries.map(({row,stage,news})=>`
     <article class="card">
       <button class="ghost delta-stock" type="button" data-s="${esc(row.sym)}">${esc(row.n)}${companyName(row)? " · "+esc(companyName(row)) : ""}</button>
-      ${stage?`<div class="small">ORBIT Stage ${stage.from} → ${stage.to} · สัปดาห์สิ้นสุด ${esc(stage.week)} · Yahoo Finance</div>`:""}
+      ${stage?`<div class="small">ORBIT Stage ${stage.from} → ${stage.to} · สัปดาห์สิ้นสุด ${esc(stage.week)} · ${esc(row.source||"Yahoo Finance")}</div>`:""}
       ${news.map(item=>`<div class="small">FACT · ${esc(item.date)} · ${esc(item.title)} · <a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.source)} ↗</a></div>`).join("")}
     </article>`).join("")||`<p class="small mute">${emptyText}</p>`;
 }
@@ -2038,7 +2042,7 @@ function paintDailyBrief(data,previous=false){
     <div class="analysis-returns">${stats.map(([label,value])=>`<div class="analysis-return"><span class="small">${esc(label)}</span><b>${esc(value)}</b></div>`).join("")}</div></div>
     <div class="stack"><h3>ผลตอบแทนกลุ่ม 3 เดือน</h3><p class="small">ราคา ${esc(date||"–")} · มีข้อมูล ${sectors.length}/11 กลุ่ม</p>
     ${extremes.map((r,i)=>`<button type="button" class="sec" data-analysis-sector="${esc(r.gics)}"><span>${i?"ต่ำสุด":"สูงสุด"} · ${esc(r.n)} (${esc(r.sym)})</span><b>${pc(r.p3)} ›</b></button>`).join("")||"รอราคาที่ตรงกัน"}
-    <p class="small">คำนวณจากข้อมูลตลาด STAGE · Yahoo Finance</p></div>`;
+    <p class="small">คำนวณจากข้อมูลตลาด STAGE · ${esc(data.source||"Yahoo Finance")}</p></div>`;
 }
 function renderAnalysis(){
   const a=publicAnalysis;
@@ -2226,7 +2230,7 @@ function renderMarketBreadth(){
     : "";
   const entryList=b.entered.map(row=>`<button type="button" class="link delta-stock" data-s="${esc(row.sym)}">${esc(row.n)} ›</button>`).join("");
   target.innerHTML=`<div class="breadth-chart">
-   <p class="small mute">STAGE · Yahoo Finance · สัปดาห์สิ้นสุด ${esc(b.week)} · ครอบคลุม ${b.current}/${rows.length} ตัว</p>
+   <p class="small mute">STAGE · ${esc(meta.source||"Yahoo Finance")} · สัปดาห์สิ้นสุด ${esc(b.week)} · ครอบคลุม ${b.current}/${rows.length} ตัว</p>
    ${regime}
    <div class="dist" aria-hidden="true">${stages.map(({width},i)=>`<i class="k${i+1}" style="width:${width}%"></i>`).join("")}</div>
    <div class="breadth-legend">${stages.map(({label},i)=>`<span><i class="k${i+1}" aria-hidden="true"></i>${label}</span>`).join("")}</div>

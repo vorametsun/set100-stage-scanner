@@ -29,6 +29,7 @@
     "currency": "USD",
     "lot": 1,
     "yahoo_suffix": "",
+    "tradingview_fallback": true,
     "dot_to_dash": true,
     "universe_file": "config/sp500.txt",
     "benchmark": [
