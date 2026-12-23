@@ -2,6 +2,7 @@
 from contextlib import redirect_stderr
 from io import StringIO
 import json
+import os
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -29,12 +30,22 @@ with TemporaryDirectory() as tmp:
         sec.FACTS.format(cik=3): facts("10-Q"),
     }
     log = StringIO()
-    with patch.object(sec, "CONTACT", "offline@example.invalid"), \
+    output = sec.ROOT / "output.txt"
+    with patch.dict(os.environ, GITHUB_OUTPUT=str(output)), patch.object(sec, "CONTACT", "offline@example.invalid"), \
             patch.object(sec, "additional_dr_stocks", return_value={}), \
             patch.object(sec, "download", side_effect=fixture.__getitem__), redirect_stderr(log):
         sec.main()
         assert set(json.loads(sec.OUTPUT.read_text())["rows"]) == {"BASE"}
         assert "issuer changed" in log.getvalue() and "no eligible periodic facts" in log.getvalue()
+        assert output.read_text().splitlines()[-1] == "no_eligible=HOLD"
+        def unavailable(url):
+            if url == sec.FACTS.format(cik=2):
+                raise TimeoutError("temporary provider failure")
+            return fixture[url]
+
+        with patch.object(sec, "download", side_effect=unavailable):
+            sec.main()
+            assert output.read_text().splitlines()[-1] == "no_eligible="
         fixture[sec.FACTS.format(cik=2)] = facts("10-Q")
         sec.main()
         snapshot = json.loads(sec.OUTPUT.read_text())

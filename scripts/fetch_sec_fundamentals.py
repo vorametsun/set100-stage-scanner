@@ -161,6 +161,7 @@ def main():
     previous = json.loads(OUTPUT.read_text())["rows"] if OUTPUT.exists() else {}
     rows = {}
     issuers = {}
+    no_eligible = []
     successes = 0
     consecutive_errors = 0
     for symbol in symbols:
@@ -175,6 +176,7 @@ def main():
             try:
                 issuers[cik] = summarize(download(FACTS.format(cik=cik)), cik)
                 if issuers[cik] is None:
+                    no_eligible.append(symbol)
                     print(f"{symbol}: no eligible periodic facts for CIK {cik}", file=sys.stderr)
                 consecutive_errors = 0
             except (HTTPError, URLError, TimeoutError, ValueError) as exc:
@@ -197,6 +199,9 @@ def main():
     if not successes:
         raise RuntimeError("No eligible SEC filings retrieved; kept the previous snapshot")
     save_snapshot(rows, successes)
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+            print("no_eligible=" + ",".join(s for s in no_eligible if re.fullmatch(r"[A-Z0-9.-]+", s)), file=out)
     print(f"EDGAR: {successes} symbols refreshed; {len(rows)}/{len(symbols)} have published facts.")
 
 

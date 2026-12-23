@@ -17,7 +17,16 @@ A static Stage Analysis scanner for Thai SET100 stocks. Plain HTML/JS, no build 
 3. สคริปต์คำนวณเส้นเฉลี่ย 10/30/40 สัปดาห์ ผลตอบแทน 3/6/12 เดือน จุดสูงสุด/ต่ำสุด 52 สัปดาห์ และวอลุ่มเทียบค่าเฉลี่ย แล้วเขียนลง `data/th.json` และกราฟรายตัวที่ `data/charts/th/<ชื่อหุ้น>.json`
 4. Actions commit ไฟล์ข้อมูลกลับเข้า repo แล้ว **GitHub Pages** เสิร์ฟ `index.html` ซึ่งอ่านไฟล์ JSON เหล่านี้และจัด Stage ในเบราว์เซอร์
 
+### การตรวจและแจ้งเตือนรอบอัตโนมัติ
+
+รอบที่ตลาดเปิดจะตรวจวันที่ ความครบถ้วน กราฟ Replay พอร์ตจำลอง และสถานะของอีกตลาดก่อนบันทึกข้อมูล จากนั้นตรวจไฟล์บนเว็บจริงกับรุ่นที่บันทึกไว้ หากผ่านจะแจ้งผ่าน GitHub Mobile ใน [ตลาดไทย](https://github.com/vorametsun/set100-stage-scanner/issues/48) หรือ [ตลาดสหรัฐฯ](https://github.com/vorametsun/set100-stage-scanner/issues/49) โดยไม่เรียกโมเดล เปิด Direct mentions และตั้ง Working Hours ให้ครอบคลุมรอบเช้าและเย็น รวมถึงเวลารอคิว
+
+ถ้าตรวจไม่ผ่านหรือไม่มีรายงานหลังเวลานัด 2 ชั่วโมง ระบบจะแจ้งใน [ช่องแจ้งเหตุ](https://github.com/vorametsun/set100-stage-scanner/issues/50) เฉพาะครั้งแรกของตลาดและวันนั้น งานแก้ปัญหาบน Cloud แยกจาก GitHub Actions และรับเฉพาะอีเมลแจ้งเหตุจาก GitHub จึงต้องคงการรับอีเมลสำหรับช่องนี้ไว้ หากรันซ้ำผ่านจะแจ้งผลกู้คืนในช่องตลาด ข้อความใน Issues เปิดเผยต่อสาธารณะ ห้ามใส่ข้อมูลส่วนบุคคลหรือความลับ
+
+ตรวจและอัปเดตวันปิดตลาดใน `scripts/market_calendar.py` เมื่อมีประกาศพิเศษหรือก่อนเริ่มปีใหม่ที่ยังไม่ครอบคลุม (ไทยถึงปี 2027 และสหรัฐฯ ถึงปี 2028) ถ้าขาดปฏิทิน ระบบจะแจ้งเหตุแทนการเดาวันทำการ วันปิดเร็วถือเป็นวันทำการ
+
 ### ใช้งาน / ดูแล
+- **ทดสอบการแจ้งเตือน:** ที่ Actions → STAGE monitor verification → Run workflow บน main เลือก `notify` เมื่อต้องการทดสอบ GitHub Mobile ทั้งสองตลาด ระบบใช้วันที่ราคาล่าสุดที่บันทึกไว้และตรวจเว็บโดยไม่อัปเดตราคา การทดสอบนี้ไม่ยืนยันวันซื้อขายรอบใหม่
 - **ดึงข้อมูลทันที:** แท็บ Actions → Update data → Run workflow
 - **รายชื่อ SET100 เปลี่ยน** (ทุก 1 ม.ค. และ 1 ก.ค.): แก้ `config/set100.txt` หนึ่งชื่อต่อบรรทัด
 - **เปลี่ยนกฎการจัด Stage:** แก้ `orbit_weeks()` ใน `scripts/fetch_data.py` แล้วรอรอบสร้างข้อมูลใหม่
@@ -44,6 +53,7 @@ Run from the repository root with the dependencies in `requirements.txt` install
 ```sh
 node tests/integrity.cjs && node tests/interaction.cjs && node tests/portfolio.cjs && node tests/strategy-study.cjs && node tests/freshness.cjs
 python3 tests/integrity.py && python3 tests/sec_coverage.py && python3 tests/price_quality.py
+python3 tests/market_calendar.py && python3 tests/check_market.py && python3 tests/check_published.py && python3 tests/stage_round.py
 ```
 
 The sizing tool divides exact decimal inputs in integer units before flooring lots. Watchlist clicks synchronously persist one change under `ss_watch_<market>:<symbol>` (1 for added and 0 for removed). These changes overlay the legacy list. Web Locks serialize the legacy list mirror where available. Other tabs listen for changes. Browser storage stays local.
@@ -101,7 +111,8 @@ In `#fundamental` switch to สุขภาพการเงินและค�
 ### Phase 10.1 — data integrity
 
 - Before deployment run `node tests/integrity.cjs` and `python3 tests/integrity.py` from the repository root. The update workflow also runs these before downloading data.
-- The initial merge touching `scripts/data_health.py` triggers one refresh on main. Later runs follow the regular schedule. The job publishes usable data and a health report before failing if a source step failed. Partial coverage is a warning. Skipped SEC runs keep their previous check time.
+- Manual or push refreshes publish usable data and source status before flagging failures. Scheduled refreshes reject invalid batches before commit. A valid same-day SET spot with TDEX.BK fallback and a verified lack of eligible SYY filings are narrowly scoped exceptions. Skipped SEC runs keep their previous check time.
+- Use `python3 scripts/check_market.py th YYYY-MM-DD` or `us` to check a snapshot. Add `--previous SHA` to compare a single scheduled refresh to its parent. `python3 scripts/check_published.py th` or `us` checks public files. Only bot comments with matching market, session and status count as delivery records. A GitHub comment alone cannot certify device receipt.
 - Refresh invalidates the earnings calendar and provider caches. A market switch clears monetary sizing inputs to avoid carrying money across currencies. Set position limits in (0, 100] and use positive integer lots.
 - Stock RS requires all three return windows and ranks non-stale rows against the same price date. New High requires reaching the recorded high. Gaps interrupt stock charts and the 30-week average. A provisional price is marked, with no confirmed moving average.
 - The stock scanner, sheet, watchlist and MACD reject mismatched weekly records. US close time is 17:00 New York across stocks, global markets and risk. This does not reconstruct missing vendor history.

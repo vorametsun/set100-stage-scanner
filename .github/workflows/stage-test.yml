@@ -1,0 +1,78 @@
+name: STAGE monitor verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/*.yml'
+      - 'scripts/check_*.py'
+      - 'scripts/market_calendar.py'
+      - 'scripts/notify_market.py'
+      - 'scripts/stage_round.py'
+      - 'tests/*.py'
+  workflow_dispatch:
+    inputs:
+      notify:
+        description: 'Send one clearly labelled test mention for each market after verifying Pages'
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate workflows
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -shellcheck="" -pyflakes=""
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run all checks including failure and recovery
+        run: |
+          node tests/integrity.cjs
+          node tests/interaction.cjs
+          node tests/portfolio.cjs
+          node tests/strategy-study.cjs
+          node tests/freshness.cjs
+          python tests/sec_coverage.py
+          python tests/integrity.py
+          python tests/market_calendar.py
+          python tests/check_market.py
+          python tests/check_published.py
+          python tests/stage_round.py
+          pip install -r requirements.txt
+          python tests/price_quality.py
+      - name: Verify both market snapshots against public data
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          for market in th us; do
+            day=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["sessionDate"])' "data/$market.json")
+            python scripts/check_market.py "$market" "$day"
+            python scripts/check_published.py "$market" --attempts 3
+          done
+          git diff --exit-code -- data config
+  confirm:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.notify && github.repository == 'vorametsun/set100-stage-scanner'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Confirm normal reports on both channels without an incident
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for market in th us; do
+            day=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sessionDate"])' "data/$market.json")
+            python3 scripts/notify_market.py "$market" "$day" test
+            if [ "$market" = th ]; then sleep 25; fi
+          done
