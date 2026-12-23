@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T08:14:43+00:00",
+  "updated": "2026-12-23T10:53:42+00:00",
   "sources": {
     "th": {
       "state": "Partial",
@@ -12,36 +12,41 @@
       "state": "Updated",
       "checked": "2026-12-23T08:14:43+00:00"
     },
+    "ndxMembers": {
+      "state": "Updated",
+      "checked": "2026-12-23T10:53:42+00:00"
+    },
     "members": {
       "state": "Updated",
-      "checked": "2026-12-23T08:14:43+00:00"
+      "checked": "2026-12-23T10:53:42+00:00"
     },
     "us": {
       "state": "Updated",
-      "checked": "2026-12-23T08:14:43+00:00"
+      "checked": "2026-12-23T10:53:42+00:00"
     },
     "usFund": {
       "state": "Updated",
-      "checked": "2026-12-23T08:14:43+00:00"
+      "checked": "2026-12-23T10:53:42+00:00"
     },
     "sec": {
       "state": "Partial",
-      "checked": "2026-12-23T08:14:43+00:00",
+      "checked": "2026-12-23T10:53:42+00:00",
       "missing": [
+        "ANT",
         "SYY"
       ],
       "coverage": [
-        565,
-        566
+        573,
+        575
       ]
     },
     "risk": {
       "state": "Updated",
-      "checked": "2026-12-23T08:14:43+00:00"
+      "checked": "2026-12-23T10:53:42+00:00"
     },
     "global": {
       "state": "Updated",
-      "checked": "2026-12-23T08:14:43+00:00"
+      "checked": "2026-12-23T10:53:42+00:00"
     }
   }
 }
