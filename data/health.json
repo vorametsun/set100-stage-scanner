@@ -1,48 +1,47 @@
 {
-  "updated": "2026-12-23T07:59:03+00:00",
+  "updated": "2026-12-23T08:14:43+00:00",
   "sources": {
     "th": {
       "state": "Partial",
-      "checked": "2026-12-23T07:59:03+00:00",
+      "checked": "2026-12-23T08:14:43+00:00",
       "missing": [
         "^SET.BK"
       ]
     },
     "thFund": {
       "state": "Updated",
-      "checked": "2026-12-23T07:59:03+00:00"
+      "checked": "2026-12-23T08:14:43+00:00"
     },
     "members": {
       "state": "Updated",
-      "checked": "2026-12-23T07:59:03+00:00"
+      "checked": "2026-12-23T08:14:43+00:00"
     },
     "us": {
-      "state": "Partial",
-      "checked": "2026-12-23T07:59:03+00:00",
-      "reason": "retained",
-      "missing": [
-        "LNG",
-        "ROIV"
-      ]
+      "state": "Updated",
+      "checked": "2026-12-23T08:14:43+00:00"
     },
     "usFund": {
       "state": "Updated",
-      "checked": "2026-12-23T07:59:03+00:00"
+      "checked": "2026-12-23T08:14:43+00:00"
     },
     "sec": {
       "state": "Partial",
-      "checked": "2026-12-23T07:59:03+00:00",
+      "checked": "2026-12-23T08:14:43+00:00",
       "missing": [
         "SYY"
+      ],
+      "coverage": [
+        565,
+        566
       ]
     },
     "risk": {
       "state": "Updated",
-      "checked": "2026-12-23T07:59:03+00:00"
+      "checked": "2026-12-23T08:14:43+00:00"
     },
     "global": {
       "state": "Updated",
-      "checked": "2026-12-23T07:59:03+00:00"
+      "checked": "2026-12-23T08:14:43+00:00"
     }
   }
 }
