@@ -71,16 +71,24 @@ with TemporaryDirectory() as tmp:
     for source, missing in {"sec": ["SYY"], "th": ["CCC", "SET", "TDEX"],
                             "thFund": ["AAA", "BBB", "CCC"], "us": ["EXTRA"],
                             "usFund": ["EXTRA"]}.items():
-        assert report["sources"][source] == {"state": "Partial", "checked": "first", "missing": missing}
+        expected = {"state": "Partial", "checked": "first", "missing": missing}
+        if source == "sec":
+            expected["coverage"] = [2, 3]
+        assert report["sources"][source] == expected
     health.TARGET.write_text(json.dumps(report))
     skipped = {name: {"outcome": "skipped"} for name in health.FILES}
     assert health.report(skipped, "second")["sources"] == report["sources"]
+    retained = health.report({**steps, "us": {"outcome":"success", "outputs":{"retained":"true"}}}, "second")["sources"]
+    assert retained["us"]["reason"] == "retained" and retained["us"]["missing"] == ["EXTRA"]
+    for key in ("risk", "global"):
+        assert retained[key] == report["sources"][key]
 
     us["drRows"] = prices(["EXTRA"])
     write("us", us)
     write("sec", {"rows": {s: {"cik": 1} for s in ["SYY", "BRK-B", "EXTRA"]}, "refreshed": 3})
     refreshed = health.report(steps, "second")["sources"]
     assert refreshed["us"]["state"] == refreshed["sec"]["state"] == "Updated"
+    assert refreshed["sec"]["coverage"] == [3, 3]
     us["rows"][0]["date"] = "2026-12-21"
     assert health.price_coverage(us, health.expected_symbols("us"))[1]  # No majority.
     us["rows"] = prices(["BRK-B", "SYY"], "2026-12-21")

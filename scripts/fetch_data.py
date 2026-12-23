@@ -10,8 +10,10 @@ Output (see README "Data format"):
 The weekly Stage engine follows the default settings in ORBIT V2.0.
 """
 from phase4 import radar, risk_snapshot, stats
-from price_quality import checked_prices, closed_day, OlderSession
+from price_quality import checked_prices, closed_day, OlderSession, us_close
 from bisect import bisect_right
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 import csv
 import json
 import math
@@ -79,6 +81,23 @@ def download(symbols, period="3y"):
             except KeyError:
                 pass
     return frames
+
+
+def download_us(symbols, period, *, now):
+    """Keep the metadata attached to each daily history. Bulk download discards it."""
+    def history(key):
+        try:
+            ticker = yf.Ticker(key)
+            frame = ticker.history(period=period, interval="1d", auto_adjust=False, actions=False)
+            if not frame.empty and pd.isna(frame["Close"].iloc[-1]):
+                frame = us_close(frame, key, ticker.history_metadata, now)
+            return frame.dropna(subset=["Close"])
+        except Exception as exc:
+            print(f"US history unavailable for {key} ({type(exc).__name__})")
+            return None
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        return {s: d for s, d in zip(symbols, pool.map(history, symbols)) if d is not None and not d.empty}
 
 
 def fetch_cfnai_monthly(previous):
@@ -577,10 +596,11 @@ def main():
         prev = {row["sym"]: row for key in ("rows", "drRows", "indices") for row in previous.get(key, [])}
 
     history_starts = cfg.get("history_starts", {})
-    supplement = {} if market == "th" and cfg.get("tradingview_fallback") else None
+    supplement = {} if cfg.get("tradingview_fallback") else None
+    prices = partial(download_us, now=now) if market == "us" else download
     try:
         frames, session = checked_prices(market, now, names, ysym, [e[0] for e in idx],
-                                         previous, download, history_starts, supplement)
+                                         previous, prices, history_starts, supplement)
     except OlderSession as exc:
         if not retain_current(prev_path, previous, closed_day(now, market).isoformat()):
             raise

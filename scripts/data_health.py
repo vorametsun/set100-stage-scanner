@@ -91,9 +91,12 @@ def report(steps, now):
             sources[name]["state"] = "Partial"
         if missing:
             sources[name]["missing"] = sorted(missing)
+        if ok and name == "sec":
+            target = expected[0] | expected[1]
+            sources[name]["coverage"] = [len(target - missing), len(target)]
         if name == "sec" and not ok and steps.get("sec", {}).get("outputs", {}).get("reason") == "contact":
             sources[name]["reason"] = "contact"
-    if steps.get("us", {}).get("outcome") == "skipped":
+    if steps.get("us", {}).get("outcome") == "skipped" or sources["us"].get("reason") == "retained":
         for name in ("global", "risk"):
             sources[name] = old.get(name, {"state": "Pending"})
     elif us is not None:

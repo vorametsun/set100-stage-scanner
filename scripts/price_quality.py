@@ -55,11 +55,11 @@ def repair(frame, recent):
     return joined[~joined.index.duplicated(keep="last")]
 
 
-def thai_quotes(tickers):
-    """One batch. The newest candle may still be trading in Bangkok."""
+def daily_quotes(tickers, region):
+    """One batch. The newest candle may still be trading."""
     fields = ("time", "open", "high", "low", "close", "volume")
     columns = [field + suffix for suffix in ("", "[1]", "[2]") for field in fields]
-    res = requests.post("https://scanner.tradingview.com/thailand/scan",
+    res = requests.post(f"https://scanner.tradingview.com/{region}/scan",
                         headers={"User-Agent": "Mozilla/5.0"}, timeout=15,
                         json={"symbols": {"tickers": list(tickers)}, "columns": columns})
     res.raise_for_status()
@@ -80,6 +80,79 @@ def valid_bar(bar, session, index=False):
             and (volume is None or volume >= 0) and 0 < low <= min(op, close) <= max(op, close) <= high)
 
 
+def us_close(frame, symbol, meta, now):
+    """Use only the same Yahoo response's dated regular quote for a missing final close."""
+    if (frame.empty or not pd.isna(frame["Close"].iloc[-1]) or meta.get("symbol") != symbol
+            or meta.get("exchangeTimezoneName") != "America/New_York"
+            or meta.get("instrumentType") not in ("EQUITY", "ETF", "INDEX")):
+        return frame
+    stamp = meta.get("regularMarketTime")
+    zone = ZoneInfo("America/New_York")
+    try:
+        if type(stamp) in (int, float):
+            stamp = datetime.fromtimestamp(stamp, zone)
+        if not isinstance(stamp, datetime) or not stamp.tzinfo or stamp > now:
+            return frame
+        stamp = stamp.astimezone(zone)
+        day = frame.index[-1].date()
+        if stamp.date() != day or stamp.hour < 16 or day > closed_day(now, "us"):
+            return frame
+        bar = frame.iloc[-1]
+        close = meta.get("regularMarketPrice")
+        values = [day.isoformat(), float(bar.Open), float(bar.High), float(bar.Low), close, float(bar.Volume)]
+        if not valid_bar(values, closed_day(now, "us").isoformat()) or values[-1] <= 0:
+            return frame
+    except (ValueError, TypeError, OverflowError, OSError):
+        return frame
+    frame = frame.copy()
+    frame.loc[frame.index[-1], "Close"] = close
+    return frame
+
+
+def supplement_us(frames, session, ysym, old, result):
+    """Fill a missing last US candle only with a complete bar and overlapping prior close."""
+    keys = {exchange + ":" + sym: key for sym, key in ysym.items()
+            if frames[key] is not None and last(frames[key]) < session
+            for exchange in ("NYSE", "NASDAQ", "AMEX", "CBOE")}
+    if not keys or len(keys) > 200:
+        return
+    try:
+        quotes = daily_quotes(keys, "america")
+    except (requests.RequestException, ValueError, AttributeError) as exc:
+        print(f"::warning::US price fallback unavailable ({type(exc).__name__})")
+        return
+    zone = ZoneInfo("America/New_York")
+    for row in quotes:
+        if not isinstance(row, dict) or not isinstance(row.get("s"), str) or row["s"] not in keys:
+            continue
+        key = keys[row["s"]]
+        frame, values = frames[key], row.get("d")
+        if not isinstance(values, list) or last(frame) >= session:
+            continue
+        for pos in (0, 6):
+            if len(values) < pos + 12:
+                break
+            try:
+                day = datetime.fromtimestamp(values[pos], zone).date().isoformat()
+                overlap = datetime.fromtimestamp(values[pos+6], zone).date().isoformat()
+            except (TypeError, ValueError, OverflowError, OSError):
+                continue
+            bar = [day, *values[pos+1:pos+6]]
+            prior = old.get(key, {})
+            previous_close = values[pos+10]
+            if (day != session or overlap != last(frame) or not valid_bar(bar, session) or bar[-1] <= 0
+                    or type(previous_close) not in (float, int)
+                    or not math.isclose(previous_close, frame.Close.iloc[-1], abs_tol=.0005)
+                    or (prior.get("date") == session and prior.get("c") is not None
+                        and not math.isclose(prior["c"], bar[4], abs_tol=.0005))):
+                continue
+            extra = pd.DataFrame([bar[1:]], columns=["Open", "High", "Low", "Close", "Volume"],
+                                 index=[pd.Timestamp(day)])
+            frames[key] = pd.concat([frame, extra])
+            result.setdefault("fallbackBars", {})[key] = [bar]
+            break
+
+
 def supplement_thai(frames, session, previous, result):
     """Keep dated real observations between jobs. Yahoo takes precedence on overlaps."""
     tickers = {}
@@ -92,7 +165,7 @@ def supplement_thai(frames, session, previous, result):
     bars = {key: {bar[0]: bar for bar in saved.get(key, []) if valid_bar(bar, session)}
             for key in frames if key.endswith(".BK")}
     try:
-        quotes = thai_quotes(tickers) if tickers else []
+        quotes = daily_quotes(tickers, "thailand") if tickers else []
     except (requests.RequestException, ValueError, AttributeError) as exc:
         print(f"::warning::Thai price fallback unavailable ({type(exc).__name__})")
         quotes = []
@@ -174,6 +247,8 @@ def checked_prices(market, now, names, ysym, indices, previous, download, histor
             frames[key] = repair(frame, recent)
     if market == "th" and supplement is not None:
         supplement_thai(frames, session, previous, supplement)
+    if market == "us" and supplement is not None:
+        supplement_us(frames, session, ysym, old, supplement)
     for key, frame in frames.items():
         if last(frame) == session and session >= old.get(key, {}).get("date", ""):
             # Keep the latest real quote but do not bridge a suspension or vendor gap.
@@ -184,6 +259,10 @@ def checked_prices(market, now, names, ysym, indices, previous, download, histor
             start = segment_start(frame)
             good[key] = frame.iloc[start:] if start else frame
     count = sum(k in good for k in primary)
+    if market == "us" and session == previous_session == limit.isoformat():
+        required = set(ysym.values()) | set(indices) | {"USDTHB=X"}
+        if not required.issubset(good):
+            raise OlderSession(f"Incomplete repeat of {session}")
     if count < len(names) * .8:
         raise ValueError(f"Only {count}/{len(names)} current quotes for {session}; keeping previous files")
     return good, session

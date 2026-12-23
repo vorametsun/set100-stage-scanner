@@ -170,3 +170,43 @@ with TemporaryDirectory() as tmp, patch.dict(app.os.environ, {"GITHUB_OUTPUT": "
     assert saved["rows"][0]["radar"]["age"] == saved["rows"][0]["orbitWeeks"][-1]["age"] == 191
     assert not app.retain_current(path, previous, "2026-12-23")
 print("Prior close and legacy Stage age checks passed")
+
+# A null close with intact OH(L)V is common in Yahoo's last US daily candle.
+from price_quality import us_close, supplement_us, OlderSession
+ts = pd.Timestamp("2026-12-22 16:00:02", tz="America/New_York")
+meta = dict(symbol="LNG", exchangeTimezoneName="America/New_York", instrumentType="EQUITY",
+            regularMarketTime=ts, regularMarketPrice=311.44)
+bar = pd.DataFrame([[319.33, 319.78, 310.89, float("nan"), 2700000]],
+                   columns=["Open","High","Low","Close","Volume"], index=[ts.normalize()])
+for stamp in (ts, int(ts.timestamp())):
+    closed = us_close(bar, "LNG", dict(meta, regularMarketTime=stamp), now)
+    assert closed.Close.iloc[-1] == 311.44 and pd.isna(bar.Close.iloc[-1])
+for reject in [dict(regularMarketTime=ts-pd.Timedelta(minutes=1)), dict(regularMarketTime=ts-pd.Timedelta(days=1)),
+               dict(regularMarketTime=None), dict(symbol="OTHER"), dict(regularMarketPrice=320),
+               dict(instrumentType="CURRENCY"), dict(exchangeTimezoneName="UTC")]:
+    assert us_close(bar, "LNG", dict(meta, **reject), now) is bar
+assert us_close(bar, "LNG", meta, ts) is bar  # 16:00 in New York, cutoff not reached
+assert us_close(closed, "LNG", dict(meta, regularMarketPrice=315), now) is closed
+assert pd.isna(us_close(bar.assign(Open=325), "LNG", meta, now).Close.iloc[-1])
+
+def us_bar(day, price):
+    return [int(pd.Timestamp(day+" 09:30", tz="America/New_York").timestamp()), price, price+1, price-1, price, 20]
+
+prior = pd.DataFrame({"Close":[88.0]}, index=pd.to_datetime(["2026-12-21"]))
+for previous_price, stored, expected in [(88,86.36,True),(89,86.36,False),(88,87,False)]:
+    today = us_bar(session,86.36) + us_bar("2026-12-21",previous_price)
+    for candles in [today, us_bar("2026-12-23",90)+today]:
+        with patch("price_quality.daily_quotes", return_value=[{"s":"NYSE:CRH","d":candles}]):
+            result, prices = {}, {"CRH":prior}
+            supplement_us(prices,session,{"CRH":"CRH"},{"CRH":{"date":session,"c":stored}},result)
+            assert bool(result) == expected
+            assert prices["CRH"].Close.iloc[-1] == (86.36 if expected else 88)
+data = {s:daily for s in names + ["REF","USDTHB=X"]}
+data["B"] = daily.iloc[:-5]
+try:
+    checked_prices("us", now, names, ysym, ["REF"], {"sessionDate":session}, download)
+except OlderSession:
+    pass
+else:
+    raise AssertionError("incomplete same-day replacement should be retained")
+print("US dated close, overlap, session and coverage checks passed")
