@@ -115,13 +115,17 @@ def inspect(market, session, previous, result):
     stocks = rows + dr
     indices = {r["sym"]: r for r in doc["indices"]}
     benchmark = doc["benchmark"]
-    result.update(session=doc["sessionDate"], checked=health["updated"], week=doc["breadth"][-1]["week"],
+    checked = sources[market]["checked"]
+    check(timestamp(checked) <= timestamp(health["updated"]), "Future source check")
+    if previous is not None:
+        check(checked == health["updated"], "No new checks for the selected market")
+    result.update(session=doc["sessionDate"], checked=checked, week=doc["breadth"][-1]["week"],
                   primary=len(rows), extra=len(dr), indices=len(indices), benchmark=benchmark)
     check(session.weekday() < 5 and doc["sessionDate"] == day, f"Expected trading date {day}, got {doc['sessionDate']}")
     check(doc["market"] == fund["market"] == market, "Wrong market in snapshot")
     for label, payload in (("Prices", doc), ("Fundamentals", fund)):
         stamp = timestamp(payload["updated"])
-        check(session <= stamp.date() and stamp <= timestamp(health["updated"]), f"{label} update time inconsistent")
+        check(session <= stamp.date() and stamp <= timestamp(checked), f"{label} update time inconsistent")
     if previous is not None:
         compare_previous(previous, market, health, doc, fund, check)
 
@@ -133,7 +137,7 @@ def inspect(market, session, previous, result):
         allowed = {"th": {"^SET.BK"}, "sec": {"SYY"}}.get(key, set())
         accepted = source["state"] == ("Partial" if missing else "Updated") and missing <= allowed
         check(accepted and not source.get("reason"), f"{key}: {source['state']} {sorted(missing)[:8]}")
-        check(source["checked"] == health["updated"], f"{key} check time differs")
+        check(source["checked"] == checked, f"{key} check time differs")
         if missing and accepted:
             result["known_missing"][key] = sorted(missing)
     check(primary and doc["universeSize"] == len(primary), "Incorrect universe size")
