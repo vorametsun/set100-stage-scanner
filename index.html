@@ -1201,6 +1201,9 @@ function stageFlow(row){
 function renderScope(list){
   const host=$("#us-scopes");
   host.hidden=market!=="us";
+  for(const a of $$('a.rp-link[href="#replay"]')){
+    a.textContent="ย้อนดูสัญญาณและทดสอบย้อนหลัง"+(market==="us"&&usScope!=="us"?" · S&P 500":"")+" ›";
+  }
   $("#sort option[value=rs]").textContent=ndxSelected()?"RS · Nasdaq-100":"RS";
   if(host.hidden)return;
   const buttons=["all-us","us","ndx"].map(k=>`<button type="button" class="chip" data-us-open="${k}" aria-pressed="${usScope===k}">${esc(usLabels[k])}</button>`);
@@ -3230,6 +3233,20 @@ function showStudy(data,report,node,table,pct,details){
   }
   node.innerHTML=html;
 }
+async function replayFile(name){
+  const url="data/replay/"+name;
+  for(let attempt=0;attempt<2;attempt++){
+    let response;
+    try{
+      response=await fetch(url,{cache:"no-cache"});
+      if(response.ok)return await response.json();
+    }catch(error){
+      if(attempt)throw error;
+    }
+    if(attempt||(response&&!response.ok&&response.status<500&&response.status!==408))throw Error("replay");
+    await new Promise(done=>setTimeout(done,300));
+  }
+}
 function replayPanel(){
   const el=id=>$("#rp-"+id);
   let data,id=0,reveal=false;
@@ -3318,15 +3335,14 @@ function replayPanel(){
     closeStudy();study=null;studyData=null;
     data=null;el("body").hidden=true;
     el("state").textContent="กำลังโหลดประวัติ "+(key==="us"?"S&P 500":"SET100");
-    async function get(name){
-      const res=await fetch("data/replay/"+name,{cache:"no-cache"});
-      if(!res.ok)throw Error("replay");
-      return res.json();
-    }
     try{
-      const d=await get(key+".json");
+      const d=await replayFile(key+".json");
       if(d.version!==2)throw Error("schema");
-      const parts=await Promise.all(d.parts.map(get));
+      const parts=[];
+      for(let i=0;i<d.parts.length;i+=4){
+        if(id!==run)return;
+        parts.push(...await Promise.all(d.parts.slice(i,i+4).map(replayFile)));
+      }
       if(id!==run)return;
       data={...d,stocks:Object.assign({},...parts)};
       if(Object.values(data.stocks).some(bars=>bars.length!==d.weeks.length||bars.some(b=>b&&b.length!==9)))throw Error("schema");
