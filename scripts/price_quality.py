@@ -13,7 +13,7 @@ class OlderSession(ValueError):
 
 
 def closed_day(now, market):
-    local = now.astimezone(ZoneInfo({"th": "Asia/Bangkok", "us": "America/New_York"}[market]))
+    local = now.astimezone(ZoneInfo({"th": "Asia/Bangkok", "us": "UTC"}[market]))
     day = local.date() - timedelta(days=int(local.hour < 17))
     return day - timedelta(days=max(day.weekday() - 4, 0))
 
