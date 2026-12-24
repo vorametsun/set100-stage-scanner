@@ -1,16 +1,16 @@
 {
-  "updated": "2026-12-23T23:16:13+00:00",
+  "updated": "2026-12-24T12:09:08+00:00",
   "sources": {
     "th": {
       "state": "Partial",
-      "checked": "2026-12-23T12:08:07+00:00",
+      "checked": "2026-12-24T12:09:08+00:00",
       "missing": [
         "^SET.BK"
       ]
     },
     "thFund": {
       "state": "Updated",
-      "checked": "2026-12-23T12:08:07+00:00"
+      "checked": "2026-12-24T12:09:08+00:00"
     },
     "ndxMembers": {
       "state": "Updated",
@@ -40,11 +40,11 @@
         575
       ]
     },
-    "risk": {
+    "global": {
       "state": "Updated",
       "checked": "2026-12-23T23:16:13+00:00"
     },
-    "global": {
+    "risk": {
       "state": "Updated",
       "checked": "2026-12-23T23:16:13+00:00"
     }
