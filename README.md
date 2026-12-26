@@ -21,7 +21,13 @@ A static Stage Analysis scanner for Thai SET100 stocks. Plain HTML/JS, no build 
 
 รอบที่ตลาดเปิดจะตรวจวันที่ ความครบถ้วน กราฟ Replay พอร์ตจำลอง และสถานะของอีกตลาดก่อนบันทึกข้อมูล จากนั้นตรวจไฟล์บนเว็บจริงกับรุ่นที่บันทึกไว้ หากผ่านจะแจ้งผ่าน GitHub Mobile ใน [ตลาดไทย](https://github.com/vorametsun/set100-stage-scanner/issues/48) หรือ [ตลาดสหรัฐฯ](https://github.com/vorametsun/set100-stage-scanner/issues/49) โดยไม่เรียกโมเดล เปิด Direct mentions และตั้ง Working Hours ให้ครอบคลุมรอบเช้าและเย็น รวมถึงเวลารอคิว
 
-ถ้าตรวจไม่ผ่านหรือไม่มีรายงานหลังเวลานัด 2 ชั่วโมง ระบบจะแจ้งใน [ช่องแจ้งเหตุ](https://github.com/vorametsun/set100-stage-scanner/issues/50) เฉพาะครั้งแรกของตลาดและวันนั้น งานแก้ปัญหาบน Cloud แยกจาก GitHub Actions และรับเฉพาะอีเมลแจ้งเหตุจาก GitHub จึงต้องคงการรับอีเมลสำหรับช่องนี้ไว้ หากรันซ้ำผ่านจะแจ้งผลกู้คืนในช่องตลาด ข้อความใน Issues เปิดเผยต่อสาธารณะ ห้ามใส่ข้อมูลส่วนบุคคลหรือความลับ
+นับตามตลาดและวันซื้อขายของตลาดนั้น สหรัฐฯ ใช้ S&P 500, Nasdaq-100 และหุ้นแม่ DR ชุดเดียวกัน ตรวจและรายงานจำนวนราคาปิด กราฟ และข้อมูลพื้นฐานเทียบกับรายชื่อที่ต้องมีจริงในแต่ละรอบ แยกจำนวนงบ SEC ที่เข้าเกณฑ์ออกจากราคาหุ้น ไม่ส่งรายงานแยกตามดัชนี
+
+ถ้าตรวจไม่ผ่านหรือไม่มีรายงานหลังเวลานัด 2 ชั่วโมง ระบบจะแจ้งใน [ช่องแจ้งเหตุ](https://github.com/vorametsun/set100-stage-scanner/issues/50) โดยตรวจประวัติทั้งช่องตลาดและช่องแจ้งเหตุก่อนแท็กผู้รับ หากตรวจซ้ำผ่านจะปรับผลบนข้อความแจ้งเหตุเดิม พร้อมลิงก์รอบก่อนและหลังแก้ไข ไม่สร้างข้อความแท็กซ้ำ เมื่อ GitHub ไม่ตอบกลับหลังสั่งโพสต์ ระบบจะอ่านหลักฐานซ้ำเพื่อยืนยันผลการส่ง
+
+งานตรวจซ้ำบน Cloud เวลาไทย 20:30 น. สำหรับไทย และ 07:30 น. สำหรับสหรัฐฯ ตรวจข้อมูลและเว็บจริงอีกครั้ง นับข้อความที่แท็กผู้รับจากบอตตามวันตลาด และอ่าน 👍 ของเจ้าของที่ข้อความจริง เก็บผลในสรุป GitHub Actions ถ้ายังไม่กด 👍 จะรอยืนยัน ไม่ส่งซ้ำและไม่เรียก AI จากเหตุนี้ GitHub ยืนยันจำนวนข้อความได้ แต่ยืนยันจำนวนแบนเนอร์บนโทรศัพท์ไม่ได้
+
+งาน AI แก้เหตุแยกจาก GitHub Actions รับเฉพาะอีเมลแจ้งเหตุของ GitHub จึงต้องคงการติดตามอีเมลของ #50 ไว้ รวมถึงกรณีพบปัญหาตอนตรวจซ้ำหลังเคยรายงานว่าผ่านแล้ว ซึ่งระบบจะแจ้งเหตุทาง #50 โดยไม่แท็กผู้รับเพิ่ม ข้อความใน Issues เป็นสาธารณะ ห้ามใส่ข้อมูลส่วนบุคคลหรือความลับ
 
 ตรวจและอัปเดตวันปิดตลาดใน `scripts/market_calendar.py` เมื่อมีประกาศพิเศษหรือก่อนเริ่มปีใหม่ที่ยังไม่ครอบคลุม (ไทยถึงปี 2027 และสหรัฐฯ ถึงปี 2028) ถ้าขาดปฏิทิน ระบบจะแจ้งเหตุแทนการเดาวันทำการ วันปิดเร็วถือเป็นวันทำการ
 
@@ -116,7 +122,7 @@ In `#fundamental` switch to สุขภาพการเงินและค�
 
 - Before deployment run `node tests/integrity.cjs` and `python3 tests/integrity.py` from the repository root. The update workflow also runs these before downloading data.
 - Manual and push refreshes publish usable data and source status before flagging failures. Scheduled refreshes reject invalid batches before commit. Exceptions require a same-day SET spot with the TDEX.BK fallback or a verified lack of eligible SEC facts for SYY or an additional Nasdaq-100 issuer. Skipped SEC runs keep their previous check time.
-- Use `python3 scripts/check_market.py th YYYY-MM-DD` or `us` to check a snapshot. Add `--previous SHA` to compare a single scheduled refresh to its parent. `python3 scripts/check_published.py th` or `us` checks public files. Only bot comments with matching market, session and status count as delivery records. A GitHub comment alone cannot certify device receipt.
+- Use `python3 scripts/check_market.py th YYYY-MM-DD` or `us` to check a snapshot. Add `--previous SHA` to compare a single scheduled refresh to its parent. `python3 scripts/check_published.py th` or `us` checks public files. Only bot comments matching the exchange and session count. Both scheduled writers use the same concurrency group. A recovery updates the original incident in place, retaining its ID. Tests and drills use independent run IDs. A GitHub comment alone cannot certify device receipt.
 - Refresh invalidates the earnings calendar and provider caches. A market switch clears monetary sizing inputs to avoid carrying money across currencies. Set position limits in (0, 100] and use positive integer lots.
 - Stock RS requires all three return windows and ranks non-stale rows against the same price date. New High requires reaching the recorded high. Gaps interrupt stock charts and the 30-week average. A provisional price is marked, with no confirmed moving average.
 - The stock scanner, sheet, watchlist and MACD reject mismatched weekly records. US close time is 17:00 New York across stocks, global markets and risk. This does not reconstruct missing vendor history.
