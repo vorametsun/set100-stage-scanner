@@ -150,7 +150,7 @@ def inspect(market, session, previous, result):
     rows = doc["rows"]
     dr = doc.get("drRows", [])
     ndx = doc.get("ndxRows", [])
-    stocks = rows + dr
+    stocks = rows + dr + ndx
     check(len({canonical(r["sym"]) for r in stocks}) == len(stocks), "Duplicate stock prices")
     dr_names = set(additional_dr_stocks(primary)) if market == "us" else set()
     indices = {r["sym"]: r for r in doc["indices"]}
@@ -192,7 +192,7 @@ def inspect(market, session, previous, result):
     check(benchmark in indices and indices[benchmark].get("p6") is not None, "Missing usable benchmark")
     if market == "th" and "^SET.BK" in absent:
         spot = doc.get("spot") or {}
-        check(benchmark == "TDEX" and spot.get("sym") == "^SET.BK" and spot.get("date") == day
+        check(benchmark == "TDEX.BK" and spot.get("sym") == "^SET.BK" and spot.get("date") == day
               and positive(spot.get("c")), "Invalid SET spot or TDEX fallback")
     # Count valid stock quotes against the requested day independently of the
     # primary-list majority used by price_coverage. Never count a reference index.
