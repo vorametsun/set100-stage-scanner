@@ -74,16 +74,33 @@ def run(market, modify=None, day=DAY, no_eligible="SYY", previous=None):
 for market in ("th", "us"):
     result = run(market)
     assert result["issues"] == [] and result["paired"] == 1 and result["known_missing"], result
+    count = 2 if market == "us" else 1
+    assert result["expected"] == result["stocks"] == result["fundamentals"] == result["charts"] == count
+    if market == "us":
+        assert result["nasdaq100"] == 2 and result["sec"] == 1
     assert run(market, day="2026-12-29")["issues"]
     assert run(market, day="invalid")["issues"]
     assert run(market, lambda f: f.pop("data/health.json"))["issues"]
-    assert run(market, lambda f: f[f"data/{market}.json"]["rows"][0].update(stale=True))["issues"]
+    for bad in ({"stale": True}, {"date": WEEK}, {"c": 0}, {"c": float("nan")}, {"c": -1}):
+        failed = run(market, lambda f: f[f"data/{market}.json"]["rows"][0].update(bad))
+        assert failed["issues"] and failed["stocks"] == failed["charts"] == count - 1
+    failed = run(market, lambda f: f[f"data/{market}.json"]["rows"].append(dict(f[f"data/{market}.json"]["rows"][0])))
+    assert "Duplicate stock prices" in failed["issues"] and failed["stocks"] == count
+    failed = run(market, lambda f: f[f"data/fund_{market}.json"]["rows"].popitem())
+    assert failed["issues"] and failed["fundamentals"] == count - 1
+    failed = run(market, lambda f: f[f"data/fund_{market}.json"]["rows"].update(UNKNOWN={"asof": DAY}))
+    assert "Unexpected fundamental symbols" in failed["issues"]
     assert run(market, lambda f: f[f"data/replay/{market}-0.json"].clear())["issues"]
     assert run(market, lambda f: f[f"data/portfolio-{market}.json"]["prices"].clear())["issues"]
     assert run(market, lambda f: f["data/health.json"]["sources"][market].update(reason="retained"))["issues"]
 assert run("th", lambda f: f["data/th.json"]["spot"].update(date="2026-12-24"))["issues"]
-assert run("th", lambda f: f["data/charts/th/TTB.json"].update(c=[9]))["issues"]
+bad_chart = run("th", lambda f: f["data/charts/th/TTB.json"].update(c=[9]))
+assert bad_chart["issues"] and bad_chart["charts"] == 0
 assert run("us", lambda f: f["data/us.json"]["drRows"].clear())["issues"]
+assert run("us", lambda f: f["data/us.json"].update(ndxMissing=["EXTRA"]))["stocks"] == 1
+assert run("us", lambda f: f["data/us.json"]["drRows"][0].update(date=WEEK))["stocks"] == 1
+assert run("us", lambda f: f["data/us.json"]["indices"].append(dict(f["data/us.json"]["indices"][0], sym="BAD")))["issues"]
+assert run("us", lambda f: f["data/fundamentals-us.json"]["rows"].update(BAD={"cik": 2}))["issues"]
 assert run("us", lambda f: f["data/portfolio-us.json"]["fx"].clear())["issues"]
 assert run("us", lambda f: f["data/fundamentals-us.json"].update(refreshed=0))["issues"]
 assert run("us", lambda f: f["data/global.json"].update(week="2026-12-18"))["issues"]
@@ -93,6 +110,22 @@ assert run("us", lambda f: f["data/us.json"]["nasdaqBreadth"][-1].update(s2=0))[
 assert run("us", lambda f: f["data/us.json"].update(ndxRows=f["data/us.json"]["drRows"]))["issues"]
 assert run("us", lambda f: f["data/fundamentals-us.json"].update(noEligible=[]))["issues"]
 assert run("us", no_eligible="")["issues"]
+
+
+def duplicate_alias(files):
+    files["data/us.json"]["rows"][0].update(sym="BF.B")
+    files["data/us.json"]["drRows"][0].update(sym="BF-B")
+
+
+assert "Duplicate stock prices" in run("us", duplicate_alias)["issues"]
+
+with patch.object(Path, "read_text", return_value='{"rows":{"ABC":{},"ABC":{}}}'):
+    try:
+        monitor.read("data/fund_us.json")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("A duplicate key in a fundamentals snapshot was silently overwritten")
 
 
 def prior(*args):

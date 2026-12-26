@@ -13,13 +13,14 @@ jobs:
     if: github.repository == 'vorametsun/set100-stage-scanner'
     concurrency: stage-report
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           persist-credentials: false
-      - name: Alert only if an open session has no report
+      - name: Recheck the market, Pages, exactly one mention and optional acknowledgement
         env:
           GH_TOKEN: ${{ github.token }}
           STAGE_CRON: ${{ github.event.schedule }}
-        run: python3 scripts/stage_round.py watch
+        run: python3 scripts/stage_round.py watch --verify

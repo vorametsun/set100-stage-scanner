@@ -189,10 +189,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.fetch.outputs.published || github.sha }}
           persist-credentials: false
-      - name: Send the market result or alert on failure
+      - name: Send the market result or update the existing incident
         env:
           GH_TOKEN: ${{ github.token }}
           STAGE_CRON: ${{ github.event.schedule }}
           UPDATE_RESULT: ${{ needs.plan.result == 'success' && needs.fetch.result == 'success' && needs.publish.result == 'success' && 'success' || 'failure' }}
-        run: python3 scripts/stage_round.py report
+        run: python3 scripts/stage_round.py report --verify
