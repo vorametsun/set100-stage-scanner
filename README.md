@@ -135,6 +135,8 @@ For US equities, ETFs and indices, a missing last daily Close can use Yahoo's re
 
 For Thai prices, `tradingview_fallback` enables one optional batch of dated OHLCV bars from TradingView when Yahoo data is missing. `fallbackBars` stores up to 520 supplemental observations per Yahoo symbol as [day, open, high, low, close, volume]. A row with a supplemental latest quote has `source: "TradingView"`. Optional `spot` holds the SET index close (sym, date, c, source). If the SET index lacks history, the benchmark can still be TDEX as explicitly shown in the app. Never calculate a six-month comparison across different quote dates.
 
+For the SET index and stocks with a configured relisting date, retain the rolling TradingView bars even when Yahoo supplied a matching close. Exclude bars before the listing date. Use the primary stock majority to check SET trading dates, reject conflicting closes, and keep only the continuous tail after a missing session. A separate, current series can stand alone without joining different price bases. A short history cannot qualify the index as a benchmark or create an ORBIT stage.
+
 `data/health.json` contains `updated` and `sources` (state, checked, optional missing symbols, reason and SEC `coverage` as [available, expected]). States: Updated, Partial, Stale, Failed or Pending. The `ndxMembers` source covers Nasdaq-100 membership. The US file includes `globalStale` after a failed global refresh. The SEC snapshot includes retrieval date `updated`, the `refreshed` count and `noEligible` for issuers checked without eligible periodic facts. Download errors do not qualify. No contact details are included in published data.
 
 

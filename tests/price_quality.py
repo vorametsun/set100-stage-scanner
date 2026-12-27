@@ -210,3 +210,87 @@ except OlderSession:
 else:
     raise AssertionError("incomplete same-day replacement should be retained")
 print("US dated close, overlap, session and coverage checks passed")
+
+
+# A rolling one-day Yahoo response must not erase the previous effective SET
+# candle. Keep Yahoo's actual quote when the two sources agree at its precision.
+def quote(day, close):
+    return pd.DataFrame([[close, close+1, close-1, close, 100]],
+                        columns=["Open", "High", "Low", "Close", "Volume"],
+                        index=[pd.Timestamp(day)])
+
+
+def stored(day, close=1467, volume=None):
+    return [day, close, close+1, close-1, close, volume]
+
+
+index_key = "^SET.BK"
+banpu = "BANPU.BK"
+begins = {banpu: "2026-08-04"}
+sessions = {"2026-12-23", "2026-12-24", "2026-12-25"}
+friday = {index_key: quote("2026-12-25", 1467.00003), banpu: quote("2026-12-25", 12)}
+previous = {"fallbackBars": {banpu: [stored("2026-08-03", 15, 43)]}}
+saved = {}
+quotes = [{"s": "SET:SET", "d": candle("2026-12-25", 1467, None)
+           + candle("2026-12-24", 1464, None) + candle("2026-12-23", 1453, None)},
+          {"s": "SET:BANPU", "d": candle("2026-12-25", 12) + candle("2026-12-24", 12.1)}]
+with patch("price_quality.daily_quotes", return_value=quotes) as batch:
+    supplement_thai(friday, max(sessions), previous, saved, begins, sessions)
+    assert batch.call_count == 1
+assert len(friday[index_key]) == len(saved["fallbackBars"][index_key]) == 3
+assert friday[index_key]["Close"].iloc[-1] == 1467.00003
+assert not friday[index_key].attrs["thai_fallback_close"]
+assert len(saved["fallbackBars"][banpu]) == len(friday[banpu]) == 2
+assert saved["spot"]["c"] == 1467
+
+monday = "2026-12-28"
+following = {index_key: quote(monday, 1470), banpu: None}
+another = {}
+with patch("price_quality.daily_quotes", return_value=[
+        {"s":"SET:SET", "d":candle(monday, 1470, None)},
+        {"s":"SET:BANPU", "d":candle(monday, 12.2)}]):
+    supplement_thai(following, monday, saved, another, begins, sessions | {monday})
+assert following[index_key]["Close"].tolist() == [1453, 1464, 1467, 1470]
+assert following[banpu]["Close"].tolist() == [12.1, 12, 12.2]
+assert following[banpu].attrs["thai_fallback_close"]
+assert not app.summarize(following[banpu], "th", now.replace(day=28))[0]["orbitWeeks"]
+
+# Reject a mismatched current close. Never use a proxy or cached disputed series.
+conflicting = {index_key: quote("2026-12-25", 1700)}
+without = {}
+with patch("price_quality.daily_quotes", return_value=quotes):
+    supplement_thai(conflicting, max(sessions), saved, without, begins, sessions)
+assert not without and len(conflicting[index_key]) == 1
+
+# The real index needs an unbroken calendar AND the existing ORBIT and p6 gates.
+history = pd.bdate_range(end="2026-12-25", periods=215).strftime("%Y-%m-%d").tolist()
+for skip, expected_count in [(None, 215), (history[4], 210), (history[-2], 1)]:
+    prior_bars = [stored(day) for day in history if day != skip]
+    ready = {index_key: quote(history[-1], 1467)}
+    with patch("price_quality.daily_quotes", return_value=[]):
+        supplement_thai(ready, history[-1], {"fallbackBars": {index_key: prior_bars}}, {},
+                        trading_days=set(history))
+    assert len(ready[index_key]) == expected_count
+    stats, _ = app.summarize(ready[index_key], "th", now.replace(day=26))
+    assert bool(stats["orbitWeeks"]) == (expected_count == 215)
+    assert (stats["p6"] is not None) == (expected_count >= 127)
+unverified = {index_key: quote(history[-1], 1467)}
+with patch("price_quality.daily_quotes", return_value=[]):
+    supplement_thai(unverified, history[-1],
+                    {"fallbackBars": {index_key: [stored(day) for day in history[:-1]]}}, {},
+                    trading_days=set(history))
+assert len(unverified[index_key]) == 1
+print("SET history persistence, source conflicts, trading-day gaps and relisting checks passed")
+
+# A stale relisting response with no overlap must never be spliced onto TV.
+separate = {banpu: quote("2026-12-23", 12)}
+with patch("price_quality.daily_quotes", return_value=quotes):
+    supplement_thai(separate, max(sessions), previous, {}, begins, sessions)
+assert separate[banpu]["Close"].tolist() == [12.1, 12]
+# A date outside the observed market sessions cannot anchor a join.
+ignored = {banpu: quote("2026-12-23", 12)}
+cache = {}
+with patch("price_quality.daily_quotes", return_value=quotes):
+    supplement_thai(ignored, max(sessions), previous, cache, begins, {max(sessions)})
+assert len(ignored[banpu]) == len(cache["fallbackBars"][banpu]) == 1
+assert ignored[banpu].attrs["thai_fallback_close"]
