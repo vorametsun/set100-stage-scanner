@@ -153,22 +153,27 @@ def supplement_us(frames, session, ysym, old, result):
             break
 
 
-def supplement_thai(frames, session, previous, result):
-    """Keep dated real observations between jobs. Yahoo takes precedence on overlaps."""
-    tickers = {}
+def supplement_thai(frames, session, previous, result, starts=None, trading_days=None):
+    """Retain dated SET observations when Yahoo returns a rolling spot only."""
+    starts = starts or {}
+    saved = previous.get("fallbackBars", {})
+    tracked = {"^SET.BK", *starts}
+    tickers, bars = {}, {}
     for key, frame in frames.items():
         if not key.endswith(".BK"):
             continue
-        if last(frame) < session or (key == "^SET.BK" and len(frame) < 215) or segment_start(frame.tail(262)):
+        if (last(frame) < session or (key in tracked and len(frame) < 215)
+                or segment_start(frame.tail(262))):
             tickers["SET:" + key[:-3].lstrip("^")] = key
-    saved = previous.get("fallbackBars", {})
-    bars = {key: {bar[0]: bar for bar in saved.get(key, []) if valid_bar(bar, session)}
-            for key in frames if key.endswith(".BK")}
+        bars[key] = {bar[0]: bar for bar in saved.get(key, [])
+                     if valid_bar(bar, session, index=key == "^SET.BK")
+                     and bar[0] >= starts.get(key, "")}
     try:
         quotes = daily_quotes(tickers, "thailand") if tickers else []
     except (requests.RequestException, ValueError, AttributeError) as exc:
         print(f"::warning::Thai price fallback unavailable ({type(exc).__name__})")
         quotes = []
+    conflicts = set()
     for row in quotes:
         if not isinstance(row, dict) or not isinstance(row.get("s"), str) or row["s"] not in tickers:
             continue
@@ -182,26 +187,70 @@ def supplement_thai(frames, session, previous, result):
             except (TypeError, ValueError, OverflowError, OSError):
                 continue
             bar = [day, *values[i+1:i+6]]
-            if not valid_bar(bar, session, index=key == "^SET.BK"):
+            if not valid_bar(bar, session, index=key == "^SET.BK") or day < starts.get(key, ""):
                 continue
-            if key == "^SET.BK":
-                if day == session:
-                    result["spot"] = dict(sym=key, date=day, c=bar[4], source="TradingView")
-            else:
-                bars[key].setdefault(day, bar)
+            if key in tracked and day in bars[key] and not math.isclose(
+                    bars[key][day][4], bar[4], rel_tol=0, abs_tol=.0005):
+                conflicts.add(key)
+                continue
+            if key == "^SET.BK" and day == session:
+                result["spot"] = dict(sym=key, date=day, c=bar[4], source="TradingView")
+            bars[key].setdefault(day, bar)
     cache = {}
     for key, by_date in bars.items():
         frame = frames[key]
+        if not by_date:
+            continue
+        if key in tracked:
+            # A single Yahoo observation disappears from the next download.
+            # Keep even overlapping TV bars, but never override Yahoo or join
+            # histories across a disagreement, a missing session or a relisting.
+            overlap = False
+            if trading_days is not None:
+                by_date = {day: bar for day, bar in by_date.items() if day in trading_days}
+            if frame is not None:
+                for day, bar in by_date.items():
+                    stamp = pd.Timestamp(day)
+                    if stamp not in frame.index:
+                        continue
+                    overlap = True
+                    if not math.isclose(frame.at[stamp, "Close"], bar[4], rel_tol=0, abs_tol=.0005):
+                        conflicts.add(key)
+                        break
+            if key in conflicts:
+                print(f"::warning::{key} conflicting close, ignored TradingView supplement")
+                if key == "^SET.BK":
+                    result.pop("spot", None)
+                # Do not publish or carry a disputed series into a future run.
+                continue
+            if not by_date:
+                continue
+            cache[key] = [by_date[d] for d in sorted(by_date)[-520:]]
+            if frame is not None and not overlap:
+                # Without a matching anchor a complete current TV series may
+                # stand alone, but it must not be spliced onto a Yahoo series.
+                if session not in by_date:
+                    continue
+                frame = None
         supplement = [bar for day, bar in sorted(by_date.items())
                       if frame is None or pd.Timestamp(day) not in frame.index][-520:]
         if not supplement:
             continue
-        cache[key] = supplement
+        if key not in tracked:
+            cache[key] = supplement
         if supplement[-1][0] != session and last(frame) != session:
             continue
         extra = pd.DataFrame(supplement, columns=["Date", "Open", "High", "Low", "Close", "Volume"])
         extra.index = pd.to_datetime(extra.pop("Date"))
-        frames[key] = extra if frame is None else pd.concat([frame, extra]).sort_index()
+        if key == "^SET.BK":
+            extra["Volume"] = extra["Volume"].astype(float)
+        combined = extra if frame is None else pd.concat([frame, extra]).sort_index()
+        if key in tracked and trading_days is not None:
+            absent = trading_days.difference(combined.index.strftime("%Y-%m-%d"))
+            if absent:
+                combined = combined.loc[combined.index > pd.Timestamp(max(absent))]
+        combined.attrs["thai_fallback_close"] = supplement[-1][0] == session
+        frames[key] = combined
     if cache:
         result["fallbackBars"] = cache
 
@@ -246,7 +295,13 @@ def checked_prices(market, now, names, ysym, indices, previous, download, histor
             recent = clean(download([key], "2y").get(key), limit)
             frames[key] = repair(frame, recent)
     if market == "th" and supplement is not None:
-        supplement_thai(frames, session, previous, supplement)
+        # Infer actual SET sessions from the same primary-stock majority as
+        # the batch date. Do not fill holidays with proxy or repeated closes.
+        history = Counter(day for k in primary if frames[k] is not None
+                          for day in frames[k].tail(520).index)
+        trading_days = {day.date().isoformat() for day, n in history.items()
+                        if n > len(primary) / 2 and day.date().isoformat() <= session}
+        supplement_thai(frames, session, previous, supplement, starts, trading_days)
     if market == "us" and supplement is not None:
         supplement_us(frames, session, ysym, old, supplement)
     for key, frame in frames.items():

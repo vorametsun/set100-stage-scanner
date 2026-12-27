@@ -616,8 +616,12 @@ def main():
             raise
         print(f"::warning::{exc}. Kept the existing close and original update time.")
         return
-    fallback = {key for key, bars in (supplement or {}).get("fallbackBars", {}).items()
-                if bars[-1][0] == session}
+    if market == "th":
+        # The archive can contain a matching TV bar even when Yahoo supplied the close.
+        fallback = {key for key, frame in frames.items() if frame.attrs.get("thai_fallback_close")}
+    else:
+        fallback = {key for key, bars in (supplement or {}).get("fallbackBars", {}).items()
+                    if bars[-1][0] == session}
     # A single fresh index quote is not a usable benchmark. Require a closed
     # ORBIT state and a six-month return before selecting the primary or ETF.
     for symbol in bench_list:
