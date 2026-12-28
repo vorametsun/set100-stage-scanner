@@ -1,16 +1,16 @@
 {
-  "updated": "2026-12-25T12:04:28+00:00",
+  "updated": "2026-12-28T12:14:57+00:00",
   "sources": {
     "th": {
       "state": "Partial",
-      "checked": "2026-12-25T12:04:28+00:00",
+      "checked": "2026-12-28T12:14:57+00:00",
       "missing": [
         "^SET.BK"
       ]
     },
     "thFund": {
       "state": "Updated",
-      "checked": "2026-12-25T12:04:28+00:00"
+      "checked": "2026-12-28T12:14:57+00:00"
     },
     "ndxMembers": {
       "state": "Updated",
