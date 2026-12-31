@@ -1,0 +1,32 @@
+{
+  "name": "STAGE",
+  "schemaVersion": "1.1.0-preview.3",
+  "documentation": "https://github.com/vorametsun/set100-stage-scanner#data-format",
+  "health": "https://vorametsun.github.io/set100-stage-scanner/data/health.json",
+  "markets": {
+    "us": {
+      "prices": "https://vorametsun.github.io/set100-stage-scanner/data/us.json",
+      "stocks": ["rows", "ndxRows", "drRows"],
+      "fundamentals": "https://vorametsun.github.io/set100-stage-scanner/data/fund_us.json",
+      "sec": "https://vorametsun.github.io/set100-stage-scanner/data/fundamentals-us.json"
+    },
+    "th": {
+      "prices": "https://vorametsun.github.io/set100-stage-scanner/data/th.json",
+      "stocks": ["rows"],
+      "fundamentals": "https://vorametsun.github.io/set100-stage-scanner/data/fund_th.json"
+    }
+  },
+  "selection": {
+    "version": "Check schemaVersion on each file and price row separately. This directory lists the expected schema. Check availability on each feed.",
+    "market": "Check health.sources, sessionDate and updated. Do not accept a retained market as a fresh observation.",
+    "stocks": "Concatenate the listed stock arrays and deduplicate by sym within each market. Exclude stale rows and dates different from sessionDate.",
+    "week": "Require orbitWeeks[-1].week == closedWeek == breadth[-1].week. A Friday label may differ from lastTradeDate. Skip empty histories and inspect orbitReason.",
+    "price": ["close", "s30", "slope", "slope5w", "h26_prior", "gap26Pct", "breakout", "breakout26"],
+    "adjusted": ["closeAdjusted", "s30Adjusted", "slope5wAdjusted", "h26_priorAdjusted", "gap26PctAdjusted", "breakout26Adjusted"],
+    "weeklyVolume": ["volume", "rvol", "vr30", "observations"],
+    "relativeStrength": "Use row.rsRank with rsReference for Replay. This is distinct from Mansfield RS.",
+    "changes": "stageChanges.changes",
+    "joins": "Use rows[sym] on the same market's fundamentals and US SEC files. Check stale, asof, period, fieldBasis, nextStatus, nextSession and filingStatus before use.",
+    "missing": "Preserve missing and null values as unavailable. Never replace them with zero or false."
+  }
+}

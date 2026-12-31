@@ -89,6 +89,17 @@ def report(steps, now):
             if missing or partial:
                 status = "Partial"
         sources[name] = {"state": status, "checked": now}
+        if ok and name == "th" and "^SET.BK" in missing:
+            # Keep Partial while the full index history is missing, even with a good spot.
+            spot = doc.get("spot") or {}
+            fresh = (spot.get("sym") == "^SET.BK" and spot.get("date") == doc.get("sessionDate")
+                     and bool(spot.get("date")) and type(spot.get("c")) in (float, int) and spot["c"] > 0)
+            fallback = next((r for r in doc.get("indices", []) if r.get("sym") == "TDEX.BK"
+                             and not r.get("stale") and r.get("date") == doc.get("sessionDate")
+                             and r.get("orbitWeeks") and r.get("p6") is not None), None)
+            sources[name]["setIndex"] = {
+                "spotDate": spot["date"] if fresh else None, "history": "unavailable",
+                "benchmark": "TDEX.BK" if fallback and doc.get("benchmark") == "TDEX.BK" else None}
         if steps.get(name, {}).get("outputs", {}).get("retained") == "true":
             sources[name]["reason"] = "retained"
             sources[name]["state"] = "Partial"
@@ -116,7 +127,7 @@ def report(steps, now):
     else:
         for name in ("global", "risk"):
             sources[name] = {"state": "Stale" if name in old else "Failed", "checked": now}
-    return {"updated": now, "sources": sources}
+    return {"schemaVersion": "1.1.0-preview.3", "updated": now, "sources": sources}
 
 
 if __name__ == "__main__":

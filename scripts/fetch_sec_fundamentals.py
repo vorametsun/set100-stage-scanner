@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Build a compact snapshot of selected, comparable SEC EDGAR facts."""
 import json
+import math
 import os
 import re
 import sys
 import time
 from datetime import date
+from functools import lru_cache
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError, URLError
@@ -28,6 +30,14 @@ METRICS = {
     "netIncome": ("NetIncomeLoss", "ProfitLossAttributableToOwnersOfParent", "ProfitLoss"),
     "operatingCashFlow": ("NetCashProvidedByUsedInOperatingActivities",
                           "CashFlowsFromUsedInOperatingActivities"),
+    "shareBasedComp": ("ShareBasedCompensation",),
+}
+# Restrict receivables to current trade/accounts receivables. Do not substitute
+# broader 'trade and other' balances, allowances or movements in working capital.
+BALANCES = {
+    "receivables": (("us-gaap", "AccountsReceivableNetCurrent"),
+                    ("ifrs-full", "CurrentTradeReceivables")),
+    "inventory": (("us-gaap", "InventoryNet"), ("ifrs-full", "Inventories")),
 }
 CURRENCY = re.compile(r"[A-Z]{3}")
 ACCESSION = re.compile(r"\d{10}-\d{2}-\d{6}")
@@ -49,11 +59,19 @@ def duration(fact):
     return (date.fromisoformat(fact["end"]) - date.fromisoformat(fact["start"])).days
 
 
+def iso_day(value):
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except (TypeError, ValueError):
+        return False
+
+
 def eligible(series):
     for fact in series:
-        if (fact.get("form") in FORMS and fact.get("start") and fact.get("end")
-                and fact.get("filed") and ACCESSION.fullmatch(fact.get("accn", ""))
-                and type(fact.get("val")) in (int, float)):
+        if (fact.get("form") in FORMS and all(iso_day(fact.get(k)) for k in ("start", "end", "filed"))
+                and fact["start"] <= fact["end"] <= fact["filed"]
+                and isinstance(fact.get("accn"), str) and ACCESSION.fullmatch(fact["accn"])
+                and type(fact.get("val")) in (int, float) and math.isfinite(fact["val"])):
             yield fact
 
 
@@ -93,7 +111,30 @@ def earnings_history(facts):
     return {"currency": currency, "quarter": quarter, "years": list(yearly.values())[:3]}
 
 
-def summarize(document, cik):
+def selected_metric(observations, anchor, currency, concept, basis):
+    """Keep only unambiguous facts from the anchor filing and a like year-ago period."""
+    def unique(values):
+        distinct = {(f.get("start"), f["end"], f["val"]): f for f in values}
+        return next(iter(distinct.values())) if len(distinct) == 1 else None
+
+    matched = [f for f in observations if f.get("accn") == anchor["accn"]
+               and f.get("form") == anchor["form"] and f.get("filed") == anchor["filed"]
+               and (not anchor.get("fp") or f.get("fp") in (None, anchor["fp"]))
+               and (not anchor.get("fy") or f.get("fy") in (None, anchor["fy"]))
+               and type(f.get("val")) in (int, float) and math.isfinite(f["val"]) and iso_day(f.get("end"))]
+    current = unique(f for f in matched if f["end"] == anchor["end"])
+    if not current:
+        return None
+    prior = unique(f for f in matched
+                   if 357 <= (date.fromisoformat(current["end"]) - date.fromisoformat(f["end"])).days <= 374
+                   and (basis == "instant" or abs(duration(f) - duration(current)) <= 8))
+    return {"value": current["val"], "currency": currency, "concept": concept, "basis": basis,
+            "start": current.get("start"), "end": current["end"],
+            "prior": prior["val"] if prior else None, "priorStart": prior.get("start") if prior else None,
+            "priorEnd": prior["end"] if prior else None}
+
+
+def _extract(document, cik, target=None):
     facts = document.get("facts", {})
     series = {metric: [] for metric in METRICS}
     candidates = []
@@ -105,8 +146,13 @@ def summarize(document, cik):
                     if not CURRENCY.fullmatch(currency):
                         continue
                     observations = list(eligible(values))
-                    series[metric].append((currency, observations))
+                    series[metric].append((currency, f"{taxonomy}:{tag}", observations))
                     for fact in observations:
+                        # SBC is supplementary; it cannot establish the financial period.
+                        if metric == "shareBasedComp" or fact["end"] > fact["filed"]:
+                            continue
+                        if target and identity(fact) != identity(target):
+                            continue
                         days = duration(fact)
                         annual = fact["form"].split("/")[0] != "10-Q"
                         if (annual and 350 <= days <= 380) or (not annual and 75 <= days <= 105):
@@ -116,25 +162,218 @@ def summarize(document, cik):
 
     anchor = max(candidates, key=lambda fact: (fact["end"], fact["filed"], fact["accn"]))
     start, end, accession = anchor["start"], anchor["end"], anchor["accn"]
+    quarterly = anchor["form"].split("/")[0] == "10-Q"
+    basis = "quarter" if quarterly else "annual"
     result = {}
     for metric, entries in series.items():
-        for currency, values in entries:
-            compatible = [fact for fact in values if fact["accn"] == accession]
-            current = next((fact for fact in compatible
-                            if fact["start"] == start and fact["end"] == end), None)
-            if current is None:
+        for currency, concept, values in entries:
+            if result and currency != next(iter(result.values()))["currency"]:
                 continue
-            prior = next((fact for fact in compatible
-                          if 357 <= (date.fromisoformat(end) - date.fromisoformat(fact["end"])).days <= 374
-                          and abs(duration(fact) - duration(current)) <= 8), None)
-            result[metric] = {"value": current["val"], "currency": currency,
-                              "prior": prior["val"] if prior else None}
-            break
+            compatible = (f for f in values if f["end"] != end or f["start"] == start)
+            selected = selected_metric(compatible, anchor, currency, concept, basis)
+            if selected:
+                result[metric] = selected
+                break
     if not result:
         return None
+
+    # Attach balances and cumulative cash flows only in the same currency as
+    # the selected income statement. Neither type may become an anchor.
+    currency = next(iter(result.values()))["currency"]
+    for metric, concepts in BALANCES.items():
+        for taxonomy, tag in concepts:
+            units = facts.get(taxonomy, {}).get(tag, {}).get("units", {})
+            balances = (f for f in units.get(currency, []) if not f.get("start"))
+            selected = selected_metric(balances, anchor, currency, f"{taxonomy}:{tag}", "instant")
+            if selected:
+                result[metric] = selected
+                break
+    # A Q2/Q3 filing often reports only cumulative cash flows. Never relabel
+    # them as a standalone quarter or infer a quarterly value by subtraction.
+    span = {"Q2": (165, 200), "Q3": (255, 290)}.get(anchor.get("fp"))
+    if quarterly and span:
+        for metric in ("operatingCashFlow", "shareBasedComp", "netIncome", "revenue"):
+            for unit, concept, values in series[metric]:
+                if unit != currency:
+                    continue
+                ytd = (f for f in values if f.get("fp") == anchor["fp"] and span[0] <= duration(f) <= span[1])
+                selected = selected_metric(ytd, anchor, currency, concept, "ytd")
+                if selected:
+                    result[metric + "Ytd"] = selected
+                    break
     return {"cik": cik, "start": start, "end": end, "filed": anchor["filed"], "form": anchor["form"],
+            "accn": accession, "fiscalYear": anchor.get("fy"), "fiscalPeriod": anchor.get("fp"),
             "url": f"https://www.sec.gov/Archives/edgar/data/{cik}/{accession.replace('-', '')}/{accession}-index.html",
             "metrics": result, "earnings": earnings_history(facts)}
+
+
+def identity(fact):
+    return fact["end"], fact["filed"], fact["accn"], fact["form"]
+
+
+def filing_ref(cik, fact):
+    accn = fact["accn"]
+    return {"accession": accn, "filedDate": fact["filed"], "form": fact["form"],
+            "url": f"https://www.sec.gov/Archives/edgar/data/{cik}/{accn.replace('-', '')}/{accn}-index.html"}
+
+
+@lru_cache(maxsize=1)
+def _reference_table(path):
+    try:
+        table = json.loads(path.read_text(encoding="utf-8"))
+        return table if isinstance(table, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def reviewed_index(cik, extracted, evidence):
+    """An individual public EDGAR index can establish a period, never filing completeness."""
+    key = str(int(cik))
+    entry = _reference_table(ROOT / "config/sec_filing_references.json").get(key)
+    if not isinstance(entry, dict):
+        return None
+    accn, form = entry.get("accession"), entry.get("form")
+    end, filed, reviewed = (entry.get(k) for k in ("periodOfReport", "filedDate", "reviewedOn"))
+    if (not isinstance(accn, str) or not ACCESSION.fullmatch(accn)
+            or not isinstance(form, str) or form not in FORMS
+            or not all(iso_day(d) for d in (end, filed, reviewed))
+            or not end <= filed <= reviewed <= date.today().isoformat()):
+        return None
+    ref = dict(end=end, filed=filed, accn=accn, form=form)
+    url = filing_ref(key, ref)["url"]
+    if entry.get("url") not in (url, url[:-1]):  # EDGAR uses both .html and .htm
+        return None
+    for candidate in (extracted, evidence):
+        if not candidate:
+            continue
+        if (identity(candidate)[:2] > (end, filed)
+                or (candidate["filed"] == filed and
+                    (candidate["accn"], candidate["form"]) != (accn, form))):
+            return None
+    return dict(ref, url=entry["url"], indexReviewedOn=reviewed)
+
+
+def read_submissions(cik):
+    """Use an optional preloaded EDGAR Submissions export. Never request another URL."""
+    folder = os.environ.get("SEC_SUBMISSIONS_DIR")
+    if not folder:
+        return None
+    try:
+        return json.loads((Path(folder) / f"CIK{int(cik):010d}.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        return {}  # invalid evidence, distinct from an absent export
+
+
+def submission_history(doc, cik):
+    """Latest reported period in the supplied recent table, with a deterministic amendment tie-break."""
+    if int(doc["cik"]) != int(cik):
+        raise ValueError("SEC submissions: CIK mismatch")
+    recent = doc["filings"]["recent"]
+    forms = recent["form"]
+    count = len(forms)
+    columns = ("form", "filingDate", "reportDate", "accessionNumber")
+    if not all(isinstance(recent[name], list) and len(recent[name]) == count for name in columns):
+        raise ValueError("SEC submissions: mismatched columns")
+    items = recent.get("items")
+    has_items = isinstance(items, list) and len(items) == count
+    candidates, warnings = [], []
+    for i, form in enumerate(forms):
+        if form not in FORMS | {"NT 10-Q", "NT 10-K", "8-K", "8-K/A"}:
+            continue
+        filed, end, accn = (recent[name][i] for name in columns[1:])
+        if not ACCESSION.fullmatch(accn) or date.fromisoformat(filed).isoformat() != filed:
+            raise ValueError("SEC submissions: bad filing identity")
+        entry = {"accn": accn, "filed": filed, "form": form, "end": end}
+        if form in FORMS:
+            if date.fromisoformat(end).isoformat() != end or end > filed:
+                raise ValueError("SEC submissions: bad report date")
+            candidates.append(entry)
+        if form in {"NT 10-Q", "NT 10-K", "10-Q/A", "10-K/A"}:
+            warnings.append(filing_ref(cik, entry))
+        if form in {"8-K", "8-K/A"} and has_items:
+            hits = sorted(set(re.findall(r"(?<![\d.])(?:4\.02|1\.05|3\.01)(?![\d.])", items[i] or "")))
+            if hits:
+                warnings.append({**filing_ref(cik, entry), "items": hits})
+    return max(candidates, key=identity, default=None), warnings, has_items
+
+
+def latest_evidence(facts):
+    """Detect newer duration facts, including non-standalone cash flows and EPS.
+
+    A Companyfacts end date alone does not certify the EDGAR period of report.
+    Ignore balances, cover-page dates and forward periods as filing anchors.
+    """
+    names = {name for tags in METRICS.values() for name in tags}
+    names.update({"EarningsPerShareDiluted", "DilutedEarningsLossPerShare",
+                  "EarningsPerShareBasic", "OperatingIncomeLoss", "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"})
+    candidates = []
+    for taxonomy in ("us-gaap", "ifrs-full"):
+        for tag in sorted(names):
+            units = facts.get(taxonomy, {}).get(tag, {}).get("units", {})
+            for unit, values in units.items():
+                if not re.fullmatch(r"[A-Z]{3}(?:/shares)?", unit):
+                    continue
+                for fact in eligible(values):
+                    days = duration(fact)
+                    quarter = fact["form"].split("/")[0] == "10-Q"
+                    if fact["end"] <= fact["filed"] and (
+                        (quarter and (75 <= days <= 105 or 165 <= days <= 200 or 255 <= days <= 290))
+                        or (not quarter and 350 <= days <= 380)
+                    ):
+                        candidates.append(fact)
+    return max(candidates, key=identity, default=None)
+
+
+def summarize(document, cik, submissions=None):
+    """Keep filing identity independent of whether comparable metrics can be extracted."""
+    if "cik" in document and int(document["cik"]) != int(cik):
+        raise ValueError("SEC facts: CIK mismatch")
+    extracted = _extract(document, cik)
+    evidence = latest_evidence(document.get("facts", {}))
+    latest = warnings = items_checked = None
+    status = "submissions_unavailable"
+    if submissions is not None:
+        try:
+            latest, warnings, items_checked = submission_history(submissions, cik)
+            status = "matched" if latest else "no_periodic_submission"
+        except (ValueError, TypeError, KeyError, AttributeError):
+            status = "invalid_submissions"
+    reference = None if latest else reviewed_index(cik, extracted, evidence)
+    target = latest or reference or extracted
+    if not target:
+        return None
+    if reference:
+        status = "reviewed_index"
+    # A different accession on the same reporting and filing dates is a
+    # mismatch, not proof of a newer filing than the one in Submissions.
+    if evidence and identity(evidence)[:2] > identity(target)[:2]:
+        target = evidence
+        status = "submissions_behind_facts" if latest else "newer_facts_candidate"
+    row = extracted
+    if not row or identity(row) != identity(target):
+        row = _extract(document, cik, target)
+    if not row:
+        # Never attach metrics from another period, accession or amendment.
+        if latest is target or reference is target:
+            status = "filing_without_matching_facts"
+        row = {"cik": cik, "accn": target["accn"], "filed": target["filed"], "form": target["form"],
+               "start": None, "end": target["end"], "metrics": {}, "earnings": None,
+               "fiscalPeriod": None, "fiscalYear": None}
+    row.update(filing_ref(cik, target))
+    if reference is target:
+        row.update(url=reference["url"], indexReviewedOn=reference["indexReviewedOn"])
+    row.update({
+        "periodOfReport": target["end"] if latest is target or reference is target else None,
+        "latestFiling": {**filing_ref(cik, latest), "periodOfReport": latest["end"]} if latest else None,
+        "extractableFiling": {**filing_ref(cik, extracted), "factEnd": extracted["end"]} if extracted else None,
+        "filingStatus": status, "filingWarnings": warnings, "warningItemsChecked": items_checked,
+    })
+    if row["metrics"]:
+        from sec_ttm import attach_ttm
+        attach_ttm(row, document)
+    return row
 
 
 def issuer_facts(cik):
@@ -144,7 +383,13 @@ def issuer_facts(cik):
     except HTTPError as exc:
         if exc.code != 404:
             raise
-        issuer = download(SUBMISSIONS.format(cik=cik))
+        issuer = read_submissions(cik)
+        if issuer is None:
+            issuer = download(SUBMISSIONS.format(cik=cik))
+        # A Companyfacts 404 need not mean that no periodic filing was made.
+        metadata_only = summarize({"facts": {}}, cik, issuer)
+        if metadata_only:
+            return metadata_only
         filings = issuer.get("filings", {})
         forms = filings.get("recent", {}).get("form")
         if (str(issuer.get("cik", "")).lstrip("0") == str(cik)
@@ -154,16 +399,24 @@ def issuer_facts(cik):
         raise
     if not isinstance(doc.get("facts"), dict) or ("cik" in doc and int(doc["cik"]) != int(cik)):
         raise ValueError("Invalid issuer facts")
-    return summarize(doc, cik)
+    return summarize(doc, cik, read_submissions(cik))
 
 
 def save_snapshot(rows, refreshed, no_eligible):
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(mode="w", encoding="utf-8", dir=OUTPUT.parent, delete=False) as file:
-        json.dump({"rows": rows, "updated": date.today().isoformat(), "refreshed": refreshed,
+        json.dump({"schemaVersion": "1.1.0-preview.3", "rows": rows, "updated": date.today().isoformat(), "refreshed": refreshed,
                    "noEligible": sorted(no_eligible)}, file, allow_nan=False, separators=(",", ":"), sort_keys=True)
         file.write("\n")
     Path(file.name).replace(OUTPUT)
+
+
+def retained_filing(stored):
+    # Keep the historical filing reference for diagnosis. Never publish its
+    # metrics, warning scan or TTM as if a new request had verified them.
+    return {**stored, "stale": True, "filingStatus": "retained_previous",
+            "latestFiling": None, "filingWarnings": None, "warningItemsChecked": None,
+            "metrics": {}, "earnings": None, "ttm": {}}
 
 
 def main():
@@ -218,13 +471,13 @@ def main():
             no_eligible.append(symbol)
         current = issuers.get(cik)
         if current:
-            successes += 1
             if stored and (stored["end"], stored["filed"]) > (current["end"], current["filed"]):
-                rows[symbol] = stored
+                rows[symbol] = retained_filing(stored)
             else:
                 rows[symbol] = current
+                successes += 1
         elif stored:
-            rows[symbol] = stored
+            rows[symbol] = retained_filing(stored)
     if not successes:
         raise RuntimeError("No eligible SEC filings retrieved; kept the previous snapshot")
     save_snapshot(rows, successes, no_eligible)

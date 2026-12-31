@@ -77,6 +77,8 @@ nav a{grid-auto-flow:column;align-items:center;gap:8px;font-size:15px;padding:10
 #sec-fund dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:4px 10px;margin:8px 0}
 #sec-fund dt{font-weight:600}
 #sec-fund dd{margin:0}
+#sec-fund,.kgrid div{overflow-wrap:anywhere}
+#fund-announcement{display:block;margin-top:6px}
 @media(max-width:440px){#sec-fund dl{grid-template-columns:minmax(0,1fr);gap:2px}#sec-fund dd+dt{margin-top:6px}}
 #investment-rating h3{margin:0 0 8px}
 #investment-rating p,#sec-earnings-history p{margin:6px 0}
@@ -941,11 +943,13 @@ body:has(#v-global.on) #err,body:has(#v-global.on) .hd .live{display:none}
     <div class="kgrid" id="fund-kv"></div>
     <p class="small mute" id="fund-asof"></p>
     <a id="fund-source" target="_blank" rel="noopener noreferrer">ดูข้อมูลต้นทาง ↗</a>
+    <a id="fund-announcement" class="hide" target="_blank" rel="noopener noreferrer">เปิดประกาศวันงบจากบริษัท ↗</a>
     <section id="health-sheet"></section>
     <section id="fm-sheet" style="min-width:0;max-width:100%"></section>
     <section id="sec-fund" class="hide" aria-labelledby="sec-fund-title">
      <h4 id="sec-fund-title">งบการเงิน · SEC EDGAR</h4>
      <p id="sec-fund-period" class="small mute"></p>
+     <p id="sec-fund-status" class="small"></p>
      <dl id="sec-fund-metrics"></dl>
      <p id="sec-fund-summary"></p>
      <div id="sec-earnings-history"></div>
@@ -987,6 +991,7 @@ async function refreshHealth(){
   const labels={Updated:"อัปเดตแล้ว",Partial:"ข้อมูลบางส่วน",Stale:"ใช้รอบก่อน",Failed:"โหลดไม่สำเร็จ",Pending:"รอตรวจ"};
   const detail=item=>[
     item?.reason==="retained"?"ข้อมูลเก่าหรือไม่ครบ จึงคงราคาปิดที่ยืนยันแล้ว":item?.reason==="contact"?"รอตั้งค่าอีเมลติดต่อ SEC":"",
+    item?.setIndex?.spotDate?"SET มีราคาปิด "+item.setIndex.spotDate+(item.setIndex.benchmark?" · ใช้ TDEX เป็นดัชนีอ้างอิงสำรอง":""):"",
     Array.isArray(item?.coverage)?"มีงบ "+item.coverage.join("/")+" ตัว":"",
     item?.missing?.length?"ขาดหรือเก่ากว่ารอบตลาด · "+item.missing.slice(0,6).map(x=>x==="^SET.BK"?"ประวัติดัชนี SET":x).join(", ")+(item.missing.length>6?" …":""):""
   ].filter(Boolean).join(" · ");
@@ -1702,9 +1707,9 @@ function currentEvents(row){
   const today=calToday(),start=calOffset(today,-6);
   const events=nexusItems.filter(item=>item.date>=start&&item.date<=today);
   const doc=market==="us"&&row.secReport;
-  if(doc&&doc.filed>=start&&doc.filed<=today&&/^https:\/\/www\.sec\.gov\/Archives\//.test(doc.url)){
+  if(doc&&!doc.stale&&doc.filed>=start&&doc.filed<=today&&/^https:\/\/www\.sec\.gov\/Archives\//.test(doc.url)){
     events.push({market:"us",scope:"stock",symbol:row.sym,label:"FACT",source:"SEC EDGAR",date:doc.filed,
-      title:"ยื่นงบ "+doc.form+" งวดสิ้นสุด "+doc.end,url:doc.url});
+      title:"ยื่นงบ "+doc.form+(doc.periodOfReport?" งวดสิ้นสุด "+doc.periodOfReport:doc.end?" · ข้อมูลสิ้นสุด "+doc.end:""),url:doc.url});
   }
   return events;
 }
@@ -1854,7 +1859,14 @@ function companyName(row){return profileFor(row)?.name || row.company || row.fun
 const secMetrics={
   revenue:"รายได้",
   netIncome:"กำไรสุทธิ",
-  operatingCashFlow:"กระแสเงินสดจากการดำเนินงาน"
+  operatingCashFlow:"กระแสเงินสดจากการดำเนินงานในงวด",
+  netIncomeYtd:"กำไรสุทธิสะสมตั้งแต่ต้นปีบัญชี",
+  revenueYtd:"รายได้สะสมตั้งแต่ต้นปีบัญชี",
+  operatingCashFlowYtd:"กระแสเงินสดจากการดำเนินงานสะสมตั้งแต่ต้นปีบัญชี",
+  shareBasedComp:"ค่าใช้จ่ายค่าตอบแทนเป็นหุ้นในงวด",
+  shareBasedCompYtd:"ค่าตอบแทนเป็นหุ้นสะสมตั้งแต่ต้นปีบัญชี",
+  receivables:"ลูกหนี้การค้าหมุนเวียน ณ สิ้นงวด",
+  inventory:"สินค้าคงคลัง ณ สิ้นงวด"
 };
 let secFundamentals;
 function getSecFundamentals(){
@@ -1874,6 +1886,7 @@ async function renderSecFundamentals(symbol){
   section.classList.toggle("hide",market!=="us");
   if(market!=="us") return;
   $("#sec-fund-period").textContent="";
+  $("#sec-fund-status").textContent="";
   $("#sec-fund-metrics").replaceChildren();
   $("#sec-fund-summary").textContent="กำลังโหลดงบจาก SEC";
   $("#sec-earnings-history").replaceChildren();
@@ -1889,48 +1902,143 @@ async function renderSecFundamentals(symbol){
       : sourceStates.sec?.reason==="contact"?"ยังไม่มีงบ SEC · รอตั้งค่าอีเมลติดต่อ":"ยังไม่มีชุดข้อมูลงบ SEC สำหรับรอบนี้";
     return;
   }
-  $("#sec-fund-period").textContent=(sourceStates.sec?.state==="Stale"?"ใช้ชุดข้อมูลรอบก่อน · ":"")+`${data.form} · งวด ${data.start} ถึง ${data.end} · ยื่น ${data.filed}`;
+  const stale=data.stale||data.filingStatus==="retained_previous"||sourceStates.sec?.state==="Stale";
+  const period=data.periodOfReport, end=period||data.end, accession=data.accession||data.accn;
+  const latest=data.latestFiling, extracted=data.extractableFiling;
+  const mismatch=!!((period&&data.end&&period!==data.end)||
+    (latest?.periodOfReport&&end&&latest.periodOfReport>end)||
+    (latest?.periodOfReport===end&&latest?.accession&&accession&&latest.accession!==accession));
+  const status={
+    matched:"งวดและเลขรับตรงกับทะเบียน SEC ที่นำเข้า",
+    reviewed_index:"งวดและเลขรับตรงกับหน้าเอกสาร SEC ที่ตรวจไว้ ยังไม่ได้ยืนยันว่าเป็นงวดล่าสุด",
+    submissions_unavailable:"ยังไม่ได้ตรวจทะเบียนการยื่นงบของ SEC",
+    no_periodic_submission:"ทะเบียนที่นำเข้าไม่มีแบบรายงวดที่เข้าเกณฑ์",
+    invalid_submissions:"ตรวจทะเบียนการยื่นงบไม่ได้",
+    filing_without_matching_facts:"พบแบบที่ยื่นแล้ว แต่ยังไม่มีตัวเลขที่ตรงกับแบบนี้",
+    newer_facts_candidate:"พบข้อมูล XBRL ที่ใหม่กว่า ยังไม่ได้ยืนยันงวดกับทะเบียน",
+    submissions_behind_facts:"พบข้อมูล XBRL ที่ใหม่กว่าทะเบียนที่นำเข้า",
+    retained_previous:"เก็บข้อมูลจากการดึงครั้งก่อน"
+  };
+  const stamp=data.filedDate||data.filed;
+  $("#sec-fund-period").textContent=[
+    stale?"ข้อมูลรอบก่อน":"",data.form,period?"งวดสิ้นสุด "+period:data.end?"ข้อมูล XBRL สิ้นสุด "+data.end:"",
+    stamp?"ยื่น "+stamp:"",accession?"เลขรับ "+accession:""
+  ].filter(Boolean).join(" · ");
+  const notices=[Object.hasOwn(status,data.filingStatus)?status[data.filingStatus]:"ยังไม่ได้ยืนยันว่าเป็นงวดล่าสุด"];
+  if(data.indexReviewedOn)notices.push("ตรวจหน้าเอกสารเมื่อ "+data.indexReviewedOn);
+  if(mismatch)notices.push("ข้อมูลต่างงวดหรือต่างเลขรับ จึงงดแสดงตัวเลข");
+  if(extracted?.factEnd&&extracted.factEnd!==end)
+    notices.push("งวดที่อ่านตัวเลขได้สิ้นสุด "+extracted.factEnd);
+  if(Array.isArray(data.filingWarnings)){
+    const flags=data.filingWarnings.filter(w=>w?.form&&w.filedDate)
+      .sort((a,b)=>String(b.filedDate).localeCompare(String(a.filedDate)));
+    if(flags.length)notices.push("แบบที่ควรตรวจ "+flags.length+" รายการ · "+
+      flags.slice(0,3).map(w=>[w.form,Array.isArray(w.items)?w.items.join(", "):"",w.filedDate].filter(Boolean).join(" ")).join(" / "));
+    if(data.warningItemsChecked===false)notices.push("ยังตรวจรายการใน 8-K ไม่ครบ");
+  }
+  $("#sec-fund-status").textContent=notices.join(" · ");
+  if(/^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/\d+\/\d{18}\/\d{10}-\d{2}-\d{6}-index\.html?$/.test(data.url)){
+    filing.href=data.url;
+    filing.classList.remove("hide");
+  }
+  const entries=data.metrics||{};
+  const inPeriod=m=>Number.isFinite(m?.value)&&(!end||!m.end||m.end===end);
+  if(stale||mismatch||data.filingStatus==="filing_without_matching_facts"||
+     !Object.keys(secMetrics).some(key=>inPeriod(entries[key]))){
+    $("#sec-fund-summary").textContent=stale?"งดแสดงตัวเลขจากรอบก่อน กรุณาตรวจต้นฉบับที่ SEC":"ยังไม่มีตัวเลขที่ตรงกับงวดและเลขรับนี้ กรุณาตรวจต้นฉบับที่ SEC";
+    return;
+  }
   const earnings=data.earnings;
   if(earnings){
     const q=earnings.quarter;
-    const yoy=q&&Number.isFinite(q.prior)&&q.prior>0?pc((q.val/q.prior-1)*100):"";
-    const quarter=q?`${q.end} · ${f(q.val,2)}${Number.isFinite(q.prior)?" เทียบ "+f(q.prior,2)+" ปีก่อน":""}${yoy?" ("+yoy+")":""}`:"ข้อมูลไม่พอ";
-    const years=earnings.years.map(y=>`${y.end} · ${f(y.val,2)}`).join(" / ");
+    const yoy=q&&Number.isFinite(q.val)&&Number.isFinite(q.prior)&&q.prior>0?pc((q.val/q.prior-1)*100):"";
+    const quarter=q?.end&&Number.isFinite(q.val)?`${q.end} · ${f(q.val,2)}${Number.isFinite(q.prior)?" เทียบ "+f(q.prior,2)+" ปีก่อน":""}${yoy?" ("+yoy+")":""}`:"ข้อมูลไม่พอ";
+    const years=(Array.isArray(earnings.years)?earnings.years:[]).filter(y=>y?.end&&Number.isFinite(y.val))
+      .map(y=>`${y.end} · ${f(y.val,2)}`).join(" / ");
     $("#sec-earnings-history").innerHTML=`<h4>CAN SLIM · ประวัติกำไรต่อหุ้นปรับลด</h4>
-      <p class="small">C · ไตรมาสล่าสุดใน 10-Q (${esc(earnings.currency)}) · ${esc(quarter)}</p>
+      <p class="small">C · ไตรมาสที่มีข้อมูลใน 10-Q (${esc(earnings.currency)}) · ${esc(quarter)}</p>
       <p class="small">A · รายปี (${esc(earnings.currency)}) · ${esc(years||"ข้อมูลไม่พอ")}</p>`;
   }
-  const metrics=Object.entries(secMetrics);
-  const directions=[];
-  $("#sec-fund-metrics").innerHTML=metrics.map(([key,label])=>{
-    const metric=data.metrics[key];
-    if(!metric) return `<dt>${esc(label)}</dt><dd>ไม่มีข้อมูลในงวดนี้</dd>`;
+  const directions=[], lines=[];
+  for(const [key,label] of Object.entries(secMetrics)){
+    const metric=entries[key];
+    if(!inPeriod(metric)){
+      if(["revenue","netIncome","operatingCashFlow"].includes(key))
+        lines.push(`<dt>${esc(label)}</dt><dd>ไม่มีข้อมูลในงวดนี้</dd>`);
+      continue;
+    }
     const {value,prior,currency}=metric;
     const compared=Number.isFinite(prior);
     const change=compared && prior>0 ? pc((value/prior-1)*100) : "";
-    if(compared && key!=="operatingCashFlow"){
+    if(compared && ["revenue","netIncome"].includes(key)){
       directions.push(label+(value>prior?"เพิ่มขึ้น":value<prior?"ลดลง":"ทรงตัว"));
     }
     const previous=compared
       ? ` · ปีก่อน ${f(prior/1e6,2)}${change?" ("+change+")":""}`
       : " · ไม่มีงวดเทียบที่ตรงกัน";
-    return `<dt>${esc(label)}</dt><dd>${esc(f(value/1e6,2)+" ล้าน "+currency+previous)}</dd>`;
-  }).join("");
+    const dates=metric.start&&metric.end?" · "+metric.start+" ถึง "+metric.end:"";
+    lines.push(`<dt>${esc(label+dates)}</dt><dd>${esc(f(value/1e6,2)+" ล้าน "+(currency||"–")+previous)}</dd>`);
+  }
+  if(end){
+    for(const key of ["revenue","netIncome","operatingCashFlow"]){
+      const t=data.ttm?.[key];
+      if(!inPeriod(t)||t.end!==end||!t.start||t.basis!=="ttm")continue;
+      const label=key==="operatingCashFlow"?"กระแสเงินสดจากการดำเนินงาน":secMetrics[key];
+      lines.push(`<dt>${esc(label+" · 12 เดือนย้อนหลัง")}</dt><dd>${esc(f(t.value/1e6,2)+" ล้าน "+(t.currency||"–")+" · "+t.start+" ถึง "+t.end)}</dd>`);
+    }
+  }
+  $("#sec-fund-metrics").innerHTML=lines.join("");
   $("#sec-fund-summary").textContent=directions.length
     ? directions.join(" · ")+" เทียบงวดเดียวกันปีก่อน"
     : "ข้อมูลไม่พอสำหรับสรุปการเปลี่ยนแปลงจากปีก่อน";
-  if(/^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/\d+\/\d{18}\/\d{10}-\d{2}-\d{6}-index\.html$/.test(data.url)){
-    filing.href=data.url;
-    filing.classList.remove("hide");
-  }
+}
+function issuerAnnouncement(fd){
+  if(fd.stale||fd.nextStatus!=="confirmed"||fd.nextStatusSource!=="issuer")return "";
+  const source=fd.nextConfirmationUrl;
+  if(typeof source!=="string"||!/^https:\/\//i.test(source)||/[\s\\\u0000-\u001f]/.test(source))return "";
+  try{
+    const url=new URL(source);
+    return url.protocol==="https:"&&!url.username&&!url.password&&!url.port?url.href:"";
+  }catch{return ""}
+}
+function earningsStatus(fd){
+  const state=issuerAnnouncement(fd)?"บริษัทยืนยันวันแล้ว":fd.nextStatus==="estimated"?"ประมาณการ":"ยังไม่ทราบสถานะยืนยัน";
+  const when=fd.nextSession==="BMO"?"ก่อนเปิดตลาด":fd.nextSession==="AMC"?"หลังปิดตลาด":"";
+  return state+" · "+(when?when+(fd.nextSessionSource==="issuer"?"":" ตามผู้ให้ข้อมูล"):"ไม่ทราบช่วงเวลา");
 }
 function renderFundamentals(row){
   const profile=profileFor(row), name=companyName(row);
   const fd=row.fund||{};
   $("#fund-name").textContent=[name || "ยังไม่มีชื่อบริษัทในชุดข้อมูลนี้",profile?.business || row.sub || [fd.sector,fd.industry].filter(Boolean).join(" / ")].filter(Boolean).join(" · ");
-  const kv=row.fund?[["P/E",fd.pe==null?"–":f(fd.pe,1)+" เท่า"],["P/BV",fd.pb==null?"–":f(fd.pb,2)+" เท่า"],["ROE",pc(fd.roe)],["อัตรากำไรสุทธิ",pc(fd.margin)],[fd.yahoo?.includes("revG")?"รายได้โต (Yahoo)":"รายได้โต (TTM เทียบปีก่อน)",pc(fd.revG)],["EPS โต (TTM เทียบปีก่อน)",pc(fd.epsG)],["ปันผลย้อนหลัง",fd.dy==null?"–":f(fd.dy,2)+"%"],["มูลค่าตลาด",formatMarketCap(marketCap(row))],["EPS (TTM)",f(fd.eps)],["ประกาศงบครั้งถัดไป",fd.next||"–"]]:[];
+  const basisLabels={TTM:"12 เดือนย้อนหลัง",FQ:"ไตรมาสบัญชี",TTM_YoY:"12 เดือนเทียบปีก่อน",
+    quarterly_earnings_YoY:"ไตรมาสเทียบปีก่อน",quarterly_revenue_YoY:"ไตรมาสเทียบปีก่อน",
+    trailing_annual:"ย้อนหลังหนึ่งปี",provider_unspecified:"ไม่ระบุงวด"};
+  function fieldLabel(key,label,legacy=label){
+    const basis=fd.fieldBasis?.[key], period=fd.fieldPeriod?.[key];
+    const title=Object.hasOwn(basisLabels,basis)?label+" · "+basisLabels[basis]:legacy;
+    return period?title+" · "+period:title;
+  }
+  const rev=fd.yahoo?.includes("revG")?"รายได้โต (Yahoo)":"รายได้โต";
+  const eps=fd.yahoo?.includes("epsG")?"กำไรโต (Yahoo)":"EPS โต";
+  const kv=row.fund?[
+    [fieldLabel("pe","P/E"),fd.pe==null?"–":f(fd.pe,1)+" เท่า"],
+    [fieldLabel("pb","P/BV"),fd.pb==null?"–":f(fd.pb,2)+" เท่า"],
+    [fieldLabel("roe","ROE"),pc(fd.roe)],[fieldLabel("margin","อัตรากำไรสุทธิ"),pc(fd.margin)],
+    [fieldLabel("revG",rev,fd.yahoo?.includes("revG")?rev:"รายได้โต (TTM เทียบปีก่อน)"),pc(fd.revG)],
+    [fieldLabel("epsG",eps,fd.yahoo?.includes("epsG")?eps:"EPS โต (TTM เทียบปีก่อน)"),pc(fd.epsG)],
+    [fieldLabel("dy","อัตราเงินปันผล"),fd.dy==null?"–":f(fd.dy,2)+"%"],
+    ["มูลค่าตลาด",formatMarketCap(marketCap(row))],[fieldLabel("eps","EPS","EPS (TTM)"),f(fd.eps)],
+    ["ประกาศงบครั้งถัดไป",fd.next?fd.next+" · "+earningsStatus(fd):"–"]
+  ]:[];
+  const announcement=$("#fund-announcement"), url=issuerAnnouncement(fd);
+  announcement.classList.toggle("hide",!url);
+  announcement.removeAttribute("href");
+  if(url){
+    announcement.href=url;
+    announcement.textContent="เปิดประกาศวันงบจากบริษัท"+(fd.nextVerifiedOn?" · ตรวจเมื่อ "+fd.nextVerifiedOn:"")+" ↗";
+  }
   $("#fund-kv").innerHTML=kv.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
-  $("#fund-asof").textContent=row.fund?"ตัวเลขอัตโนมัติจาก TradingView"+(fd.yahoo?.length?" และ Yahoo Finance":"")+(fd.asof?" · ข้อมูลวันที่ "+fd.asof:"")+(fd.stale?" · ข้อมูลรอบก่อน":"")+" · ใช้ประกอบการตัดสินใจ ควรตรวจกับงบจริง":"";
+  $("#fund-asof").textContent=row.fund?(fd.source==="yahoo"?"Yahoo Finance":"TradingView"+(fd.yahoo?.length?" และ Yahoo Finance":""))+(fd.asof?" · ดึงข้อมูล "+fd.asof:"")+(fd.reportedQuarter?" · ไตรมาสที่รายงาน "+fd.reportedQuarter:"")+(fd.yahooQuarterEnd?" · งวดล่าสุดตาม Yahoo สิ้นสุด "+fd.yahooQuarterEnd:"")+(fd.stale?" · ข้อมูลรอบก่อน":"")+" · ใช้ประกอบการตัดสินใจ ควรตรวจกับงบจริง":"";
   $("#fund-period").textContent=profile?.period || "";
   $("#fund-result").textContent=profile?.result || (row.fund ? "" : "ยังไม่มีบทวิเคราะห์เฉพาะบริษัท");
   $("#fund-view").textContent=profile ? "มุมมอง · "+profile.view : "";
@@ -1965,7 +2073,43 @@ function fillSheet(r){
     ...(r.inNasdaq?[["RS ใน Nasdaq-100",r.ndxRs??(r.stale?"ราคาไม่ตรงรอบ":"ประวัติไม่พอ")]]:[]),
     ["เทียบ Nasdaq-100 · 6 เดือน",deltaPoints(r.vsNDX)]
   ]:[["RS อันดับ",r.rs],["เทียบดัชนี 6 เดือน",comparison]];
-  $("#dkv").innerHTML=[["ราคา · "+(r.date||"–")+(r.source?" · "+r.source:""),px(r.c)],["SMA30W สัปดาห์ปิด",px(week?.s30)],["ห่างเส้น",pc(r.d30)],...relative,["วอลุ่ม/เฉลี่ย 10 วัน",r.vr==null?"–":f(r.vr,1)+" เท่า"],["52W High / Low",px(r.h52)+" / "+px(r.l52)],["ผลตอบแทน 3/6/12 ด.",pc(r.p3,0)+" "+pc(r.p6,0)+" "+pc(r.pY,0)],["จุดตัดขาดทุนตั้งต้น",px(stop)],["ความชัน SMA30W ย้อน 4 สัปดาห์",pc(r.sl,2)]].map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join("");
+  const facts=[];
+  if(week?.slope5w!=null){
+    facts.push(["ความชัน SMA30W ย้อน 5 สัปดาห์",pc(week.slope5w,2)],
+      ["High 26 สัปดาห์ก่อนหน้า",px(week.h26_prior)],["ระยะจาก High 26 สัปดาห์ ณ วันปิด",pc(week.gap26Pct,2)],
+      ["ราคาปิดสัปดาห์ · "+(week.lastTradeDate||week.week),px(week.close)],["อันดับ RS สัปดาห์ปิด · "+(meta.rsReference?.universe||"Replay"),r.rsRank??"–"]);
+  }
+  if(week&&Object.hasOwn(week,"breakout26")){
+    const flag=v=>v===true?"ผ่าน":v===false?"ไม่ผ่าน":"ข้อมูลไม่พอ";
+    const multiple=v=>Number.isFinite(v)?f(v,2)+" เท่า":"–";
+    facts.push(["สูงสุด / ต่ำสุดสัปดาห์ปิด",px(week.high)+" / "+px(week.low)],
+      ["วอลุ่มสัปดาห์ปิด",f(week.volume,0)],
+      ["วอลุ่มเทียบ 10 / 30 สัปดาห์ก่อน",multiple(week.rvol)+" / "+multiple(week.vr30)],
+      ["RSI 14 สัปดาห์",f(week.rsi14)],["ราคาปิดสัปดาห์เทียบ SMA30W",pc(week.pctAboveS30,2)],
+      ["SMA30W จากราคาปิดปรับแล้ว",px(week.s30Adjusted)],
+      ["Breakout 13 สัปดาห์ · ORBIT",flag(week.breakout)],
+      [r.schemaVersion==="1.1.0-preview.3"?"Breakout 26 สัปดาห์ · ราคาปิดเดิม":"Breakout 26 สัปดาห์ · ทดลอง",flag(week.breakout26)]);
+    if(Object.hasOwn(week,"h26_priorAdjusted")){
+      facts.push(["ราคาปิดสัปดาห์ปรับแล้ว",px(week.closeAdjusted)],
+        ["High 26 สัปดาห์ก่อนหน้า · ปรับแล้ว",px(week.h26_priorAdjusted)],
+        ["ระยะจาก High 26 สัปดาห์ · ปรับแล้ว",pc(week.gap26PctAdjusted,2)],
+        ["ความชัน SMA30W ย้อน 5 สัปดาห์ · ปรับแล้ว",pc(week.slope5wAdjusted,2)],
+        ["Breakout 26 สัปดาห์ · ราคาปรับแล้ว",flag(week.breakout26Adjusted)]);
+    }
+  }
+  if(!r.stale&&typeof r.rowIncludesOpenWeek==="boolean"){
+    facts.push(["SMA ระดับแถวข้อมูล",r.rowIncludesOpenWeek?"รวมสัปดาห์ที่ยังไม่ปิด":"เฉพาะสัปดาห์ปิด"],
+      ["ราคาที่ใช้คำนวณ ORBIT",r.priceBasis==="provider_close_auto_adjust_false"?
+        "ราคาปิดที่ผู้ให้ข้อมูลส่งมา · STAGE ไม่ปรับปันผลเพิ่ม":"ไม่ทราบการปรับราคา"]);
+  }
+  if(!oldWeek(r)&&r.orbitReason==="insufficient_closed_weeks")facts.push(["ประวัติ ORBIT",r.closedWeeks+" จาก 43 สัปดาห์ปิด"]);
+  if(!oldWeek(r)&&r.radarReason==="no_matching_label")facts.push(["Radar","ไม่เข้าเกณฑ์ 1B หรือ 2A–2C"]);
+  const ca=r.corporateActions;
+  if(!r.stale&&ca?.split==="reported"&&Array.isArray(ca.splits))facts.push(["เปลี่ยนจำนวนหุ้นใน 52 สัปดาห์",ca.splits.map(s=>s.date+" ×"+s.ratio).join(", ")]);
+  if(!r.stale&&ca?.spinOff==="confirmed"&&Array.isArray(ca.spinOffs))facts.push(["แยกกิจการใน 52 สัปดาห์",ca.spinOffs.map(s=>s.date).join(", ")]);
+  if(!r.stale&&ca&&["unknown","none_reported"].includes(ca.split))
+    facts.push(["แตกหุ้น / รวมหุ้นใน 52 สัปดาห์",ca.split==="none_reported"?"ผู้ให้ข้อมูลไม่พบรายการ":"ข้อมูลไม่พอ"]);
+  $("#dkv").innerHTML=[["ราคา · "+(r.date||"–")+(r.source?" · "+r.source:""),px(r.c)],["SMA30W สัปดาห์ปิด",px(week?.s30)],["ห่างเส้น",pc(r.d30)],...relative,["วอลุ่ม/เฉลี่ย 10 วัน",r.vr==null?"–":f(r.vr,1)+" เท่า"],["52W High / Low",px(r.h52)+" / "+px(r.l52)],["ผลตอบแทน 3/6/12 ด.",pc(r.p3,0)+" "+pc(r.p6,0)+" "+pc(r.pY,0)],["จุดตัดขาดทุนตั้งต้น",px(stop)],["ความชัน SMA30W ย้อน 4 สัปดาห์",pc(r.sl,2)],...facts].map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
 }
 function openSheet(sym){
   const r=stockRow(sym);if(!r)return;
@@ -2474,8 +2618,8 @@ function earningsEvents(snap){
   return Object.entries(snap).flatMap(([m,rows])=>Object.entries(rows).flatMap(([symbol,row])=>{
     if(!/^\d{4}-\d{2}-\d{2}$/.test(row.next)||!Number.isFinite(Date.parse(row.next))||row.stale)return [];
     return [{id:m+"-"+symbol+"-"+row.next,m,kind:"earnings",title:symbol+" · งบ",
-      company:row.name,day:row.next,starts:null,url:MARKETS[m].fund,
-      status:"ประมาณการ",asof:row.asof,symbol}];
+      company:row.name,day:row.next,starts:null,url:issuerAnnouncement(row)||MARKETS[m].fund,
+      status:earningsStatus(row),asof:row.asof,symbol}];
   }));
 }
 function calendarItems(events,marketFilter,kindFilter,watchOnly,watches){
@@ -2543,7 +2687,7 @@ function renderCalendar(){
   alert.innerHTML=upcoming.length?'<b>เหตุการณ์ใน 3 วันข้างหน้า · '+upcoming.length+' รายการ</b><ul>'+
     upcoming.slice(0,4).map(event=>'<li><button type="button" class="link" data-cal-day="'+esc(event.day)+'">'+
       (event.priority?calStar+' <span class="sr-only">เหตุการณ์ที่ตลาดจับตา · </span>':"")+esc(event.title)+' · '+
-      esc(event.day.slice(5))+' · '+esc(eventTime(event))+(event.kind==="earnings"?" · ประมาณการ":"")+'</button></li>').join("")+'</ul>':"";
+      esc(event.day.slice(5))+' · '+esc(eventTime(event))+(event.kind==="earnings"?" · "+esc(event.status):"")+'</button></li>').join("")+'</ul>':"";
 }
 async function openCalendar(force=false){
   if(force){calendarVersion++;calLoad=null;calSnap={}}
@@ -2564,7 +2708,7 @@ async function openCalendar(force=false){
   await calLoad;
   if(version!==calendarVersion)return;
   $("#cal-status").textContent=Object.keys(calSnap).length===2
-    ?"วันงบจากผู้ให้บริการเป็นประมาณการ · ตารางเศรษฐกิจอ้างแหล่งทางการตามรายการที่มี"
+    ?"ดูสถานะยืนยันและช่วงเวลาประกาศงบในแต่ละรายการ · ตารางเศรษฐกิจอ้างแหล่งทางการตามรายการที่มี"
     :"วันงบโหลดได้ไม่ครบ · ตารางเศรษฐกิจอ้างแหล่งทางการตามรายการที่มี";
   if(Object.keys(calSnap).length<2)calLoad=null;
   if(view==="calendar")renderCalendar();
