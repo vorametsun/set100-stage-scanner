@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.1.0-preview.3",
-  "updated": "2026-12-31T03:15:58+00:00",
+  "updated": "2026-12-31T23:13:09+00:00",
   "sources": {
     "th": {
       "state": "Partial",
@@ -20,23 +20,23 @@
     },
     "ndxMembers": {
       "state": "Updated",
-      "checked": "2026-12-31T03:15:58+00:00"
+      "checked": "2026-12-31T23:13:09+00:00"
     },
     "members": {
       "state": "Updated",
-      "checked": "2026-12-31T03:15:58+00:00"
+      "checked": "2026-12-31T23:13:09+00:00"
     },
     "us": {
       "state": "Updated",
-      "checked": "2026-12-31T03:15:58+00:00"
+      "checked": "2026-12-31T23:13:09+00:00"
     },
     "usFund": {
       "state": "Updated",
-      "checked": "2026-12-31T03:15:58+00:00"
+      "checked": "2026-12-31T23:13:09+00:00"
     },
     "sec": {
       "state": "Partial",
-      "checked": "2026-12-31T03:15:58+00:00",
+      "checked": "2026-12-31T23:13:09+00:00",
       "missing": [
         "ANT",
         "SYY"
@@ -48,11 +48,11 @@
     },
     "risk": {
       "state": "Updated",
-      "checked": "2026-12-31T03:15:58+00:00"
+      "checked": "2026-12-31T23:13:09+00:00"
     },
     "global": {
       "state": "Updated",
-      "checked": "2026-12-31T03:15:58+00:00"
+      "checked": "2026-12-31T23:13:09+00:00"
     }
   }
 }
