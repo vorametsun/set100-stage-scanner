@@ -6,13 +6,19 @@
   "markets": {
     "us": {
       "prices": "https://vorametsun.github.io/set100-stage-scanner/data/us.json",
-      "stocks": ["rows", "ndxRows", "drRows"],
+      "stocks": [
+        "rows",
+        "ndxRows",
+        "drRows"
+      ],
       "fundamentals": "https://vorametsun.github.io/set100-stage-scanner/data/fund_us.json",
       "sec": "https://vorametsun.github.io/set100-stage-scanner/data/fundamentals-us.json"
     },
     "th": {
       "prices": "https://vorametsun.github.io/set100-stage-scanner/data/th.json",
-      "stocks": ["rows"],
+      "stocks": [
+        "rows"
+      ],
       "fundamentals": "https://vorametsun.github.io/set100-stage-scanner/data/fund_th.json"
     }
   },
@@ -21,12 +27,37 @@
     "market": "Check health.sources, sessionDate and updated. Do not accept a retained market as a fresh observation.",
     "stocks": "Concatenate the listed stock arrays and deduplicate by sym within each market. Exclude stale rows and dates different from sessionDate.",
     "week": "Require orbitWeeks[-1].week == closedWeek == breadth[-1].week. A Friday label may differ from lastTradeDate. Skip empty histories and inspect orbitReason.",
-    "price": ["close", "s30", "slope", "slope5w", "h26_prior", "gap26Pct", "breakout", "breakout26"],
-    "adjusted": ["closeAdjusted", "s30Adjusted", "slope5wAdjusted", "h26_priorAdjusted", "gap26PctAdjusted", "breakout26Adjusted"],
-    "weeklyVolume": ["volume", "rvol", "vr30", "observations"],
+    "price": [
+      "close",
+      "s30",
+      "slope",
+      "slope5w",
+      "h26_prior",
+      "gap26Pct",
+      "breakout",
+      "breakout26"
+    ],
+    "adjusted": [
+      "closeAdjusted",
+      "s30Adjusted",
+      "slope5wAdjusted",
+      "h26_priorAdjusted",
+      "gap26PctAdjusted",
+      "breakout26Adjusted"
+    ],
+    "weeklyVolume": [
+      "volume",
+      "rvol",
+      "vr30",
+      "observations"
+    ],
     "relativeStrength": "Use row.rsRank with rsReference for Replay. This is distinct from Mansfield RS.",
     "changes": "stageChanges.changes",
     "joins": "Use rows[sym] on the same market's fundamentals and US SEC files. Check stale, asof, period, fieldBasis, nextStatus, nextSession and filingStatus before use.",
-    "missing": "Preserve missing and null values as unavailable. Never replace them with zero or false."
+    "missing": "Preserve missing and null values as unavailable. Never replace them with zero or false.",
+    "pivotStatus": "available or unavailable for the raw prior 26-week high. Availability alone does not certify an external match.",
+    "adjustedBasis": "provider_adj_close uses the provider adjustment at refresh. For an earlier cache on the weekly closing price scale use h26_priorAdjusted * close / closeAdjusted only with positive values. Compare gap26PctAdjusted directly.",
+    "secReview": "When filingStatus is filing_without_matching_facts, automated metrics are empty. If fresh and accession matches, see reviewedHTML.metrics for a separate reading of that filing. Preserve labels, scope, basis and dates. Never compare YTD cash flow with quarterly profit or add it to TTM.",
+    "period": "reportedQuarter may be unknown. Preserve null. SEC fiscalPeriod is a separate field for that filing only."
   }
 }

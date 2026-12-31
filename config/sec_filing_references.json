@@ -5,7 +5,53 @@
     "filedDate": "2026-10-28",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/4904/000000490426000072/0000004904-26-000072-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/4904/000000490426000072/0000004904-26-000072-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/4904/000000490426000072/aep-20260930.htm",
+      "scope": "American Electric Power Company, Inc. consolidated",
+      "metrics": {
+        "revenue": {
+          "value": 6832000000,
+          "label": "Total revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 1218000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 18297000000,
+          "label": "Total revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 2868000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 5767000000,
+          "label": "Operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "34903": {
     "accession": "0000034903-26-000056",
@@ -13,7 +59,53 @@
     "filedDate": "2026-10-30",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/34903/000003490326000056/0000034903-26-000056-index.htm"
+    "url": "https://www.sec.gov/Archives/edgar/data/34903/000003490326000056/0000034903-26-000056-index.htm",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/34903/000003490326000056/frt-20260930.htm",
+      "scope": "Federal Realty Investment Trust consolidated, before attribution to any noncontrolling interests. Three and nine months ended 2026-09-30. Source USD thousands converted to USD.",
+      "metrics": {
+        "revenue": {
+          "value": 339024000,
+          "label": "Total revenue",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 68985000,
+          "label": "Net income",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 1015814000,
+          "label": "Total revenue",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 318608000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 507022000,
+          "label": "Net cash provided by operating activities",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "65984": {
     "accession": "0000065984-26-000325",
@@ -21,7 +113,53 @@
     "filedDate": "2026-11-02",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/65984/000006598426000325/0000065984-26-000325-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/65984/000006598426000325/0000065984-26-000325-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/65984/000006598426000325/etr-20260930.htm",
+      "scope": "Entergy Corporation consolidated",
+      "metrics": {
+        "revenue": {
+          "value": 4365168000,
+          "label": "Operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 945569000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 11076432000,
+          "label": "Operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 1824194000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 4956687000,
+          "label": "Operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "72741": {
     "accession": "0001628280-26-071541",
@@ -29,7 +167,53 @@
     "filedDate": "2026-11-06",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/72741/000162828026071541/0001628280-26-071541-index.htm"
+    "url": "https://www.sec.gov/Archives/edgar/data/72741/000162828026071541/0001628280-26-071541-index.htm",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/72741/000162828026071541/es-20260930.htm",
+      "scope": "Eversource Energy consolidated",
+      "metrics": {
+        "revenue": {
+          "value": 2978890000,
+          "label": "Operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 347894000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 10386443000,
+          "label": "Operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 1012175000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 3068307000,
+          "label": "Operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "92122": {
     "accession": "0000092122-26-000069",
@@ -37,7 +221,53 @@
     "filedDate": "2026-11-05",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/92122/000009212226000069/0000092122-26-000069-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/92122/000009212226000069/0000092122-26-000069-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/92122/000009212226000069/so-20260930.htm",
+      "scope": "The Southern Company and subsidiaries, consolidated before noncontrolling interests",
+      "metrics": {
+        "revenue": {
+          "value": 8843000000,
+          "label": "Operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 2074000000,
+          "label": "Net income",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 24218000000,
+          "label": "Operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 4601000000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 7880000000,
+          "label": "Net operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "107263": {
     "accession": "0000107263-26-000036",
@@ -45,7 +275,53 @@
     "filedDate": "2026-11-02",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/107263/000010726326000036/0000107263-26-000036-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/107263/000010726326000036/0000107263-26-000036-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/107263/000010726326000036/wmb-20260930.htm",
+      "scope": "The Williams Companies, Inc., consolidated before noncontrolling interests",
+      "metrics": {
+        "revenue": {
+          "value": 3223000000,
+          "label": "Total revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 767000000,
+          "label": "Net income",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 9306000000,
+          "label": "Total revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 2555000000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 4484000000,
+          "label": "Net operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "352541": {
     "accession": "0000352541-26-000047",
@@ -53,7 +329,53 @@
     "filedDate": "2026-10-30",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/352541/000035254126000047/0000352541-26-000047-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/352541/000035254126000047/0000352541-26-000047-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/352541/000035254126000047/lnt-20260930.htm",
+      "scope": "Alliant Energy Corporation, consolidated. Quarterly net income is reported for common shareowners.",
+      "metrics": {
+        "revenue": {
+          "value": 1285000000,
+          "label": "Total revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 398000000,
+          "label": "Net income attributable to common shareowners",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 3440000000,
+          "label": "Total revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 792000000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 909000000,
+          "label": "Net operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "715957": {
     "accession": "0001193125-26-440697",
@@ -61,7 +383,53 @@
     "filedDate": "2026-10-30",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/715957/000119312526440697/0001193125-26-440697-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/715957/000119312526440697/0001193125-26-440697-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/715957/000119312526440697/d-20260930.htm",
+      "scope": "Dominion Energy Inc consolidated",
+      "metrics": {
+        "revenue": {
+          "value": 5617000000,
+          "label": "Operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 1274000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 15116000000,
+          "label": "Operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 2388000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 4688000000,
+          "label": "Operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "745732": {
     "accession": "0000745732-26-000050",
@@ -69,7 +437,53 @@
     "filedDate": "2026-12-07",
     "periodOfReport": "2026-10-31",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/745732/000074573226000050/0000745732-26-000050-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/745732/000074573226000050/0000745732-26-000050-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/745732/000074573226000050/rost-20261031.htm",
+      "scope": "Ross Stores, Inc. consolidated, before attribution to any noncontrolling interests. Three and nine months ended 2026-10-31. Source USD thousands converted to USD.",
+      "metrics": {
+        "revenue": {
+          "value": 6255954000,
+          "label": "Sales",
+          "basis": "quarter",
+          "start": "2026-08-02",
+          "end": "2026-10-31",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 606321000,
+          "label": "Net earnings",
+          "basis": "quarter",
+          "start": "2026-08-02",
+          "end": "2026-10-31",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 18531316000,
+          "label": "Sales",
+          "basis": "ytd",
+          "start": "2026-02-01",
+          "end": "2026-10-31",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 2107584000,
+          "label": "Net earnings",
+          "basis": "ytd",
+          "start": "2026-02-01",
+          "end": "2026-10-31",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 2382553000,
+          "label": "Net cash provided by operating activities",
+          "basis": "ytd",
+          "start": "2026-02-01",
+          "end": "2026-10-31",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "753308": {
     "accession": "0000753308-26-000081",
@@ -77,7 +491,53 @@
     "filedDate": "2026-10-21",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/753308/000075330826000081/0000753308-26-000081-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/753308/000075330826000081/0000753308-26-000081-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/753308/000075330826000081/nee-20260930.htm",
+      "scope": "NextEra Energy, Inc., consolidated before noncontrolling interests",
+      "metrics": {
+        "revenue": {
+          "value": 8090000000,
+          "label": "Operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 4367000000,
+          "label": "Net income",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 22325000000,
+          "label": "Operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 8677000000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 12322000000,
+          "label": "Net operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "788784": {
     "accession": "0001193125-26-443789",
@@ -85,7 +545,53 @@
     "filedDate": "2026-11-02",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/788784/000119312526443789/0001193125-26-443789-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/788784/000119312526443789/0001193125-26-443789-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/788784/000119312526443789/peg-20260930.htm",
+      "scope": "Public Service Enterprise Group Incorporated, consolidated",
+      "metrics": {
+        "revenue": {
+          "value": 3020000000,
+          "label": "Operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 376000000,
+          "label": "Net income",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 9422000000,
+          "label": "Operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 1451000000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 2537000000,
+          "label": "Net operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "811156": {
     "accession": "0000811156-26-000032",
@@ -93,7 +599,53 @@
     "filedDate": "2026-10-27",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/811156/000081115626000032/0000811156-26-000032-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/811156/000081115626000032/0000811156-26-000032-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/811156/000081115626000032/cms-20260930.htm",
+      "scope": "CMS Energy Corporation consolidated",
+      "metrics": {
+        "revenue": {
+          "value": 2183000000,
+          "label": "Operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": -91000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 6742000000,
+          "label": "Operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 282000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 1798000000,
+          "label": "Operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "831001": {
     "accession": "0000831001-26-000056",
@@ -101,7 +653,53 @@
     "filedDate": "2026-11-05",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/831001/000083100126000056/0000831001-26-000056-index.htm"
+    "url": "https://www.sec.gov/Archives/edgar/data/831001/000083100126000056/0000831001-26-000056-index.htm",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/831001/000083100126000056/c-20260930.htm",
+      "scope": "Citigroup Inc. Net income attributable to Citi. OCF covers continuing operations. Do not calculate an unqualified CFO/NI ratio.",
+      "metrics": {
+        "revenue": {
+          "value": 23845000000,
+          "label": "Revenue net of interest expense",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 5245000000,
+          "label": "Attributable to Citi",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 73244000000,
+          "label": "Revenue net of interest expense",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 16861000000,
+          "label": "Attributable to Citi",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": -22175000000,
+          "label": "Cash flow from continuing operations",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "879101": {
     "accession": "0001193125-26-437341",
@@ -109,7 +707,53 @@
     "filedDate": "2026-10-29",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/879101/000119312526437341/0001193125-26-437341-index.htm"
+    "url": "https://www.sec.gov/Archives/edgar/data/879101/000119312526437341/0001193125-26-437341-index.htm",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/879101/000119312526437341/kim-20260930.htm",
+      "scope": "Kimco Realty Corporation consolidated, before attribution to any noncontrolling interests. Three and nine months ended 2026-09-30. Source USD thousands converted to USD.",
+      "metrics": {
+        "revenue": {
+          "value": 546147000,
+          "label": "Total revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 282068000,
+          "label": "Net income",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 1654964000,
+          "label": "Total revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 602378000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 977839000,
+          "label": "Net cash flow provided by operating activities",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "906107": {
     "accession": "0001193125-26-453735",
@@ -117,7 +761,53 @@
     "filedDate": "2026-11-09",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/906107/000119312526453735/0001193125-26-453735-index.htm"
+    "url": "https://www.sec.gov/Archives/edgar/data/906107/000119312526453735/0001193125-26-453735-index.htm",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/906107/000119312526453735/vmrk-20260930.htm",
+      "scope": "Vivmark Residential consolidated, before attribution to any noncontrolling interests. Three and nine months ended 2026-09-30. Source USD thousands converted to USD.",
+      "metrics": {
+        "revenue": {
+          "value": 1195484000,
+          "label": "Total revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": -747141000,
+          "label": "Net income (loss)",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 2743530000,
+          "label": "Total revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": -261959000,
+          "label": "Net income (loss)",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 1041874000,
+          "label": "Net cash provided by operating activities",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "910606": {
     "accession": "0001193125-26-451423",
@@ -125,7 +815,54 @@
     "filedDate": "2026-11-06",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/910606/000119312526451423/0001193125-26-451423-index.htm"
+    "url": "https://www.sec.gov/Archives/edgar/data/910606/000119312526451423/0001193125-26-451423-index.htm",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1066247/000119312526451423/reg-20260930.htm",
+      "scope": "Regency Centers Corporation consolidated, before attribution to any noncontrolling interests. Three and nine months ended 2026-09-30. Source USD thousands converted to USD.",
+      "metrics": {
+        "revenue": {
+          "value": 419058000,
+          "label": "Total revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 81914000,
+          "label": "Net income",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 1245021000,
+          "label": "Total revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 334451000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 654196000,
+          "label": "Net cash provided by operating activities",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      },
+      "jointFilerCik": "1066247"
+    }
   },
   "912595": {
     "accession": "0001193125-26-437813",
@@ -133,7 +870,53 @@
     "filedDate": "2026-10-29",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/912595/000119312526437813/0001193125-26-437813-index.htm"
+    "url": "https://www.sec.gov/Archives/edgar/data/912595/000119312526437813/0001193125-26-437813-index.htm",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/912595/000119312526437813/maa-20260930.htm",
+      "scope": "Mid-America Apartment Communities, Inc. consolidated, before attribution to any noncontrolling interests. Three and nine months ended 2026-09-30. Source USD thousands converted to USD.",
+      "metrics": {
+        "revenue": {
+          "value": 560130000,
+          "label": "Rental and other property revenues (sole revenue line)",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 85810000,
+          "label": "Net income",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 1668982000,
+          "label": "Rental and other property revenues (sole revenue line)",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 337239000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 739635000,
+          "label": "Net cash provided by operating activities",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "920522": {
     "accession": "0000920522-26-000030",
@@ -141,7 +924,53 @@
     "filedDate": "2026-10-28",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/920522/000092052226000030/0000920522-26-000030-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/920522/000092052226000030/0000920522-26-000030-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/920522/000092052226000030/ess-20260930.htm",
+      "scope": "Essex Property Trust, Inc. consolidated, before attribution to any noncontrolling interests. Three and nine months ended 2026-09-30. Source USD thousands converted to USD.",
+      "metrics": {
+        "revenue": {
+          "value": 492690000,
+          "label": "Revenues subtotal (property revenue and affiliate fees)",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 103735000,
+          "label": "Net income",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 1466495000,
+          "label": "Revenues subtotal (property revenue and affiliate fees)",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 282872000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 874605000,
+          "label": "Net cash provided by operating activities",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "922224": {
     "accession": "0000922224-26-000052",
@@ -149,7 +978,53 @@
     "filedDate": "2026-11-06",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/922224/000092222426000052/0000922224-26-000052-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/922224/000092222426000052/0000922224-26-000052-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/922224/000092222426000052/ppl-20260930.htm",
+      "scope": "PPL Corporation and subsidiaries, consolidated",
+      "metrics": {
+        "revenue": {
+          "value": 2497000000,
+          "label": "Operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 367000000,
+          "label": "Net income",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 7382000000,
+          "label": "Operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 1049000000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 2056000000,
+          "label": "Net operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "928876": {
     "accession": "0001178913-26-002318",
@@ -173,7 +1048,53 @@
     "filedDate": "2026-11-05",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/936340/000093634026000169/0000936340-26-000169-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/936340/000093634026000169/0000936340-26-000169-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/936340/000093634026000169/dte-20260930.htm",
+      "scope": "DTE Energy Company consolidated",
+      "metrics": {
+        "revenue": {
+          "value": 3727000000,
+          "label": "Operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 470000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 12237000000,
+          "label": "Operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 999000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 2447000000,
+          "label": "Operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "937966": {
     "accession": "0001628280-26-011378",
@@ -189,7 +1110,53 @@
     "filedDate": "2026-11-06",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/1002910/000100291026000032/0001002910-26-000032-index.htm"
+    "url": "https://www.sec.gov/Archives/edgar/data/1002910/000100291026000032/0001002910-26-000032-index.htm",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1002910/000100291026000032/aee-20260930.htm",
+      "scope": "Ameren Corporation consolidated",
+      "metrics": {
+        "revenue": {
+          "value": 2882000000,
+          "label": "Operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 677000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 7150000000,
+          "label": "Operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 1351000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 2193000000,
+          "label": "Operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "1004980": {
     "accession": "0001004980-26-000055",
@@ -197,7 +1164,53 @@
     "filedDate": "2026-10-22",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/1004980/000100498026000055/0001004980-26-000055-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/1004980/000100498026000055/0001004980-26-000055-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1004980/000100498026000055/pcg-20260930.htm",
+      "scope": "PG&E Corporation, consolidated before preferred dividends",
+      "metrics": {
+        "revenue": {
+          "value": 6188000000,
+          "label": "Operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 776000000,
+          "label": "Net income",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 18971000000,
+          "label": "Operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 2422000000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 5840000000,
+          "label": "Net operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "1009001": {
     "accession": "0001193125-26-116229",
@@ -213,7 +1226,53 @@
     "filedDate": "2026-10-28",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/1031296/000103129626000144/0001031296-26-000144-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/1031296/000103129626000144/0001031296-26-000144-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1031296/000103129626000144/fe-20260930.htm",
+      "scope": "FirstEnergy Corp., consolidated before noncontrolling interests",
+      "metrics": {
+        "revenue": {
+          "value": 4557000000,
+          "label": "Total revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 615000000,
+          "label": "Net income",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 12437000000,
+          "label": "Total revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 1433000000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 2058000000,
+          "label": "Net operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "1032208": {
     "accession": "0001032208-26-000054",
@@ -221,7 +1280,53 @@
     "filedDate": "2026-11-05",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/1032208/000103220826000054/0001032208-26-000054-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/1032208/000103220826000054/0001032208-26-000054-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1032208/000103220826000054/sre-20260930.htm",
+      "scope": "Sempra, consolidated before noncontrolling interests",
+      "metrics": {
+        "revenue": {
+          "value": 3191000000,
+          "label": "Total revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 1114000000,
+          "label": "Net income",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 9843000000,
+          "label": "Total revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 3206000000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 4680000000,
+          "label": "Net operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "1037540": {
     "accession": "0001037540-26-000043",
@@ -229,7 +1334,53 @@
     "filedDate": "2026-11-06",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/1037540/000103754026000043/0001037540-26-000043-index.htm"
+    "url": "https://www.sec.gov/Archives/edgar/data/1037540/000103754026000043/0001037540-26-000043-index.htm",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1037540/000103754026000043/bxp-20260930.htm",
+      "scope": "BXP, Inc. consolidated, before attribution to any noncontrolling interests. Three and nine months ended 2026-09-30. Source USD thousands converted to USD.",
+      "metrics": {
+        "revenue": {
+          "value": 911431000,
+          "label": "Total revenue",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 155494000,
+          "label": "Net income (loss)",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 2679278000,
+          "label": "Total revenue",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 390964000,
+          "label": "Net income (loss)",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 937392000,
+          "label": "Net cash provided by operating activities",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "1045609": {
     "accession": "0001193125-26-436160",
@@ -237,7 +1388,53 @@
     "filedDate": "2026-10-28",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/1045609/000119312526436160/0001193125-26-436160-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/1045609/000119312526436160/0001193125-26-436160-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1045609/000119312526436160/pld-20260930.htm",
+      "scope": "Prologis, Inc. consolidated, before attribution to any noncontrolling interests. Three and nine months ended 2026-09-30. Source USD thousands converted to USD.",
+      "metrics": {
+        "revenue": {
+          "value": 2387518000,
+          "label": "Total revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 879902000,
+          "label": "Consolidated net earnings",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 7110693000,
+          "label": "Total revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 3048671000,
+          "label": "Consolidated net earnings",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 4392909000,
+          "label": "Net cash provided by (used in) operating activities",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "1075124": {
     "accession": "0001193125-26-094222",
@@ -253,7 +1450,53 @@
     "filedDate": "2026-10-30",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/1109357/000110935726000095/0001109357-26-000095-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/1109357/000110935726000095/0001109357-26-000095-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1109357/000110935726000095/exc-20260930.htm",
+      "scope": "Exelon Corporation and subsidiaries, consolidated",
+      "metrics": {
+        "revenue": {
+          "value": 7319000000,
+          "label": "Operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 729000000,
+          "label": "Net income",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 20528000000,
+          "label": "Operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 2044000000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 5404000000,
+          "label": "Net operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "1130310": {
     "accession": "0001130310-26-000048",
@@ -261,7 +1504,53 @@
     "filedDate": "2026-10-27",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/1130310/000113031026000048/0001130310-26-000048-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/1130310/000113031026000048/0001130310-26-000048-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1130310/000113031026000048/cnp-20260930.htm",
+      "scope": "CenterPoint Energy, Inc. consolidated",
+      "metrics": {
+        "revenue": {
+          "value": 2191000000,
+          "label": "Total revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 331000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 7318000000,
+          "label": "Total revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 891000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 2051000000,
+          "label": "Operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "1297996": {
     "accession": "0001104659-26-120710",
@@ -269,7 +1558,53 @@
     "filedDate": "2026-10-30",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/1297996/000110465926120710/0001104659-26-120710-index.htm"
+    "url": "https://www.sec.gov/Archives/edgar/data/1297996/000110465926120710/0001104659-26-120710-index.htm",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1297996/000110465926120710/dlr-20260930x10q.htm",
+      "scope": "Digital Realty Trust, Inc. consolidated, before attribution to any noncontrolling interests. Three and nine months ended 2026-09-30. Source USD thousands converted to USD.",
+      "metrics": {
+        "revenue": {
+          "value": 1902418000,
+          "label": "Total operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 193611000,
+          "label": "Net income",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 5461631000,
+          "label": "Total operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 826022000,
+          "label": "Net income",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 1977486000,
+          "label": "Net cash provided by operating activities",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "1326160": {
     "accession": "0001326160-26-000051",
@@ -277,7 +1612,53 @@
     "filedDate": "2026-11-05",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/1326160/000132616026000051/0001326160-26-000051-index.htm"
+    "url": "https://www.sec.gov/Archives/edgar/data/1326160/000132616026000051/0001326160-26-000051-index.htm",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1326160/000132616026000051/duk-20260930.htm",
+      "scope": "Duke Energy Corporation consolidated",
+      "metrics": {
+        "revenue": {
+          "value": 9104000000,
+          "label": "Operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 1650000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 25874000000,
+          "label": "Operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 4372000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 7889000000,
+          "label": "Operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "1468522": {
     "accession": "0001628280-26-011789",
@@ -325,7 +1706,53 @@
     "filedDate": "2026-11-05",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/1711269/000171126926000117/0001711269-26-000117-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/1711269/000171126926000117/0001711269-26-000117-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1711269/000171126926000117/evrg-20260930.htm",
+      "scope": "Evergy, Inc. consolidated",
+      "metrics": {
+        "revenue": {
+          "value": 2096600000,
+          "label": "Operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 615900000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 5040400000,
+          "label": "Operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 988600000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 1699200000,
+          "label": "Operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "1737806": {
     "accession": "0001104659-26-050727",
@@ -357,7 +1784,53 @@
     "filedDate": "2026-11-09",
     "periodOfReport": "2026-09-30",
     "reviewedOn": "2026-12-31",
-    "url": "https://www.sec.gov/Archives/edgar/data/1868275/000186827526000119/0001868275-26-000119-index.html"
+    "url": "https://www.sec.gov/Archives/edgar/data/1868275/000186827526000119/0001868275-26-000119-index.html",
+    "reviewedHTML": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1868275/000186827526000119/ceg-20260930.htm",
+      "scope": "Constellation Energy Corporation consolidated",
+      "metrics": {
+        "revenue": {
+          "value": 9550000000,
+          "label": "Operating revenues",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncome": {
+          "value": 1835000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "quarter",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "revenueYtd": {
+          "value": 28176000000,
+          "label": "Operating revenues",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "netIncomeYtd": {
+          "value": 3946000000,
+          "label": "Consolidated net income incl. NCI",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        },
+        "operatingCashFlowYtd": {
+          "value": 4979000000,
+          "label": "Operating cash flow",
+          "basis": "ytd",
+          "start": "2026-01-01",
+          "end": "2026-09-30",
+          "currency": "USD"
+        }
+      }
+    }
   },
   "1973239": {
     "accession": "0001973239-26-000097",

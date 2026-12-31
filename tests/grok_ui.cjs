@@ -18,7 +18,7 @@ const render=new Function("$","meta","snapshot", `
   const getSecFundamentals=async()=>snapshot;
   ${section("async function renderSecFundamentals(","function openSheet(")}
   ${section("function earningsEvents(","function calendarItems(")}
-  return {fillSheet,earningsEvents,renderSecFundamentals};
+  return {fillSheet,earningsEvents,renderSecFundamentals,snapshot};
 `)($,{breadth:[{week:"2026-12-25"}],rsReference:{universe:"S&P 500"}},
   {rows:{ABC:{form:"10-Q",filingStatus:"reviewed_index",indexReviewedOn:"2026-12-31",
     url:"https://www.sec.gov/Archives/edgar/data/831001/000083100126000056/0000831001-26-000056-index.htm",metrics:{receivables:{value:0,currency:"USD"},
@@ -39,6 +39,19 @@ const row={sym:"ABC",n:"ABC",st:2,sl:1,rsRank:80,fund,orbitWeeks:[{week:"2026-12
   assert.match($("#sec-fund-filing").href,/index\.htm$/);
   assert.match($("#sec-fund-metrics").innerHTML,/2026-01-01 ถึง 2026-09-30/);
   assert.match($("#sec-fund-metrics").innerHTML,/ลูกหนี้/);
+  const ref=render.snapshot.rows.ABC;
+  Object.assign(ref,{accession:"abc",periodOfReport:"2026-09-30",filingStatus:"filing_without_matching_facts",
+    metrics:{},reviewedHTML:{source:"SEC_filing_HTML_review",accession:"abc",reviewedOn:"2026-12-31",
+    metrics:{netIncome:{start:"2026-07-01",end:"2026-09-30",currency:"USD",basis:"quarter",value:2000000,
+    label:"<script>"},operatingCashFlowYtd:{start:"2026-07-01",end:"2026-09-30",currency:"USD",
+    basis:"quarter",value:7}}}});
+  await render.renderSecFundamentals("ABC");
+  assert.match($("#sec-fund-summary").textContent,/อ่านจากงบที่ยื่นต่อ SEC/);
+  assert.match($("#sec-fund-metrics").innerHTML,/&lt;script&gt;/);
+  assert.doesNotMatch($("#sec-fund-metrics").innerHTML,/การดำเนินงานสะสม/);
+  ref.reviewedHTML.accession="other";
+  await render.renderSecFundamentals("ABC");
+  assert.doesNotMatch($("#sec-fund-summary").textContent,/อ่านจากงบที่ยื่นต่อ SEC/);
   render.fillSheet({...row,stale:true});
   assert.doesNotMatch($("#dkv").innerHTML,/High 26/);
   render.fillSheet({...row,orbitWeeks:[],closedWeeks:6,orbitReason:"insufficient_closed_weeks"});

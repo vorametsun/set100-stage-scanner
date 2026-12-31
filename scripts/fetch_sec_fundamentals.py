@@ -402,10 +402,50 @@ def issuer_facts(cik):
     return summarize(doc, cik, read_submissions(cik))
 
 
-def save_snapshot(rows, refreshed, no_eligible):
+def add_statement_review(row):
+    """Optional HTML readings stay separate from Companyfacts, warnings and TTM."""
+    row.pop("reviewedHTML", None)
+    if row.get("stale") or row.get("metrics") or row.get("filingStatus") != "filing_without_matching_facts":
+        return
+    cik = str(row.get("cik"))
+    ref = _reference_table(ROOT / "config/sec_filing_references.json").get(cik)
+    if not isinstance(ref, dict) or not isinstance(ref.get("reviewedHTML"), dict):
+        return
+    if (any(not row.get(k) or row[k] != ref.get(k) for k in
+            ("form", "accession", "filedDate", "periodOfReport"))
+            or row.get("indexReviewedOn") != ref.get("reviewedOn")
+            or row.get("end") != ref["periodOfReport"] or row.get("accn") != ref["accession"]
+            or row.get("filed") != ref["filedDate"]):
+        return
+    review = ref["reviewedHTML"]
+    # A combined statement can live under the joint filer's CIK in the same accession.
+    folder = str(review.get("jointFilerCik", cik))
+    if not folder.isdigit() or not review.get("scope"):
+        return
+    prefix = f"https://www.sec.gov/Archives/edgar/data/{folder}/{row['accession'].replace('-', '')}/"
+    if not re.fullmatch(re.escape(prefix) + r"[A-Za-z0-9_.-]+[.]html?", str(review.get("url"))):
+        return
+    fields = review.get("metrics")
+    if not isinstance(fields, dict) or set(fields) != {
+            "revenue", "netIncome", "revenueYtd", "netIncomeYtd", "operatingCashFlowYtd"}:
+        return
+    for name, fact in fields.items():
+        if (not isinstance(fact, dict) or not fact.get("label") or fact.get("currency") != "USD"
+                or fact.get("basis") != ("ytd" if name.endswith("Ytd") else "quarter")
+                or type(fact.get("value")) not in (int, float) or not math.isfinite(fact["value"])
+                or not iso_day(fact.get("start")) or fact.get("end") != row["end"]
+                or fact["start"] >= fact["end"]):
+            return
+    row["reviewedHTML"] = dict(review, reviewedOn=ref["reviewedOn"], accession=row["accession"],
+                               source="SEC_filing_HTML_review")
+
+
+def save_snapshot(rows, refreshed, no_eligible, *, updated=None):
+    for row in rows.values():
+        add_statement_review(row)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(mode="w", encoding="utf-8", dir=OUTPUT.parent, delete=False) as file:
-        json.dump({"schemaVersion": "1.1.0-preview.3", "rows": rows, "updated": date.today().isoformat(), "refreshed": refreshed,
+        json.dump({"schemaVersion": "1.1.0-preview.3", "rows": rows, "updated": updated or date.today().isoformat(), "refreshed": refreshed,
                    "noEligible": sorted(no_eligible)}, file, allow_nan=False, separators=(",", ":"), sort_keys=True)
         file.write("\n")
     Path(file.name).replace(OUTPUT)
@@ -414,6 +454,7 @@ def save_snapshot(rows, refreshed, no_eligible):
 def retained_filing(stored):
     # Keep the historical filing reference for diagnosis. Never publish its
     # metrics, warning scan or TTM as if a new request had verified them.
+    stored = {k: v for k, v in stored.items() if k != "reviewedHTML"}
     return {**stored, "stale": True, "filingStatus": "retained_previous",
             "latestFiling": None, "filingWarnings": None, "warningItemsChecked": None,
             "metrics": {}, "earnings": None, "ttm": {}}

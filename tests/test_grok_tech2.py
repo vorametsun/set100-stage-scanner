@@ -42,6 +42,8 @@ class GrokTechnical(unittest.TestCase):
         self.assertEqual({len(chart[k]) for k in ("t", "h", "l", "c", "v")}, {170})
         self.assertEqual((chart["h"][-2], chart["l"][-2]), (200., 85.))
         bar = row["orbitWeeks"][-1]
+        self.assertEqual(bar["pivotStatus"], "available")
+        self.assertEqual(bar["adjustedBasis"], "provider_adj_close")
         self.assertEqual((bar["week"], bar["lastTradeDate"]), ("2026-12-25", "2026-12-24"))
         self.assertEqual((bar["high"], bar["low"], bar["h26_prior"]), (200., 85., 170.125))
         self.assertEqual(bar["gap26Pct"], round(100*(bar["close"]/170.125-1), 4))
@@ -68,6 +70,7 @@ class GrokTechnical(unittest.TestCase):
         d.loc["2026-12-21", "Volume"] = float("nan")
         d.loc["2026-12-22", "Low"] = float("nan")
         row, chart = summary(d)
+        self.assertEqual(row["orbitWeeks"][-1]["pivotStatus"], "unavailable")
         self.assertIsNone(chart["l"][-2])
         self.assertIsNone(chart["h"][-5])
         for key in ("s30Adjusted", "h26_prior", "gap26Pct", "breakout26", "low", "vr30", "volume"):
@@ -77,6 +80,7 @@ class GrokTechnical(unittest.TestCase):
         for key in ("s30Adjusted", "closeAdjusted", "h26_priorAdjusted",
                     "gap26PctAdjusted", "slope5wAdjusted", "breakout26Adjusted"):
             self.assertIsNone(no_adj["orbitWeeks"][-1][key], key)
+        self.assertIsNone(no_adj["orbitWeeks"][-1]["adjustedBasis"])
         json.dumps([row, chart], allow_nan=False)
 
     def test_adjust_each_day_before_pivot_exclude_current_and_future(self):
