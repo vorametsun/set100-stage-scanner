@@ -1914,7 +1914,7 @@ async function renderSecFundamentals(symbol){
     submissions_unavailable:"ยังไม่ได้ตรวจทะเบียนการยื่นงบของ SEC",
     no_periodic_submission:"ทะเบียนที่นำเข้าไม่มีแบบรายงวดที่เข้าเกณฑ์",
     invalid_submissions:"ตรวจทะเบียนการยื่นงบไม่ได้",
-    filing_without_matching_facts:"พบแบบที่ยื่นแล้ว แต่ยังไม่มีตัวเลขที่ตรงกับแบบนี้",
+    filing_without_matching_facts:"พบแบบที่ยื่นแล้ว แต่ยังไม่มีตัวเลขตรงกันจาก SEC Companyfacts",
     newer_facts_candidate:"พบข้อมูล XBRL ที่ใหม่กว่า ยังไม่ได้ยืนยันงวดกับทะเบียน",
     submissions_behind_facts:"พบข้อมูล XBRL ที่ใหม่กว่าทะเบียนที่นำเข้า",
     retained_previous:"เก็บข้อมูลจากการดึงครั้งก่อน"
@@ -1940,6 +1940,24 @@ async function renderSecFundamentals(symbol){
   if(/^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/\d+\/\d{18}\/\d{10}-\d{2}-\d{6}-index\.html?$/.test(data.url)){
     filing.href=data.url;
     filing.classList.remove("hide");
+  }
+  const review=data.reviewedHTML;
+  if(!stale&&!mismatch&&accession&&period&&data.filingStatus==="filing_without_matching_facts"&&
+     review?.source==="SEC_filing_HTML_review"&&review.accession===accession&&review.metrics){
+    const labels={revenue:"รายได้ไตรมาส",netIncome:"กำไรสุทธิไตรมาส",revenueYtd:"รายได้สะสม",
+      netIncomeYtd:"กำไรสุทธิสะสม",operatingCashFlowYtd:"กระแสเงินสดจากการดำเนินงานสะสม"};
+    const rows=[];
+    for(const [key,label] of Object.entries(labels)){
+      const item=review.metrics[key];
+      if(!item||item.end!==period||!item.start||!Number.isFinite(item.value)||item.currency!=="USD"||
+         item.basis!==(key.endsWith("Ytd")?"ytd":"quarter"))continue;
+      rows.push(`<dt>${esc(label)} · ${esc(item.start)} ถึง ${esc(item.end)}<br>${esc(item.label||"")}</dt><dd>${esc(f(item.value/1e6,2))} ล้าน USD</dd>`);
+    }
+    if(rows.length){
+      $("#sec-fund-metrics").innerHTML=rows.join("");
+      $("#sec-fund-summary").textContent="อ่านจากงบที่ยื่นต่อ SEC · ตรวจเมื่อ "+review.reviewedOn+" · "+(review.scope||"");
+      return;
+    }
   }
   const entries=data.metrics||{};
   const inPeriod=m=>Number.isFinite(m?.value)&&(!end||!m.end||m.end===end);

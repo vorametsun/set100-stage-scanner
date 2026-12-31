@@ -181,6 +181,32 @@ class ReviewedIndexTest(unittest.TestCase):
             self.assertEqual(row["metrics"], {})
             self.assertNotIn("ttm", row)
 
+    def test_supplement_is_exact_and_never_substitutes_for_facts(self):
+        metrics = {key: dict(value=0, label=key, start="2026-01-01" if key.endswith("Ytd") else Q3["start"],
+                             basis="ytd" if key.endswith("Ytd") else "quarter", end=Q3["end"], currency="USD")
+                   for key in ("revenue", "netIncome", "revenueYtd", "netIncomeYtd", "operatingCashFlowYtd")}
+        url = self.ref["url"].rsplit("/", 1)[0]+"/statement.htm"
+        self.ref["reviewedHTML"] = dict(scope="Consolidated", url=url, metrics=metrics)
+        row = sec.summarize(facts(), 1)
+        sec.add_statement_review(row)
+        self.assertEqual(row["reviewedHTML"]["accession"], Q3["accn"])
+        self.assertEqual(row["metrics"], {})
+        self.assertNotIn("reviewedHTML", sec.retained_filing(row))
+        for diff in (dict(estimated=True, stale=True), dict(cik=2), dict(accession=Q2["accn"]),
+                     dict(end=Q2["end"]), dict(metrics=metrics), dict(filedDate="2026-11-15")):
+            other = dict(row, **diff)
+            sec.add_statement_review(other)
+            self.assertNotIn("reviewedHTML", other)
+        self.ref["reviewedHTML"]["jointFilerCik"] = "2"
+        sec.add_statement_review(row)
+        self.assertNotIn("reviewedHTML", row)
+        self.ref["reviewedHTML"]["url"] = url.replace("/data/1/", "/data/2/")
+        sec.add_statement_review(row)
+        self.assertIn("reviewedHTML", row)
+        metrics["netIncome"]["end"] = Q2["end"]
+        sec.add_statement_review(row)
+        self.assertNotIn("reviewedHTML", row)
+
     def test_protect_other_evidence(self):
         conflicting = dict(Q3, accn="0000000001-26-000009")
         amendment = dict(conflicting, form="10-Q/A", filed="2026-10-25")

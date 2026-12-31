@@ -172,6 +172,13 @@ def weekly_rsi14(closes):
     return r(100 * gain / (gain + loss), 2) if gain + loss else None
 
 
+def describe_week(bar):
+    """Describe actual availability, without implying a second provider verified the pivot."""
+    bar["pivotStatus"] = "available" if bar.get("h26_prior") is not None else "unavailable"
+    bar["adjustedBasis"] = ("provider_adj_close" if any(bar.get(k) is not None for k in
+                            ("closeAdjusted", "s30Adjusted", "h26_priorAdjusted")) else None)
+
+
 def observed_weeks(d, weekly):
     """Reject partial inputs for the new fields without changing legacy signals."""
     periods = d.index.to_period("W-FRI")
@@ -323,6 +330,7 @@ def orbit_weeks(week_ends, closes, highs, lows, volumes, cutoff, history=2, *, d
                 for key in ("closeAdjusted", "s30Adjusted", "slope5wAdjusted",
                             "h26_priorAdjusted", "gap26PctAdjusted"):
                     result[-1][key] = r(source[key][i]) if key in source else None
+                describe_week(result[-1])
     return result
 
 
@@ -796,6 +804,11 @@ def publish_weekly_fields(doc, cutoff, ranks, peers):
                              "excluded": len(seen) - compared, "changes": changes})
 
 
+def save_market_snapshot(out):
+    (ROOT / "data" / (out["market"] + ".json")).write_text(
+        json.dumps(out, ensure_ascii=False, allow_nan=False, separators=(",", ":")), encoding="utf-8")
+
+
 def main():
     market = sys.argv[1] if len(sys.argv) > 1 else "th"
     now = datetime.now(timezone.utc)
@@ -1002,8 +1015,7 @@ def main():
         out["portfolioStale"] = True
     for n, content in charts.items():
         (chart_dir / f"{n}.json").write_text(content, encoding="utf-8")
-    (ROOT / "data" / f"{market}.json").write_text(
-        json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    save_market_snapshot(out)
     print(f"{market}: {len(rows)} stocks, {len(indices)} indices, missing: {missing}")
 
 
