@@ -1,0 +1,82 @@
+{
+  "us": {
+    "APLD": {
+      "date": "2027-01-07",
+      "session": "AMC",
+      "url": "https://ir.applieddigital.com/news-events/press-releases/detail/169/applied-digital-sets-fiscal-second-quarter-2027-conference",
+      "verifiedOn": "2026-12-31"
+    },
+    "BAC": {
+      "date": "2027-01-15",
+      "session": "BMO",
+      "url": "https://newsroom.bankofamerica.com/content/newsroom/press-releases/2026/11/bank-of-america-updates-fourth-quarter-2027-earnings-call-time",
+      "verifiedOn": "2026-12-31"
+    },
+    "BNY": {
+      "date": "2027-01-15",
+      "session": "BMO",
+      "url": "https://www.bny.com/corporate/global/en/about-us/newsroom/press-release/bny-announces-conference-calls-to-review-earnings-in-2027-130473.html",
+      "verifiedOn": "2026-12-31"
+    },
+    "C": {
+      "date": "2027-01-14",
+      "session": "BMO",
+      "url": "https://www.citigroup.com/global/news/press-release/2025/citi-third-fourth-quarter-2025-and-2026-earnings-calls",
+      "verifiedOn": "2026-12-31"
+    },
+    "CFG": {
+      "date": "2027-01-15",
+      "session": "BMO",
+      "url": "https://investor.citizensbank.com/about-us/newsroom/latest-news/2026/2026-01-14-183506130.aspx",
+      "verifiedOn": "2026-12-31"
+    },
+    "JPM": {
+      "date": "2027-01-14",
+      "session": "BMO",
+      "url": "https://www.jpmorganchase.com/ir/news/2026/jpmc-to-host-fourth-quarter-and-full-year-2026-earnings-call",
+      "verifiedOn": "2026-12-31"
+    },
+    "MS": {
+      "date": "2027-01-14",
+      "session": "BMO",
+      "url": "https://www.morganstanley.com/press-releases/morgan-stanley-schedules-4q-and-fy-2026-investor-call",
+      "verifiedOn": "2026-12-31"
+    },
+    "PNC": {
+      "date": "2027-01-15",
+      "session": "BMO",
+      "url": "https://investor.pnc.com/news-events/financial-press-releases/detail/656/the-pnc-financial-services-group-provides-quarterly-2026-earnings-release-dates",
+      "verifiedOn": "2026-12-31"
+    },
+    "STT": {
+      "date": "2027-01-15",
+      "session": "BMO",
+      "url": "https://investors.statestreet.com/investor-news-events/press-releases/news-details/2026/State-Street-Corporation-to-Report-Fourth-Quarter-and-Full-Year-2026-Financial-Results-and-Host-Conference-Call-Webcast-on-January-15/default.aspx",
+      "verifiedOn": "2026-12-31"
+    },
+    "STZ": {
+      "date": "2027-01-06",
+      "session": "AMC",
+      "url": "https://ir.cbrands.com/news-events/press-releases/detail/349/constellation-brands-to-report-third-quarter-fiscal-2027-financial-results-on-january-6-2027-after-market-close-and-host-conference-call-on-january-7-2027-at-8-00-am-et",
+      "verifiedOn": "2026-12-31"
+    },
+    "UNH": {
+      "date": "2027-01-15",
+      "session": "BMO",
+      "url": "https://www.unitedhealthgroup.com/newsroom/2026/2026-12-21-uhg-announces-q4-earnings-release-date.html",
+      "verifiedOn": "2026-12-31"
+    },
+    "USB": {
+      "date": "2027-01-15",
+      "session": "BMO",
+      "url": "https://ir.usbank.com/news-events/news/news-details/2026/U-S--Bancorp-Updates-Date-and-Time-of-Fourth-Quarter-Earnings-Conference-Call/default.aspx",
+      "verifiedOn": "2026-12-31"
+    },
+    "WFC": {
+      "date": "2027-01-14",
+      "session": "BMO",
+      "url": "https://newsroom.wf.com/news-releases/news-details/2026/Wells-Fargo-Updates-2026-Earnings-Release-Date-Information/default.aspx",
+      "verifiedOn": "2026-12-31"
+    }
+  }
+}

@@ -22,8 +22,9 @@ import os
 import re
 import sys
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -35,6 +36,8 @@ from us_dr import additional_dr_stocks
 
 ROOT = Path(__file__).resolve().parent.parent
 CHART_WEEKS = 170  # about 3 years of weekly bars for the chart
+SCHEMA_VERSION = "1.1.0-preview.3"
+PRICE_BASIS = "provider_close_auto_adjust_false"
 
 
 def r(x, d=4):
@@ -66,7 +69,7 @@ def download(symbols, period="3y"):
         chunk = symbols[i:i + 50]
         for attempt in range(3):
             try:
-                df = yf.download(chunk, period=period, interval="1d", auto_adjust=False,
+                df = yf.download(chunk, period=period, interval="1d", auto_adjust=False, actions=True,
                                  group_by="ticker", threads=True, progress=False)
                 break
             except Exception as e:  # network hiccup: retry
@@ -90,7 +93,7 @@ def download_us(symbols, period, *, now):
     def history(key):
         try:
             ticker = yf.Ticker(key)
-            frame = ticker.history(period=period, interval="1d", auto_adjust=False, actions=False)
+            frame = ticker.history(period=period, interval="1d", auto_adjust=False, actions=True)
             if not frame.empty and pd.isna(frame["Close"].iloc[-1]):
                 frame = us_close(frame, key, ticker.history_metadata, now)
             return frame.dropna(subset=["Close"])
@@ -151,7 +154,76 @@ def completed_cutoff(last_trade, market, now):
     return min(last_trade, friday)
 
 
-def orbit_weeks(week_ends, closes, highs, lows, volumes, cutoff, history=2):
+def weekly_rsi14(closes):
+    """Wilder's seed is the arithmetic mean of the first 14 weekly changes."""
+    if len(closes) < 15:
+        return None
+    gain = loss = 0.
+    for i in range(1, len(closes)):
+        change = closes[i] - closes[i-1]
+        if not math.isfinite(change):
+            return None
+        if i <= 14:
+            gain += max(0., change) / 14
+            loss += max(0., -change) / 14
+        else:
+            gain = (13 * gain + max(0., change)) / 14
+            loss = (13 * loss + max(0., -change)) / 14
+    return r(100 * gain / (gain + loss), 2) if gain + loss else None
+
+
+def observed_weeks(d, weekly):
+    """Reject partial inputs for the new fields without changing legacy signals."""
+    periods = d.index.to_period("W-FRI")
+    labels = weekly.index.to_period("W-FRI")
+    observed = {}
+    for name in ("High", "Low", "Volume"):
+        values = d[name]
+        valid = values.ge(0) if name == "Volume" else values.gt(0)
+        valid = (valid & values.lt(math.inf)).fillna(False)
+        missing = periods[~valid.to_numpy(dtype=bool)]
+        observed[name] = weekly[name].mask(labels.isin(missing)).to_numpy(
+            dtype=float, na_value=math.nan).tolist()
+    # A resampled .last() can silently substitute Thursday for a missing
+    # Friday adjustment. Select the actual final trading record of each week.
+    if "Adj Close" in d:
+        calendar = pd.period_range(labels[0], labels[-1], freq="W-FRI")
+        close = pd.to_numeric(d["Close"], errors="coerce")
+        close = close.where((close > 0) & (close < math.inf))
+        adj = pd.to_numeric(d["Adj Close"], errors="coerce")
+        adj = adj.where((adj > 0) & (adj < math.inf) & close.notna())
+        # Adjust before grouping. The day's factor may change within a week.
+        # A single missing daily component invalidates that week's high.
+        high = pd.to_numeric(d["High"], errors="coerce")
+        scaled = high.where(high >= close) * (adj / close)
+        valid = ((scaled > 0) & (scaled < math.inf)).fillna(False)
+        weekly_high = scaled.groupby(periods).max().where(valid.groupby(periods).all())
+        pivot = weekly_high.reindex(calendar).shift(1).rolling(26, min_periods=26).max()
+        adj.index = periods
+        final = adj[~periods.duplicated(keep="last")].reindex(calendar)
+        ma = final.rolling(30, min_periods=30).mean()
+        adjusted_fields = {
+            "closeAdjusted": final,
+            "s30Adjusted": ma,
+            "slope5wAdjusted": 100 * (ma / ma.shift(5) - 1),
+            "h26_priorAdjusted": pivot,
+            "gap26PctAdjusted": 100 * (final / pivot - 1),
+        }
+        for key, values in adjusted_fields.items():
+            observed[key] = values.reindex(labels).tolist()
+    return observed
+
+
+def volume_multiple(values, i, length):
+    window = values[i-length:i+1]
+    if len(window) != length + 1 or not all(math.isfinite(v) and v >= 0 for v in window):
+        return None
+    average = sum(window[:-1]) / length
+    return window[-1] / average if average > 0 else None
+
+
+def orbit_weeks(week_ends, closes, highs, lows, volumes, cutoff, history=2, *, details=False,
+                observed=None):
     """Replay ORBIT V2.0's f_weekly state transitions on closed bars."""
     end = bisect_right(week_ends, cutoff)
     stage, age = 0, 0
@@ -218,6 +290,39 @@ def orbit_weeks(week_ends, closes, highs, lows, volumes, cutoff, history=2):
                 "rvol": r(rvol, 2),
                 "breakout": bool(up_break and rvol is not None and rvol >= 1.5),
             })
+            # Only enrich the published bars, without changing Replay or ORBIT.
+            if details and i >= end - 2:
+                source = observed or {}
+                hi = source.get("High", highs)
+                lo = source.get("Low", lows)
+                vol = source.get("Volume", volumes)
+                window = hi[i - 26:i]
+                h26 = max(window) if all(math.isfinite(v) and v > 0 for v in window) else None
+                vr10 = volume_multiple(vol, i, 10)
+                # Keep the two price bases separate. Both tests use unrounded
+                # inputs and the same original weekly volume ratio.
+                slope5 = 100 * (ma / average[i-5] - 1) if average[i-5] > 0 else None
+                ready = h26 and vr10 is not None and slope5 is not None and math.isfinite(slope5)
+                adjusted_signal = None
+                adj_keys = ("closeAdjusted", "h26_priorAdjusted", "slope5wAdjusted")
+                if vr10 is not None and all(key in source for key in adj_keys):
+                    ac, ah, slope_adj = (source[key][i] for key in adj_keys)
+                    if (all(v is not None and math.isfinite(v) for v in (ac, ah, slope_adj))
+                            and ac > 0 and ah > 0):
+                        adjusted_signal = bool(ac > ah and slope_adj > 0 and vr10 >= 1.5)
+                result[-1].update(
+                    close=r(close), slope5w=r(slope5),
+                    high=r(hi[i]), low=r(lo[i]), volume=r(vol[i]),
+                    vr30=r(volume_multiple(vol, i, 30), 2),
+                    rsi14=weekly_rsi14(closes[:i+1]),
+                    pctAboveS30=r(100 * (close / ma - 1)) if ma > 0 else None,
+                    h26_prior=r(h26), gap26Pct=r(100 * (close / h26 - 1)) if h26 else None,
+                    breakout26=bool(close > h26 and vr10 >= 1.5 and slope5 > 0) if ready else None,
+                    breakout26Adjusted=adjusted_signal,
+                    h13_prior=r(resistance), priceCross=bool(up_break))
+                for key in ("closeAdjusted", "s30Adjusted", "slope5wAdjusted",
+                            "h26_priorAdjusted", "gap26PctAdjusted"):
+                    result[-1][key] = r(source[key][i]) if key in source else None
     return result
 
 
@@ -312,9 +417,18 @@ def summarize(d, market, now, breadth=None, outcomes=None, ndx_breadth=None):
     cutoff = completed_cutoff(d.index[-1].date(), market, now)
     buckets = [b for b in (breadth, ndx_breadth) if b is not None]
     wc = weekly["Close"]
+    observed = observed_weeks(d, weekly)
     history = orbit_weeks(weekly.index.date, wc.tolist(), weekly["High"].tolist(),
                           weekly["Low"].tolist(), weekly["Volume"].tolist(), cutoff,
-                          history=53 if buckets else 2)
+                          history=53 if buckets else 2, details=True, observed=observed)
+    closed_count = bisect_right(weekly.index.date, cutoff)
+    if history:
+        days = d.index.date
+        for bar in history[-2:]:
+            label = date.fromisoformat(bar["week"])
+            end = bisect_right(days, label)
+            bar["lastTradeDate"] = days[end-1].isoformat()
+            bar["observations"] = end - bisect_right(days, label - timedelta(days=7))
     if buckets:
         collect_breadth(buckets, d, weekly, cutoff, history)
 
@@ -332,6 +446,9 @@ def summarize(d, market, now, breadth=None, outcomes=None, ndx_breadth=None):
         vr = vol.iloc[-1] / vol.iloc[-11:-1].mean()
 
     summary = {
+        "schemaVersion": SCHEMA_VERSION,
+        "priceBasis": PRICE_BASIS,
+        "rowIncludesOpenWeek": closed_count < len(weekly),
         "c": r(close.iloc[-1]),
         "trendTemplate": trend_template(d),
         "orbitWeeks": history[-2:],
@@ -351,11 +468,23 @@ def summarize(d, market, now, breadth=None, outcomes=None, ndx_breadth=None):
     chart = {
         "t": [int(ts.timestamp()) for ts in w.index],
         "c": [r(x) for x in w["Close"]],
-        "v": [int(x) if not math.isnan(x) else 0 for x in w["Volume"]],
+        "h": [r(x) for x in observed["High"][-CHART_WEEKS:]],
+        "l": [r(x) for x in observed["Low"][-CHART_WEEKS:]],
+        "v": [int(x) if math.isfinite(x) else 0 for x in w["Volume"]],
     }
     if outcomes is not None:
         summary["radar"] = radar(weekly, cutoff, orbit_weeks, outcomes)
+        summary["closedWeeks"] = closed_count
+        summary["orbitReason"] = (None if history else "insufficient_closed_weeks"
+                                  if closed_count < 43 else "unavailable")
+        summary["radarReason"] = (None if summary["radar"] else
+                                  summary["orbitReason"] or "no_matching_label")
     return summary, chart
+
+
+def replay_score(close):
+    return sum(weight * ((close / close.shift(n) - 1) * 100).round(2)
+               for weight, n in ((.4, 63), (.3, 126), (.3, 252)))
 
 
 def replay_features(frame, weekly, events):
@@ -367,8 +496,7 @@ def replay_features(frame, weekly, events):
     template = ((close > ma150) & (close > ma200) & (ma150 > ma200)
                 & (ma200 > ma200.shift(21)) & (ma50 > ma150) & (ma50 > ma200)
                 & (close > ma50) & (close >= low * 1.3) & (close >= high * .75))
-    raw = sum(weight * ((close / close.shift(n) - 1) * 100).round(2)
-              for weight, n in ((.4, 63), (.3, 126), (.3, 252)))
+    raw = replay_score(close)
     wc = weekly["Close"]
     macd = wc.ewm(span=12, adjust=False).mean() - wc.ewm(span=26, adjust=False).mean()
     cross = (macd > 0) & (macd.shift() <= 0)
@@ -396,12 +524,20 @@ def replay_features(frame, weekly, events):
             events[key].extend([r(score, 5), flags, r(bottom, 5), gaps.get(key, [])])
 
 
+def percentile(scores, value):
+    if not scores or value is None:
+        return None
+    return max(1, math.floor(99 * bisect_right(scores, value) / len(scores) + .5))
+
+
 def rank_replay(records, weeks):
+    scores = []
     for i in range(len(weeks)):
         eligible = [series[i] for series in records.values() if series[i] and series[i][5] is not None]
         scores = sorted(bar[5] for bar in eligible)
         for bar in eligible:
-            bar[5] = max(1, math.floor(99 * bisect_right(scores, bar[5]) / len(scores) + .5))
+            bar[5] = percentile(scores, bar[5])
+    return scores
 
 
 def write_replay(market, now, names, ysym, frames, benchmarks, cutoff, history_starts):
@@ -433,7 +569,16 @@ def write_replay(market, now, names, ysym, frames, benchmarks, cutoff, history_s
         raise ValueError("insufficient replay coverage")
     dest = ROOT / "data" / "replay"
     dest.mkdir(parents=True, exist_ok=True)
-    rank_replay(records, weeks)
+    scores = rank_replay(records, weeks)
+    # Capture fresh ranks before any restoration from previous snapshots.
+    ranks = {s: series[-1][5] for s, series in records.items() if series[-1]}
+    for symbol in set(ysym).difference(names):
+        frame = frames.get(ysym[symbol])
+        if frame is None:
+            continue
+        prices = frame.loc[:cutoff.isoformat(), "Close"]
+        if len(prices) > 252 and (cutoff - prices.index[-1].date()).days < 7:
+            ranks[symbol] = percentile(scores, r(replay_score(prices.tail(253)).iloc[-1], 5))
     # Avoid deleting valid historical bars when a constituent drops out of the feed.
     manifest = dest / f"{market}.json"
     if manifest.exists():
@@ -461,6 +606,7 @@ def write_replay(market, now, names, ysym, frames, benchmarks, cutoff, history_s
     summary = dict(version=2, weeks=weeks, parts=parts, market=market, size=len(names), benchmark=benchmark,
                    reference=[refs[benchmark].get(w) for w in weeks])
     (dest / f"{market}.json").write_text(json.dumps(summary, separators=(",", ":")), encoding="utf-8")
+    return ranks, len(scores)
 
 
 def portfolio_snapshot(market, now, frames, ysym, names, benchmarks, cutoff):
@@ -570,6 +716,86 @@ def retain_current(path, previous, session):
     return True
 
 
+def action_flags(frame, reviewed=None):
+    """Trailing 52 calendar weeks ending on the quote date, separate from weekly signals."""
+    session = frame.index[-1].date()
+    start = session - timedelta(days=363)
+    values = frame.loc[start.isoformat():, "Stock Splits"] if "Stock Splits" in frame else None
+    splits = []
+    if values is not None:
+        for stamp, ratio in values[values > 0].items():
+            value = r(ratio, 8)
+            if value and value != 1:
+                splits.append({"date": stamp.date().isoformat(), "ratio": value})
+    # No event reported is distinct from a missing or partial action feed.
+    complete = (values is not None and frame.index[0].date() <= start
+                and values.notna().all() and (values >= 0).all() and (values < math.inf).all())
+    flags = {"split": "reported" if splits else "none_reported" if complete else "unknown",
+             "spinOff": "unknown"}
+    if splits:
+        flags["splits"] = splits
+    if isinstance(reviewed, list):
+        events = []
+        for entry in reviewed:
+            try:
+                day = date.fromisoformat(entry["date"])
+                verified = date.fromisoformat(entry["verifiedOn"])
+                url = urlsplit(entry["url"])
+                if (start <= day <= session and verified <= session and url.scheme == "https"
+                        and url.hostname and not url.username):
+                    events.append(dict(date=day.isoformat(), verifiedOn=verified.isoformat(), url=entry["url"]))
+            except (KeyError, TypeError, ValueError, AttributeError):
+                continue
+        if events:
+            flags.update(spinOff="confirmed", spinOffs=events)
+    return flags
+
+
+def publish_weekly_fields(doc, cutoff, ranks, peers):
+    """Publish valid transitions for all unique stocks, including DR and Nasdaq supplements."""
+    week = cutoff.isoformat()
+    prior = (cutoff - timedelta(weeks=1)).isoformat()
+    changes = []
+    compared = 0
+    seen = set()
+    for key in ("rows", "ndxRows", "drRows"):
+        for row in doc.get(key, []):
+            sym = row["sym"]
+            if sym in seen:
+                raise ValueError("Duplicate weekly symbol: " + sym)
+            seen.add(sym)
+            # Preserve a retained row verbatim, including its original data date.
+            if row.get("stale") or row.get("date") != doc["sessionDate"]:
+                continue
+            row["rsRank"] = None
+            bars = row.get("orbitWeeks") or []
+            if not bars:
+                continue
+            if bars[-1]["week"] != week:
+                row.update(orbitReason="week_mismatch", radarReason="week_mismatch")
+                continue
+            row["rsRank"] = ranks.get(sym)
+            if len(bars) < 2 or bars[-2]["week"] != prior:
+                continue
+            before, after = bars[-2]["stage"], bars[-1]["stage"]
+            if before in (1, 2, 3, 4) and after in (1, 2, 3, 4):
+                compared += 1
+                if before != after:
+                    changes.append({"sym": sym, "from": before, "to": after})
+    doc.update(schemaVersion=SCHEMA_VERSION, closedWeek=week,
+               priceBasis=PRICE_BASIS,
+               priceBasisDetails={"field": "Close", "autoAdjust": False,
+                                  "dividendAdjustmentByStage": False,
+                                  "splitAdjustment": "as_provided",
+                                  "s30AdjustedField": "Adj Close",
+                                  "h26_priorAdjustedMethod": "daily High * (Adj Close / Close)",
+                                  "fallbackAdjustment": "unknown"},
+               rsReference={"method": "Replay", "week": week, "eligible": peers,
+                            "universe": "S&P 500" if doc["market"] == "us" else "SET100"},
+               stageChanges={"fromWeek": prior, "toWeek": week, "compared": compared,
+                             "excluded": len(seen) - compared, "changes": changes})
+
+
 def main():
     market = sys.argv[1] if len(sys.argv) > 1 else "th"
     now = datetime.now(timezone.utc)
@@ -578,6 +804,10 @@ def main():
         refresh_global(ROOT, now, download, orbit_weeks)
         return
     cfg = json.loads((ROOT / "config/markets.json").read_text(encoding="utf-8"))[market]
+    reviewed = {}
+    path = ROOT / "config/spin_offs.json"
+    if path.exists():
+        reviewed = json.loads(path.read_text(encoding="utf-8")).get(market, {})
     names = load_universe(cfg["universe_file"])
     dr_stocks = additional_dr_stocks(names) if market == "us" else {}
     catalog = load_catalog(ROOT / cfg["nasdaq_file"]) if market == "us" else {}
@@ -666,8 +896,12 @@ def main():
         s, ch = summarize(d, market, now, breadth if extra is None else None,
                           outcomes if extra is None else [], ndx_breadth if n in nasdaq else None)
         row = {"sym": n, "n": n, **s}
+        row["corporateActions"] = action_flags(d, reviewed.get(n))
+        row["corporateActions"]["splitSource"] = "Yahoo Finance" if "Stock Splits" in d else None
+        row["corporateActions"]["asOf"] = row["date"]
         if ysym[n] in fallback:
             row["source"] = "TradingView"
+            row["priceBasis"] = "fallback_close_adjustment_unknown"
         if n in sectors:
             row["sec"], row["sub"], company = sectors[n]
             if company:
@@ -692,6 +926,7 @@ def main():
         item = {"sym": sym, "n": label, **s}
         if sym in fallback:
             item["source"] = "TradingView"
+            item["priceBasis"] = "fallback_close_adjustment_unknown"
         if len(entry) > 2:
             item["gics"] = entry[2]  # the sector this index/ETF stands for
         indices.append(item)
@@ -753,11 +988,13 @@ def main():
         out["cfnaiMonthly"], out["cfnaiMonthlyStale"] = fetch_cfnai_monthly(
             previous.get("cfnaiMonthly", [])
         )
+    ranks, peers = {}, None
     try:
-        write_replay(market, now, names, ysym, frames, bench_list, cutoff, history_starts)
+        ranks, peers = write_replay(market, now, names, ysym, frames, bench_list, cutoff, history_starts)
     except Exception as exc:
         print(f"::warning::Replay refresh failed: {exc}")
         out["replayStale"] = True
+    publish_weekly_fields(out, cutoff, ranks, peers)
     try:
         portfolio_snapshot(market, now, frames, ysym, names, bench_list, cutoff)
     except Exception as exc:

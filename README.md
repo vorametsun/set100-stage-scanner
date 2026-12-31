@@ -129,6 +129,85 @@ In `#fundamental` switch to สุขภาพการเงินและค�
 
 ### Data format
 
+#### Screening data schema 1.1.0-preview.3
+
+Start at [grok.json](https://vorametsun.github.io/set100-stage-scanner/grok.json) for a directory of the public market, fundamentals, SEC and health feeds. It describes the expected schema. Each feed carries its own update time and can retain an earlier snapshot if a provider fails. The existing market jobs generate the data. The ORBIT state machine, 13-week signal, growth rating and Replay version 2 are unchanged.
+
+The health feed keeps the Thai market at `Partial` when the full SET index history is missing. Check `sources.th.setIndex.spotDate` for a current spot quote and `benchmark` for a validated TDEX.BK fallback. The two series are distinct.
+
+For screening, match the market and the fresh stock row's `schemaVersion`, check `sessionDate`, and use the last two closed `orbitWeeks`. Keep the daily price, daily volume ratio and daily trend checks separate from closed-week signals. If there is no eligible observation, retain the empty value and consult the reason fields.
+
+##### Closed bars and price basis
+
+Read `schemaVersion` on the market, market fundamentals and SEC files independently. Older snapshots can lack it. Replay stays at version 2. Ignore an entire retained stock row if `stale` or if `date` differs from `sessionDate`. Match `orbitWeeks[-1].week` to `closedWeek` and the latest breadth week. Read all US stocks from rows + ndxRows + drRows, unique by sym. JSON null or an omitted field means unavailable or inapplicable.
+
+- `priceBasis` is `provider_close_auto_adjust_false` for a Yahoo Close requested with auto-adjustment off. STAGE applies no additional dividend adjustment to ORBIT. Split handling follows the data provider. An observed split does not imply that a second price correction is required. The market-level `priceBasisDetails` lists the fields and assumptions. A supplemental latest TradingView quote uses `fallback_close_adjustment_unknown`. Mixed histories can contain fallback bars with unknown adjustments.
+- `rowIncludesOpenWeek` indicates whether the moving-average inputs include a bar after the last eligible closed Friday. This affects the row's `s10`, `s30`, `s40` and the rolling window used for `s30_4w`. Read the weekly bar's own `s30` and `slope` for closed-week decisions. The chart arrays `t/c/h/l/v` are aligned and may include an unfinished final bar. Exclude chart labels greater than `closedWeek` when checking weekly signals.
+- Each ORBIT bar carries Friday `week`, actual stock `lastTradeDate`, observed daily bar count `observations`, and weekly `close`. A holiday Friday becomes available on a later observation. The chart and top-level moving averages may contain a partial week. A missing whole week resets history. The first classification needs 43 closed bars.
+- `high`, `low` and `volume` are the maximum, minimum and total from the available daily records within that week. Invalid daily inputs suppress the affected new field. Check `observations` for holiday weeks and potential data gaps. The prior 26-week pivot requires valid highs for all 26 weeks. Closing prices alone cannot reconstruct highs or lows.
+- `closeAdjusted` is the provider's Adj Close on the actual final trading record of a closed week. `s30Adjusted` averages 30 consecutive adjusted weekly closes. `slope5wAdjusted` is 100 × (current adjusted SMA30W / adjusted SMA30W five closed weeks earlier − 1). A missing final adjustment cannot be filled from an earlier day or a raw Close.
+- For `h26_priorAdjusted`, multiply **each daily High** by that day's Adj Close / Close before taking the weekly maximum. Take the maximum of exactly the 26 preceding calendar weeks. Exclude the current week and all later data. A missing week, an invalid or absent adjustment factor, or an invalid high on any observed day in the window suppresses the adjusted pivot. This guard cannot detect omitted daily records inside a populated week. Check the original source dates when validating holiday or suspended sessions.
+- `gap26PctAdjusted` is 100 × (closeAdjusted / h26_priorAdjusted − 1) before rounding. If either input is unavailable the gap is null. A missing adjustment on the current closing day leaves the prior pivot intact. Adjusted data are for comparison only. The provider can restate historical adjustments, so a snapshot collected later cannot certify the values available on an earlier date.
+- `rsi14` is weekly Wilder RSI, seeded with the simple average of the first 14 gains and losses from the contiguous history. A flat series with zero gain and zero loss has no RSI. `pctAboveS30` uses 100 × (weekly close / closed SMA30W − 1). `vr30` divides the weekly volume by the mean total of the previous 30 weeks. Unknown or nonpositive reference volumes produce null.
+- `slope` and `slope5w` give percentage changes in SMA30W over 4 and 5 closed bars. They use 100 × (current / earlier − 1). Only the 4-week slope enters the ORBIT rules. `h26_prior` is the maximum High over bars t−26 through t−1. `gap26Pct` is 100 × (weekly close / h26_prior − 1). Prices come from unrounded daily observations. A nonpositive or missing reference leaves the gap null.
+- `h13_prior` excludes the current week. `priceCross` requires a close strictly above it and a prior close at or below that prior week's own 13-bar resistance. `breakout` requires priceCross and unrounded `rvol` ≥ 1.5. There is no moving-average filter for this flag. Daily volumes sum to weekly totals. Divide each total by the mean of the ten prior weekly totals without holiday normalization. A nonpositive denominator leaves rvol null. Display rounding to two places can mask a failed threshold.
+- `breakout26` requires the weekly Close strictly above `h26_prior`, an unrounded volume ratio of at least 1.5 against the previous ten weeks and a strictly positive **unrounded five-week** SMA30W slope (`slope5w`). All three tests use the original price and volume series. A prior crossover is unnecessary. Missing reference highs, slope or volume inputs leave the result null. A tiny positive slope can display as zero. This rule supersedes the four-week test used in the preceding preview. Existing Stage transitions still use the four-week slope. The original `breakout` retains its 13-week crossing and volume test.
+- For an adjusted-price comparison, use `breakout26Adjusted`. It requires unrounded `closeAdjusted` strictly above `h26_priorAdjusted`, unrounded `slope5wAdjusted` strictly positive and the same unrounded weekly volume ratio ≥ 1.5. Any missing input produces null, including when another condition fails. Keep the two price bases separate even if the displayed values round to the same number. This independent flag has no effect on STAGE classification, `breakout` or `breakout26`.
+- `rsRank` is the latest closed-week Replay rank. `rsReference` supplies week, universe and eligible peer count. Combine 63/126/252-session price returns rounded to two decimals with weights .4/.3/.3. Round the score to five decimals and use the upper tie rank on 1–99. Supplements compare against eligible S&P 500 constituents without entering the denominator. This series is distinct from daily scanner RS and Mansfield RS. Missing history or a failed Replay build leaves current ranks null.
+- `stageChanges` includes fromWeek, toWeek, compared, excluded and changes [{sym,from,to}]. Count only fresh pairs aligned to the last two consecutive Fridays across all stock rows present. Check missing, ndxMissing and drMissing for absent symbols. `closedWeeks` is continuous history length. `orbitReason` and `radarReason` identify insufficient_closed_weeks, unavailable, week_mismatch or no_matching_label. A null reason on a valid result indicates success.
+- `corporateActions` uses the 364 days through the quote date, independent of the ORBIT cutoff. `asOf` dates the window. `splitSource` identifies the feed when available. Yahoo split ratios are new shares per old share. split is reported, none_reported or unknown with optional splits [{date,ratio}]. spinOff stays unknown unless a reviewed event is present in optional config/spin_offs.json. Its nested keys are market and symbol, with list values [{date,verifiedOn,url}]. Use an issuer's HTTPS announcement. Do not infer spin-offs from price gaps. Absence of a reported event cannot certify completeness.
+
+##### Market fundamentals and earnings dates
+
+- Read `source` and the row's `yahoo` list to resolve provider overrides. The document includes `sourceColumns` and provider-specific `fieldBasis`. Each annotated row supplies its own `fieldBasis` for available numeric values. `TTM` covers 12 trailing months, `FQ` one fiscal quarter, and `TTM_YoY` compares trailing years. Yahoo's fallback `epsG` and `revG` use quarterly earnings and revenue growth. Leave `provider_unspecified` unresolved. `dyColumn` records an alternate yield source.
+- A metric has an end date only when explicitly documented in `fieldPeriod`. The TradingView `reportedQuarter` label requires a fiscal quarter and year. `yahooQuarterEnd` is separate context from the Yahoo fallback. Neither dates every metric. `asof` is the retrieval date. Blank fiscal labels and an empty `fieldPeriod` are valid when the source supplies no evidence.
+- `nextStatus` is confirmed, estimated or unknown. `nextSession` is BMO (before market open), AMC (after market close) or unknown. A TradingView session is an unverified provider hint. A Yahoo estimate requires a matching local date. Date confirmation alone does not confirm the trading session.
+- For manual issuer evidence, `config/earnings_confirmed.json` maps market then ticker to a record containing `date`, `verifiedOn`, `url` and optionally `session`. The date must match the vendor event on a fresh row, the review must precede or equal the event date, and the announcement must use an HTTPS page with a path. Review the issuer and page independently. The ingestion code validates format and dates without opening the URL. A matching review supplies `nextConfirmationUrl` and `nextVerifiedOn`. The stock sheet and calendar link to the issuer announcement. Skip stale rows for calendar alerts.
+
+##### SEC filing identity and comparable metrics
+
+The SEC program still reads Companyfacts through the existing data job. To match it against preloaded SEC Submissions, point the optional environment variable `SEC_SUBMISSIONS_DIR` to a directory containing one original JSON file per issuer, named with a ten-digit CIK. For example, `CIK0000000001.json` must contain that same CIK and the parallel arrays under `filings.recent`. This lookup reads local files only. It neither downloads the directory nor checks its freshness. Supply a current snapshot when validating filing recency. The normal Companyfacts request still needs network access. For a Companyfacts 404, the existing fallback can request the SEC Submissions endpoint when the local file is absent.
+
+For a fully offline check, set the variable and call the local parser directly with saved Companyfacts and Submissions files from the repository root. The example reads the CIK from the Companyfacts file.
+
+```sh
+SEC_SUBMISSIONS_DIR=/path/to/submissions PYTHONPATH=scripts python -B - /path/to/companyfacts.json <<'PYTHON'
+import json, sys
+from pathlib import Path
+from fetch_sec_fundamentals import read_submissions, summarize
+facts = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+cik = int(facts["cik"])
+print(json.dumps(summarize(facts, cik, read_submissions(cik)), indent=2))
+PYTHON
+```
+
+- `latestFiling` describes the highest report date in the supplied recent table among 10-Q, 10-K, 20-F and 40-F filings and their amendments. Ties use filing date, accession, then form. Amending an older period does not displace a later fiscal period. The recent table is a bounded snapshot.
+- `extractableFiling` describes the latest standalone quarter or fiscal year with a usable revenue, net income or operating cash flow fact. A newer duration fact, including a qualifying cumulative amount or EPS, can flag a more recent filing. `accession` and `filedDate` identify the selected record. Legacy `accn` and `filed` remain available. `periodOfReport` requires a matching Submissions record. A Companyfacts `end` alone cannot establish that date.
+- The public filing references in `config/sec_filing_references.json` provide a dated check against specific EDGAR index pages when the Submissions feed is unavailable. `reviewed_index` identifies a matching filing and `indexReviewedOn` gives the review date. An index page confirms a specific filing only. It cannot verify whether a later filing or warning exists. Newer evidence takes precedence. Missing matching metrics stay empty.
+- Check `filingStatus`. `matched` means the selected facts matched the imported filing. `filing_without_matching_facts` preserves the filing and link with empty metrics. `submissions_unavailable`, `invalid_submissions` and `no_periodic_submission` mean the source could not confirm an eligible filing. `newer_facts_candidate` and `submissions_behind_facts` flag newer XBRL evidence. Verify such rows against EDGAR before claiming latest-period coverage. A `retained_previous` row is stale. Its historical reference is preserved and its metrics, earnings, warnings and trailing values are withheld.
+- Count usable metrics separately from row coverage. Each `metrics` field has a concept, currency, basis, dates and, when available, a prior-year comparison. The selected form, accession, filing date, period and currency must agree. Ambiguous facts stay unavailable. `operatingCashFlow` and `shareBasedComp` cover a standalone quarter or year. The separate `netIncomeYtd`, `revenueYtd`, `operatingCashFlowYtd` and `shareBasedCompYtd` cover fiscal Q2/Q3 year-to-date spans. `receivables` and `inventory` are end balances. Preserve reported zeros. Never compare cumulative cash flow to a standalone quarterly profit or sum overlapping periods.
+- `ttm` may contain net income, revenue and operating cash flow. `scripts/sec_ttm.py` accepts a qualifying fiscal year, prior fiscal year plus current YTD minus comparable prior YTD, or four consecutive standalone quarters. Each result records the concept, currency, period, method and signed source components. A missing, ambiguous, overlapping or incompatible series can leave a field absent. These amounts are in reporting units and the UI displays millions.
+- `filingWarnings` lists selected NT 10-Q, NT 10-K, 10-Q/A and 10-K/A forms plus matching 8-K or 8-K/A items 4.02, 1.05 and 3.01 in the supplied recent records. A null list means unavailable. Check `warningItemsChecked` for item coverage. An empty list does not prove absence of filing risk. The stock sheet shows up to three of the most recent matches.
+
+- The optional health update adds sources.th.setIndex for missing ^SET.BK history. spotDate and benchmark separate current SET spot availability from TDEX fallback. The original Partial warning remains until the required index series qualifies.
+
+Run the offline checks from the repository root with dependencies installed.
+
+```sh
+python tests/test_weekly_grok.py
+python tests/test_grok_tech2.py
+python tests/test_grok_fund2.py
+python tests/test_sec_selection.py
+python tests/test_ttm2.py
+python tests/test_fund_grok.py
+python tests/test_sec_grok.py
+node tests/grok_ui.cjs
+# With the optional health patch only
+python tests/test_set_health_grok.py
+```
+
+#### Existing market and portfolio fields
+
 `sessionDate` is the closing date shared by a majority of constituents after removing the open session. Reject an older market batch or less than 80% current coverage before writing derived files. Stale rows keep their date and are excluded from signals, near-high scans, sizing and current portfolio totals. `portfolioStale` and `replayStale` indicate a failed secondary refresh. `config/markets.json` can specify a per-symbol `history_starts` boundary for a new issuer. The scanner and Replay warm up ORBIT with the same history. A missing entire week resets the contiguous window. A 52-week high or low needs 52 weekly bars.
 
 For US equities, ETFs and indices, a missing last daily Close can use Yahoo's regular-market price only from the same response, for the same ticker, same New York trading date, timestamp at or after 16:00, after the session cutoff and within a validated OHLCV bar. If a minority of stocks still lack a usable last bar, `tradingview_fallback` allows one US TradingView request. Check the full candle, previous day's date and close, and any published same-day closing price. Record the supplemental bar in `fallbackBars` and tag its row `source: "TradingView"`. Preserve the existing completed snapshot if a repeat run cannot cover all current symbols, indices and FX.
@@ -179,7 +258,7 @@ Optional TradingView fields in `data/fund_{th,us}.json` (no Yahoo substitution):
 Technical (50) = weekly ORBIT Stage (Stage 1/2/3/4: 15/25/8/0) + 25 points scaled by passed Minervini checks (rounded). Fundamental (50) uses the market fundamentals snapshot: positive EPS and EPS growth (20/14/8/4 points for ≥25%/positive/zero/negative growth, 0 for non-positive EPS), revenue growth (15/10/5/0 for ≥15%/positive/zero/negative), ROE (10/5/0 for ≥15%/positive/other, 0 for non-positive EPS), and positive margin (5). These are screening heuristics. P/E and other valuation figures are displayed as context. No total is shown for missing or stale inputs, or if the growth figures were filled by Yahoo Finance on a potentially different period basis. Ratings A/B/C/D correspond to ≥80/65/50/lower. Scan can sort by rating or filter stocks with all seven Minervini checks; unscored stocks sort last.
 
 
-`data/fundamentals-us.json` is generated by `scripts/fetch_sec_fundamentals.py` on the existing US market workflow and on manual runs. It is keyed by shared US symbol and records the most recent eligible periodic SEC filing, with form, period start/end, filed date, filing link and selected facts. The script compares the same tag and currency within the same filing and displays amounts in millions of reporting currency. Only comparable standalone quarters or full years are selected. Cash flow appears only when the filing includes a fact for the same period, so year-to-date amounts never appear as quarterly amounts. Missing facts and comparisons are displayed as unavailable. The previous published snapshot is kept on systemic errors, and older per-company filings remain labelled with their original dates during partial errors.
+`data/fundamentals-us.json` is generated by `scripts/fetch_sec_fundamentals.py` and keyed by shared US symbol. A filing can have metadata only. See the filing identity rules above before using its metrics. Systemic errors preserve the previous published snapshot.
 
 The scanner loads the fundamentals snapshot on demand when opening a US stock or a market with watched US stocks. The separate qualitative notes remain curated. The workflow uses public SEC data and requires a monitored email in the Actions secret `SEC_EDGAR_CONTACT` (or the existing repository variable). The address is included in the SEC User-Agent only. Missing or invalid contact, HTTP 403 and rate limits stop SEC collection without deleting the previous snapshot. A configured address does not guarantee upstream availability.
 
@@ -206,7 +285,7 @@ US rows use `company`, `sec` and `sub` from `config/sp500_sectors.csv` for S&P 5
 ```
 `mcap` market cap in the market's currency · `pe` P/E TTM · `pb` P/BV · `eps` diluted EPS TTM · `epsG`/`revG` % growth of TTM EPS/revenue versus a year earlier · `roe`, `margin` (net margin), `dy` (trailing dividend yield) in % · `next` next earnings date. Any field can be absent. `yahoo` lists fields filled from Yahoo; `stale: true` marks a stock kept from an earlier run.
 
-`data/charts/<market>/<NAME>.json` → `{"t":[unix seconds], "c":[weekly close], "v":[weekly volume]}`, last 170 weeks.
+`data/charts/<market>/<NAME>.json` → `{"t":[unix seconds], "c":[weekly close], "h":[weekly high], "l":[weekly low], "v":[weekly volume]}`, last 170 weeks.
 
 ### Stage rules
 
